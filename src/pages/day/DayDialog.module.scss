@@ -1,0 +1,44 @@
+@use '../../styles/mixins' as *;
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: -8px;
+  overflow-wrap: anywhere;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 8px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.note {
+  font-size: 15px;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.weight {
+  font-weight: 400;
+}
+
+.delete {
+  // На телефоне отдельной строкой, чтобы «Отмена» и «Сохранить» стояли рядом
+  width: 100%;
+  margin-left: -12px;
+
+  @include from-tablet {
+    width: auto;
+    margin-right: auto;
+  }
+}

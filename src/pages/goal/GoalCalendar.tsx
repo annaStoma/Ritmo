@@ -4,6 +4,7 @@ import { getWeekday } from '../../domain/dates';
 import type { Day } from '../../domain/days';
 import { getMonths, type Month } from '../../domain/months';
 import type { Goal, ISODate } from '../../domain/types';
+import { getStatusOptions } from '../day/dayForm';
 import { DayCell } from './DayCell';
 import { describeDay, getCellNote } from './dayText';
 import styles from './GoalCalendar.module.scss';
@@ -23,9 +24,10 @@ interface GoalCalendarProps {
   goal: Goal;
   days: Day[];
   today: ISODate;
+  onSelect: (date: ISODate) => void;
 }
 
-export function GoalCalendar({ goal, days, today }: GoalCalendarProps) {
+export function GoalCalendar({ goal, days, today, onSelect }: GoalCalendarProps) {
   const currentRef = useRef<HTMLElement>(null);
 
   // Только при открытии страницы: при переключении целей прокрутка сбивала бы с толку
@@ -67,6 +69,9 @@ export function GoalCalendar({ goal, days, today }: GoalCalendarProps) {
                       number={Number(date.slice(8))}
                       note={getCellNote(day)}
                       label={describeDay(goal, day)}
+                      onClick={
+                        getStatusOptions(day, today).length > 0 ? () => onSelect(date) : undefined
+                      }
                     />
                   ) : (
                     <span className={styles.outside} aria-hidden="true">

@@ -1,0 +1,48 @@
+@forward '../../styles/mixins';
+@use '../../styles/mixins' as *;
+
+/// Карточка со списком занятий: «Сегодня» и «Не забудьте отметить».
+@mixin block {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px 16px 8px;
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+
+  @include from-tablet {
+    padding: 24px 24px 12px;
+  }
+
+  h2 {
+    font-size: 20px;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--color-line);
+  }
+}
+
+@mixin session {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  strong {
+    font-weight: 600;
+  }
+}

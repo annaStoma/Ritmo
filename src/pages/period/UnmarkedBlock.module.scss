@@ -1,0 +1,100 @@
+@use 'blocks' as *;
+
+.block {
+  @include block;
+
+  flex: 1 1 560px;
+
+  li {
+    padding: 8px 0;
+  }
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  p {
+    font-size: 15px;
+    color: var(--color-text-secondary);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  span {
+    min-width: 100px;
+    margin-left: auto;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: right;
+
+    @include from-tablet {
+      margin-right: 8px;
+    }
+  }
+}
+
+.all {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap-size);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.all input,
+.row input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.row {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 12px;
+  min-width: 0;
+  min-height: 48px;
+  cursor: pointer;
+
+  @include from-tablet {
+    grid-template-columns: 22px 124px minmax(0, 1fr);
+  }
+
+  input {
+    grid-row: span 2;
+
+    @include from-tablet {
+      grid-row: auto;
+    }
+  }
+}
+
+.date {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+
+  @include from-tablet {
+    font-size: 15px;
+    color: inherit;
+  }
+}
+
+.session {
+  @include session;
+}
+
+.more {
+  margin: -8px 0 4px -12px;
+}

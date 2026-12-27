@@ -23,7 +23,8 @@ export function Dialog({ title, size = 'normal', children, footer, onClose }: Di
     // Иначе Chrome ставит фокус на прокручиваемую область, а не на первое поле
     const first = dialog?.querySelector<HTMLElement>('input, textarea, button');
     const isRadio = first instanceof HTMLInputElement && first.type === 'radio';
-    (isRadio ? dialog?.querySelector<HTMLElement>('input:checked') : first)?.focus();
+    const checked = isRadio ? dialog?.querySelector<HTMLElement>('input:checked') : null;
+    (checked ?? first)?.focus();
     return () => dialog?.close();
   }, []);
 

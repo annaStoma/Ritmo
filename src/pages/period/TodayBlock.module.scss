@@ -1,0 +1,52 @@
+@use 'blocks' as *;
+
+.block {
+  @include block;
+
+  flex: 1 1 440px;
+}
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+
+  p {
+    font-size: 15px;
+    color: var(--color-text-secondary);
+  }
+}
+
+.clock {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+
+  @include from-tablet {
+    font-size: 44px;
+  }
+}
+
+.empty {
+  padding: 16px 0 20px;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-text-secondary);
+}
+
+.time {
+  flex: none;
+  width: 52px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.session {
+  @include session;
+}
+
+.state {
+  font-size: 14px;
+  font-weight: 600;
+}

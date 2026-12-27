@@ -2,7 +2,11 @@ const number = new Intl.NumberFormat('ru', { maximumFractionDigits: 2 });
 
 export const formatNumber = (value: number) => number.format(value);
 
-export const formatMoney = (value: number, currency: string) => `${number.format(value)}\u00a0${currency}`;
+const cents = new Intl.NumberFormat('ru', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** «500 €», а с копейками «450,50 €» */
+export const formatMoney = (value: number, currency: string) =>
+  `${(Number.isInteger(value) ? number : cents).format(value)}\u00a0${currency}`;
 
 export const formatPercent = (share: number) => `${Math.round(share * 100)}%`;
 

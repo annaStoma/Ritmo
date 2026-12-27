@@ -44,6 +44,17 @@
   }
 }
 
+.blocks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+
+  > * {
+    max-width: 100%;
+  }
+}
+
 .goals {
   display: flex;
   flex-direction: column;

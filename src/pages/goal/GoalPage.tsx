@@ -4,8 +4,10 @@ import { Button } from '../../components/Button';
 import { getGoalColors } from '../../components/goalColors';
 import { useToday } from '../../components/useToday';
 import { getGoalDays } from '../../domain/days';
+import type { ISODate } from '../../domain/types';
 import { useAppStore } from '../../store/useAppStore';
 import { NotFoundPage } from '../NotFoundPage';
+import { DayDialog } from '../day/DayDialog';
 import { DayLegend } from './DayLegend';
 import { GoalCalendar } from './GoalCalendar';
 import { GoalDialog } from './GoalDialog';
@@ -22,6 +24,7 @@ export function GoalPage() {
   const navigate = useNavigate();
   const today = useToday();
   const [dialog, setDialog] = useState<'goal' | 'schedule' | null>(null);
+  const [markingDate, setMarkingDate] = useState<ISODate | null>(null);
   const close = () => setDialog(null);
 
   const period = periods.find((item) => item.id === periodId);
@@ -68,7 +71,7 @@ export function GoalPage() {
         )}
         <DayLegend kind={goal.kind} />
       </div>
-      <GoalCalendar goal={goal} days={days} today={today} />
+      <GoalCalendar goal={goal} days={days} today={today} onSelect={setMarkingDate} />
 
       {dialog === 'goal' && (
         <GoalDialog
@@ -77,6 +80,14 @@ export function GoalPage() {
           today={today}
           onClose={close}
           onDeleted={() => void navigate(`/periods/${period.id}`, { replace: true })}
+        />
+      )}
+      {markingDate && (
+        <DayDialog
+          goal={goal}
+          date={markingDate}
+          today={today}
+          onClose={() => setMarkingDate(null)}
         />
       )}
       {dialog === 'schedule' && goal.kind === 'schedule' && (

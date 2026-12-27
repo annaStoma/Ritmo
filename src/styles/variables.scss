@@ -1,0 +1,40 @@
+@use 'mixins' as *;
+
+:root {
+  --font-family: 'Onest Variable', 'Segoe UI', sans-serif;
+
+  --color-bg: #f3f5f8;
+  --color-card: #ffffff;
+  --color-text: #0f172a;
+  --color-text-secondary: #475569;
+  --color-primary: #0f172a;
+  --color-on-primary: #ffffff;
+  --color-line: #dce2ea;
+  --color-field-border: #718096;
+  --color-focus: #1d4ed8;
+
+  --goal-orange-strong: #b43a08;
+  --goal-orange-medium: #fdba8c;
+  --goal-orange-light: #ffe4d3;
+  --goal-green-strong: #136c36;
+  --goal-green-medium: #8adba6;
+  --goal-green-light: #d5f2df;
+  --goal-blue-strong: #1d4ed8;
+  --goal-blue-medium: #9cc2fb;
+  --goal-blue-light: #dce8fe;
+  --goal-purple-strong: #7324bd;
+  --goal-purple-medium: #d0aef8;
+  --goal-purple-light: #efe3fd;
+
+  --radius-card: 14px;
+  --radius-control: 10px;
+  --radius-dialog: 18px;
+
+  --content-width: 1240px;
+  --page-padding: 16px;
+  --tap-size: 44px;
+
+  @include from-tablet {
+    --page-padding: 20px;
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.tsbuildinfo
+*.local
+
+.idea/
+desktop.ini
+.DS_Store

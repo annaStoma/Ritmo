@@ -1,0 +1,7 @@
+$tablet: 640px;
+
+@mixin from-tablet {
+  @media (min-width: $tablet) {
+    @content;
+  }
+}

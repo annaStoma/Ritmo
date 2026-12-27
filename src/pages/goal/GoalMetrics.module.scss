@@ -1,0 +1,50 @@
+@use '../../styles/mixins' as *;
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 24px 20px;
+  margin: 0;
+  padding: 20px 18px;
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+
+  @include from-tablet {
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    padding: 24px;
+  }
+
+  div {
+    min-width: 0;
+  }
+
+  dt {
+    font-size: 15px;
+    color: var(--color-text-secondary);
+  }
+
+  dd {
+    margin: 4px 0 0;
+  }
+}
+
+.value {
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+
+  @include from-tablet {
+    font-size: 28px;
+  }
+}
+
+.noData {
+  font-weight: 600;
+}
+
+.note {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}

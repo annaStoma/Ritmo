@@ -1,5 +1,17 @@
 @use '../../styles/mixins' as *;
 
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
 .back {
   @include back-link;
 }

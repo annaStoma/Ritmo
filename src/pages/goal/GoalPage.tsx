@@ -1,31 +1,45 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Button } from '../../components/Button';
+import { getGoalColors } from '../../components/goalColors';
 import { useToday } from '../../components/useToday';
+import { getGoalDays } from '../../domain/days';
 import { useAppStore } from '../../store/useAppStore';
 import { NotFoundPage } from '../NotFoundPage';
+import { DayLegend } from './DayLegend';
+import { GoalCalendar } from './GoalCalendar';
 import { GoalDialog } from './GoalDialog';
+import { GoalMetrics } from './GoalMetrics';
 import styles from './GoalPage.module.scss';
+import { GoalResult } from './GoalResult';
+import { GoalTabs } from './GoalTabs';
 import { ScheduleDialog } from './ScheduleDialog';
 import { describeSchedule } from './scheduleText';
 
 export function GoalPage() {
   const { periodId, goalId } = useParams();
-  const { periods, goals } = useAppStore((state) => state.data);
+  const { periods, goals, entries } = useAppStore((state) => state.data);
   const navigate = useNavigate();
   const today = useToday();
   const [dialog, setDialog] = useState<'goal' | 'schedule' | null>(null);
   const close = () => setDialog(null);
 
   const period = periods.find((item) => item.id === periodId);
-  const goal = goals.find((item) => item.id === goalId && item.periodId === periodId);
+  const periodGoals = goals.filter((item) => item.periodId === periodId);
+  const goal = periodGoals.find((item) => item.id === goalId);
   if (!period || !goal) return <NotFoundPage title="Цель не найдена" />;
 
+  const days = getGoalDays(goal, entries, today);
+
   return (
-    <div>
-      <Link to={`/periods/${period.id}`} className={styles.back}>
-        {period.name}
-      </Link>
+    <div className={styles.page} style={getGoalColors(goal.color)}>
+      <div>
+        <Link to={`/periods/${period.id}`} className={styles.back}>
+          {period.name}
+        </Link>
+        <GoalTabs goals={periodGoals} currentId={goal.id} entries={entries} today={today} />
+      </div>
+
       <div className={styles.header}>
         <div className={styles.heading}>
           <h1>{goal.name}</h1>
@@ -46,6 +60,15 @@ export function GoalPage() {
           )}
         </div>
       </div>
+
+      <GoalMetrics goal={goal} days={days} today={today} />
+      <div className={styles.cards}>
+        {goal.kind === 'schedule' && goal.result && (
+          <GoalResult goal={goal} result={goal.result} today={today} />
+        )}
+        <DayLegend kind={goal.kind} />
+      </div>
+      <GoalCalendar goal={goal} days={days} today={today} />
 
       {dialog === 'goal' && (
         <GoalDialog

@@ -3,6 +3,8 @@
 :root {
   --font-family: 'Onest Variable', 'Segoe UI', sans-serif;
 
+  color-scheme: light;
+
   --color-bg: #f3f5f8;
   --color-card: #ffffff;
   --color-text: #0f172a;
@@ -17,6 +19,7 @@
   --color-field-border: #718096;
   --color-error: #b42318;
   --color-focus: #1d4ed8;
+  --color-backdrop: rgb(15 23 42 / 50%);
 
   --goal-orange-strong: #b43a08;
   --goal-orange-medium: #fdba8c;
@@ -42,4 +45,38 @@
   @include from-tablet {
     --page-padding: 20px;
   }
+}
+
+// Яркий цвет цели здесь светлый, поэтому текст на нём тёмный: --color-on-primary тоже тёмный
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg: #0b1120;
+  --color-card: #151e2f;
+  --color-text: #e8edf5;
+  --color-text-secondary: #a9b6ca;
+  --color-placeholder: #8b9ab1;
+  --color-primary: #e8edf5;
+  --color-on-primary: #0f172a;
+  --color-day-empty: #1e293c;
+  --color-track: #2c3950;
+  --color-line: #2c3950;
+  --color-control-border: #566780;
+  --color-field-border: #71829c;
+  --color-error: #ff9a91;
+  --color-focus: #7db0ff;
+  --color-backdrop: rgb(0 0 0 / 65%);
+
+  --goal-orange-strong: #fb9355;
+  --goal-orange-medium: #94420f;
+  --goal-orange-light: #4d2a1a;
+  --goal-green-strong: #56cf85;
+  --goal-green-medium: #1c6f3f;
+  --goal-green-light: #183d2b;
+  --goal-blue-strong: #7fadff;
+  --goal-blue-medium: #2f55ad;
+  --goal-blue-light: #20345f;
+  --goal-purple-strong: #c49bf8;
+  --goal-purple-medium: #683da3;
+  --goal-purple-light: #3a2859;
 }

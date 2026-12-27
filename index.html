@@ -6,6 +6,19 @@
     <meta name="description" content="Личный трекер целей с календарём" />
     <link rel="icon" href="data:," />
     <title>Ritmo</title>
+    <script>
+      // До первой отрисовки, чтобы тёмная тема не мигала белым. Дальше темой управляет theme.ts
+      (() => {
+        let theme = null;
+        try {
+          theme = localStorage.getItem('ritmo:theme');
+        } catch {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

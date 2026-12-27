@@ -12,7 +12,7 @@
   color: inherit;
 
   &::backdrop {
-    background: rgb(15 23 42 / 50%);
+    background: var(--color-backdrop);
   }
 
   @include from-tablet {

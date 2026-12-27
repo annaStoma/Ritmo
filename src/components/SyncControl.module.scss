@@ -1,13 +1,23 @@
+@use '../styles/mixins' as *;
+
 .control {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-right: -12px;
+
+  // Иначе на 360px шапка не помещается
+  > button {
+    padding-inline: 12px;
+  }
+
+  @include from-tablet {
+    gap: 4px;
+  }
 }
 
 .status {
   font-size: 14px;
   color: var(--color-text-secondary);
+  margin-right: 4px;
   text-align: right;
 }
 

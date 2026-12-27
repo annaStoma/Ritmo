@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import styles from './Header.module.scss';
 import { SyncControl } from './SyncControl';
+import { ThemeControl } from './ThemeControl';
 
 export function Header() {
   return (
@@ -9,7 +10,10 @@ export function Header() {
         <Link to="/" className={styles.logo}>
           Ritmo
         </Link>
-        <SyncControl />
+        <div className={styles.actions}>
+          <SyncControl />
+          <ThemeControl />
+        </div>
       </div>
     </header>
   );

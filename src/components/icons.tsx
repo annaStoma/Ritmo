@@ -36,6 +36,12 @@ export const DeleteIcon = () => (
   </Icon>
 );
 
+export const CloudIcon = () => (
+  <Icon>
+    <path d="M6 15.5a3.5 3.5 0 0 1-.4-7A4.8 4.8 0 0 1 14.8 8a3.8 3.8 0 0 1-.6 7.5z" />
+  </Icon>
+);
+
 export const CloseIcon = () => (
   <Icon>
     <path d="M5 5l10 10M15 5L5 15" />

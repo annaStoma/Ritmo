@@ -10,6 +10,7 @@
   gap: 12px;
   max-width: calc(var(--content-width) + 2 * var(--page-padding));
   margin: 0 auto;
+  min-height: 60px;
   padding: 8px var(--page-padding);
 }
 

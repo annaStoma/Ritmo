@@ -1,0 +1,22 @@
+.control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: -12px;
+}
+
+.status {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+
+.account {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  font-size: 15px;
+  color: var(--color-text-secondary);
+}

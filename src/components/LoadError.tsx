@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { EMPTY_DATA, type LoadState } from '../store/createAppStore';
 import { useAppStore } from '../store/useAppStore';
+import { useSync } from '../sync/useSync';
 import { Button } from './Button';
 import { ConfirmDialog } from './ConfirmDialog';
 import { downloadJson } from './downloadFile';
@@ -13,6 +14,7 @@ interface LoadErrorProps {
 export function LoadError({ state }: LoadErrorProps) {
   const load = useAppStore((store) => store.load);
   const replaceData = useAppStore((store) => store.replaceData);
+  const { account, forgetLast } = useSync();
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   return (
@@ -23,7 +25,6 @@ export function LoadError({ state }: LoadErrorProps) {
           <p>{state.message}</p>
           <p>
             Данные остались в браузере без изменений. Скачайте исходный файл, чтобы не потерять его.
-            Если есть экспорт, загрузите его через «Импорт».
           </p>
           <div className={styles.actions}>
             <Button variant="primary" onClick={() => downloadJson('ritmo-source.json', state.raw)}>
@@ -35,10 +36,19 @@ export function LoadError({ state }: LoadErrorProps) {
             <ConfirmDialog
               title="Начать заново?"
               confirmLabel="Удалить и начать"
-              onConfirm={() => replaceData(EMPTY_DATA)}
+              onConfirm={() => {
+                // Иначе пустые данные ушли бы на Диск как удаление
+                forgetLast();
+                replaceData(EMPTY_DATA);
+              }}
               onClose={() => setIsConfirmOpen(false)}
             >
-              <p>Повреждённые данные удалятся из браузера. Вернуть их можно будет только из скачанного файла.</p>
+              <p>
+                Повреждённые данные удалятся из браузера.{' '}
+                {account
+                  ? 'После синхронизации загрузятся данные с вашего Диска.'
+                  : 'Останется только скачанный файл, если вы его сохранили.'}
+              </p>
             </ConfirmDialog>
           )}
         </>

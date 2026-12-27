@@ -6,6 +6,7 @@ import { Header } from './Header';
 import styles from './Layout.module.scss';
 import { LoadError } from './LoadError';
 import { SaveError } from './SaveError';
+import { SyncErrorBanner } from './SyncErrorBanner';
 
 export function Layout() {
   const loadState = useAppStore((state) => state.loadState);
@@ -31,6 +32,7 @@ export function Layout() {
         {loadState.status === 'ready' && (
           <>
             <SaveError />
+            <SyncErrorBanner />
             <Outlet />
           </>
         )}

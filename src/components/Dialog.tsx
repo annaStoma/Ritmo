@@ -1,5 +1,7 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Button } from './Button';
 import styles from './Dialog.module.scss';
+import { CloseIcon } from './icons';
 
 interface DialogProps {
   title: string;
@@ -34,6 +36,12 @@ export function Dialog({ title, children, footer, onClose }: DialogProps) {
         <h2 id={titleId}>{title}</h2>
         <div className={styles.body}>{children}</div>
         <div className={styles.footer}>{footer}</div>
+        {/* В конце, чтобы при открытии фокус попадал в форму, а не на крестик */}
+        <div className={styles.close}>
+          <Button variant="quiet" aria-label="Закрыть" onClick={onClose}>
+            <CloseIcon />
+          </Button>
+        </div>
       </div>
     </dialog>
   );

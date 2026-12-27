@@ -24,14 +24,32 @@
 }
 
 .content {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-height: 100%;
+
+  h2 {
+    padding-right: 40px;
+    overflow-wrap: anywhere;
+  }
+
   padding: 20px 16px 16px;
 
   @include from-tablet {
     padding: 26px 28px 20px;
+  }
+}
+
+.close {
+  position: absolute;
+  top: 12px;
+  right: 8px;
+
+  @include from-tablet {
+    top: 20px;
+    right: 16px;
   }
 }
 

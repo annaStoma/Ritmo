@@ -3,7 +3,7 @@ import { Layout } from './components/Layout';
 import { GoalPage } from './pages/GoalPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PeriodPage } from './pages/PeriodPage';
-import { PeriodsPage } from './pages/PeriodsPage';
+import { PeriodsPage } from './pages/periods/PeriodsPage';
 
 export function App() {
   return (

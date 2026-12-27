@@ -54,7 +54,13 @@ export function NameField(props: NameFieldProps) {
             </ActionIcon>
           </Popover.Target>
           <Popover.Dropdown aria-label="Эмодзи">
-            <Suspense fallback={<Loader className={styles.loader} size="sm" />}>
+            <Suspense
+              fallback={
+                <div className={styles.loader}>
+                  <Loader size="sm" />
+                </div>
+              }
+            >
               <EmojiPanel onSelect={insert} />
             </Suspense>
           </Popover.Dropdown>

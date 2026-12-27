@@ -8,6 +8,9 @@
   box-shadow: var(--shadow-lift);
 }
 
+// Той же высоты, что панель эмодзи
 .loader {
-  margin: 165px auto;
+  display: grid;
+  place-items: center;
+  height: 360px;
 }

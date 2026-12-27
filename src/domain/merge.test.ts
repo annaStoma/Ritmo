@@ -48,6 +48,13 @@ describe('слияние данных с двух устройств', () => {
     expect(merged.entries).toEqual([mine]);
   });
 
+  it('имя берёт оттуда, где его изменили, в том числе убрали', () => {
+    const named = make({ userName: 'Анна' });
+    expect(mergeData(base, base, named).userName).toBe('Анна');
+    expect(mergeData(named, make({ userName: '' }), named).userName).toBe('');
+    expect(mergeData(named, make({ userName: 'Аня' }), make({ userName: 'Нюта' })).userName).toBe('Аня');
+  });
+
   it('без прошлой синхронизации ничего не теряет', () => {
     const other = { ...period, id: 'other' };
     const merged = mergeData(null, make(), make({ periods: [other], goals: [], entries: [] }));

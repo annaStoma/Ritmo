@@ -1,4 +1,6 @@
+import { formatDate } from '../../components/formatDate';
 import { parseNumber } from '../../components/formatNumber';
+import { getWeekday } from '../../domain/dates';
 import { getAllowedStatuses, type Day } from '../../domain/days';
 import { getMovedTo } from '../../domain/entries';
 import { getOtherPlans, validateMove, type MoveError } from '../../domain/moves';
@@ -6,6 +8,8 @@ import { findRule } from '../../domain/plan';
 import { ALL_DAY, isValidTime } from '../../domain/rules';
 import type { DayEntry, EntryStatus, Goal, ISODate, Quality } from '../../domain/types';
 import { formatTime } from '../goal/scheduleText';
+
+export const EXTRA = 'extra';
 
 export interface DayForm {
   /** null, пока ничего не выбрали */
@@ -15,6 +19,8 @@ export interface DayForm {
   moveDate: ISODate;
   moveTime: string;
   comment: string;
+  /** Для занятия вне плана: EXTRA или дата дня, вместо которого оно было. null, пока не выбрали */
+  replaces: string | null;
 }
 
 export type DayFormErrors = Partial<Record<keyof DayForm, string>>;
@@ -47,6 +53,7 @@ export function createDayForm(goal: Goal, day: Day, today: ISODate): DayForm {
     moveDate: entry?.movedTo?.date ?? '',
     moveTime: entry?.movedTo?.time ?? planned?.time ?? ruleTime ?? '',
     comment: entry?.comment ?? '',
+    replaces: entry?.status === 'done' ? EXTRA : null,
   };
 }
 
@@ -82,12 +89,14 @@ interface Context {
   date: ISODate;
   entries: DayEntry[];
   id: string;
+  /** Дни, вместо которых могло быть занятие вне плана */
+  missed?: ISODate[];
 }
 
 /** Проверяет форму. В отметку попадают только поля выбранного состояния. */
 export function parseDayForm(
   form: DayForm,
-  { goal, date, entries, id }: Context,
+  { goal, date, entries, id, missed = [] }: Context,
 ): { entry: DayEntry; errors?: undefined } | { errors: DayFormErrors } {
   if (!form.status || (form.status === 'done' && goal.kind === 'schedule' && !form.quality)) {
     return { errors: { status: 'Выберите один из вариантов' } };
@@ -105,6 +114,9 @@ export function parseDayForm(
   if (form.status === 'done' && goal.kind === 'schedule' && form.quality) {
     entry.quality = form.quality;
   }
+  if (form.status === 'done' && missed.length > 0 && !form.replaces) {
+    errors.replaces = 'Выберите один из вариантов';
+  }
   if (form.status === 'moved') {
     const moveError = getMoveError(goal, entries, date, form.moveDate);
     if (!form.moveDate) errors.moveDate = 'Выберите дату';
@@ -115,4 +127,19 @@ export function parseDayForm(
     entry.movedTo = getMovedTo(goal, form.moveDate, form.moveTime);
   }
   return Object.keys(errors).length > 0 ? { errors } : { entry };
+}
+
+const WEEKDAYS_GENITIVE = [
+  'понедельника',
+  'вторника',
+  'среды',
+  'четверга',
+  'пятницы',
+  'субботы',
+  'воскресенья',
+];
+
+/** «Вместо среды, 23 декабря» */
+export function describeReplacement(date: ISODate): string {
+  return `Вместо ${WEEKDAYS_GENITIVE[getWeekday(date) - 1]}, ${formatDate(date, 'd MMMM')}`;
 }

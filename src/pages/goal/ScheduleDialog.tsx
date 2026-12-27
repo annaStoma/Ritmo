@@ -2,9 +2,9 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button';
 import { createId } from '../../components/createId';
 import { Dialog } from '../../components/Dialog';
-import { Field } from '../../components/Field';
 import { formatRange } from '../../components/formatDate';
 import { CloseIcon, PlusIcon } from '../../components/icons';
+import { NameField } from '../../components/NameField';
 import { plural } from '../../components/plural';
 import { WhenField } from '../../components/WhenField';
 import { saveGoal } from '../../domain/goals';
@@ -124,8 +124,7 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
         <ul ref={listRef} className={styles.list}>
           {slots.map(({ id, name = '', weekdays, time }, index) => (
             <li key={id}>
-              <Field
-                label="Название"
+              <NameField
                 hint="Необязательно"
                 autoComplete="off"
                 placeholder={index === 0 ? 'Силовая' : 'Кардио'}
@@ -146,7 +145,7 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
               {slots.length > 1 && (
                 <div className={styles.remove}>
                   <Button
-                    variant="quiet"
+                    variant="quietDanger"
                     aria-label={`Удалить: ${name.trim() || (weekdays.length > 0 ? describeRule({ weekdays, time }) : 'дни не выбраны')}`}
                     onClick={() => removeSlot(index)}
                   >

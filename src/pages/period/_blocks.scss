@@ -9,7 +9,7 @@
   min-width: 0;
   padding: 16px 16px 8px;
   border-radius: var(--radius-card);
-  background: var(--color-card);
+  background: var(--glass-bg);
   box-shadow: var(--shadow-card);
 
   @include from-tablet {

@@ -6,27 +6,14 @@
   flex: 1 1 440px;
 }
 
-.header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-
-  p {
-    font-size: 14px;
-    color: var(--color-text-secondary);
-  }
+.header p {
+  font-size: 14px;
+  color: var(--color-text-secondary);
 }
 
 .clock {
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.03em;
-
-  @include from-tablet {
-    font-size: 30px;
-  }
+  font-weight: 600;
+  color: var(--color-text);
 }
 
 .empty {

@@ -14,12 +14,17 @@ import { LocalStorageAdapter } from './LocalStorageAdapter';
 
 const data: AppData = {
   version: 1,
+  userName: 'Анна 🌿',
   periods: [{ id: 'period', name: '2027 год', start: '2027-01-01', end: '2027-12-31' }],
   goals: [
     makeScheduleGoal({
       rules: [makeRule(), summerRule],
     }),
-    makeSavingsGoal({ id: 'savings', priority: 'asap' }),
+    makeSavingsGoal({
+      id: 'savings',
+      priority: 'asap',
+      previousDays: [{ start: '2027-01-01', end: '2027-01-31', dayOfMonth: 3 }],
+    }),
   ],
   entries: [
     makeEntry('2027-01-01', { quality: 'good', comment: 'Начало' }),
@@ -96,6 +101,13 @@ describe('JSON с данными', () => {
     ['goals[0].rules[0].weekdays[1]', (copy) => Object.assign(copy.goals[0]!, { rules: [makeRule({ weekdays: [1, 8] })] })],
     ['goals[0].rules[0].time', (copy) => Object.assign(copy.goals[0]!, { rules: [makeRule({ time: '25:00' })] })],
     ['goals[1].priority', (copy) => Object.assign(copy.goals[1]!, { priority: 'urgent' })],
+    [
+      'goals[1].previousDays[0].dayOfMonth',
+      (copy) =>
+        Object.assign(copy.goals[1]!, {
+          previousDays: [{ start: '2027-01-01', end: '2027-01-31', dayOfMonth: 0 }],
+        }),
+    ],
     ['goals[1].dayOfMonth', (copy) => Object.assign(copy.goals[1]!, { dayOfMonth: 32 })],
     ['entries[0].quality', (copy) => Object.assign(copy.entries[0]!, { quality: 'great' })],
     ['entries[1].movedTo', (copy) => Reflect.deleteProperty(copy.entries[1]!, 'movedTo')],

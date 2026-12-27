@@ -14,7 +14,7 @@ const START: AppData = {
 };
 
 /** Диск одного аккаунта в памяти. */
-function makeDrive(email = 'me') {
+function makeDrive(email = 'me', name?: string) {
   let file: { id: string; revision: number; text: string } | null = null;
   let failure: Error | null = null;
   let created = 0;
@@ -22,7 +22,7 @@ function makeDrive(email = 'me') {
     failure ? Promise.reject(failure) : Promise.resolve(action());
   const info = () => (file ? { id: file.id, revision: String(file.revision) } : null);
   const remote = {
-    getAccount: () => run(() => ({ id: email, email })),
+    getAccount: () => run(() => ({ id: email, email, ...(name && { name }) })),
     find: () => run(info),
     read: vi.fn(() => run(() => file?.text ?? '')),
     create: (_: string, text: string) =>
@@ -101,6 +101,21 @@ describe('синхронизация с Диском', () => {
     await phone.connect();
     expect(phone.app.getState().data).toEqual(START);
     expect(drive.remote.write).not.toHaveBeenCalled();
+  });
+
+  it('имя из аккаунта берёт один раз и не заменяет своё', async () => {
+    const drive = makeDrive('me', 'Анна Иванова');
+    const computer = await makeDevice(drive, START);
+    await computer.connect();
+    expect(computer.app.getState().data.userName).toBe('Анна Иванова');
+
+    computer.app.getState().update((data) => ({ ...data, userName: '' }));
+    await computer.connect();
+    expect(drive.getData()?.userName).toBe('');
+
+    const phone = await makeDevice(drive);
+    await phone.connect();
+    expect(phone.app.getState().data.userName).toBe('');
   });
 
   it('объединяет отметки и удаления с двух устройств', async () => {

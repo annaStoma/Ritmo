@@ -2,9 +2,12 @@ import { Chip, SegmentedControl } from '@mantine/core';
 import { useId, type ReactNode } from 'react';
 import styles from './OptionGroup.module.scss';
 
+/** Цвет варианта, когда он сам что-то говорит: от плохого к хорошему */
+export type OptionTone = 'gray' | 'red' | 'orange' | 'lime' | 'green';
+
 interface OptionGroupProps<T extends string> {
   label: string;
-  options: { value: T; label: ReactNode }[];
+  options: { value: T; label: ReactNode; tone?: OptionTone }[];
   /** null, пока ничего не выбрано */
   value: T | null;
   error?: string;
@@ -50,7 +53,11 @@ export function OptionGroup<T extends string>({
               type="radio"
               name={name}
               checked={option.value === value}
-              classNames={{ label: styles.chip }}
+              classNames={{
+                label: option.tone
+                  ? `${styles.chip} ${styles.toned} ${styles[option.tone]}`
+                  : styles.chip,
+              }}
               onChange={() => onChange(option.value)}
             >
               {option.label}

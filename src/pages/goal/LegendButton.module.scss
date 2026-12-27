@@ -1,0 +1,22 @@
+.cloud {
+  padding: 18px;
+  border-radius: var(--radius-card);
+  // Кнопка над левым углом облачка, а если справа не хватило места, то над правым
+  transform-origin: 22px -8px;
+
+  &[data-position='bottom-end'] {
+    transform-origin: calc(100% - 22px) -8px;
+  }
+
+  &[data-position='top-start'] {
+    transform-origin: 22px calc(100% + 8px);
+  }
+
+  &[data-position='top-end'] {
+    transform-origin: calc(100% - 22px) calc(100% + 8px);
+  }
+
+  &:focus {
+    outline: none;
+  }
+}

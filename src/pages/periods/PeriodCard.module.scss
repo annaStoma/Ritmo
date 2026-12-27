@@ -10,7 +10,7 @@
   padding: 20px;
   border: 2px solid transparent;
   border-radius: var(--radius-card);
-  background: border-box var(--color-card);
+  background: border-box var(--glass-bg);
   box-shadow: var(--shadow-card);
 
   @include reveal;

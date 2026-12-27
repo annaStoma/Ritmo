@@ -1,8 +1,12 @@
 @use '../styles/mixins' as *;
 
 .header {
-  background: var(--color-card);
-  border-bottom: 1px solid var(--color-line);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  border-bottom: 1px solid var(--glass-edge);
+  background: var(--glass-header);
+  backdrop-filter: var(--glass-blur);
 }
 
 .inner {
@@ -19,6 +23,7 @@
 .logo {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
   min-height: var(--tap-size);
   font-size: 19px;
   font-weight: 700;

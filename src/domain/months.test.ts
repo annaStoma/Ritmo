@@ -23,7 +23,7 @@ it('дни вне срока цели остаются пустыми, а мес
 it('считает сделанное и план: перенос один раз, «не учитывать» не считается', () => {
   const entries = [
     makeEntry('2027-03-01'),
-    makeEntry('2027-03-02'), // вне плана
+    makeEntry('2027-03-02'), // сверх плана
     makeEntry('2027-03-03', { status: 'missed' }),
     makeEntry('2027-03-05', { status: 'excused' }),
     makeMove('2027-03-08', '2027-03-09'),
@@ -31,7 +31,7 @@ it('считает сделанное и план: перенос один ра�
   ];
   const months = getGoalMonths('2027-03-01', '2027-04-30', entries);
   expect(months.map(({ done, planned }) => [done, planned])).toEqual([
-    [2, 13],
+    [3, 14],
     [0, 13],
   ]);
   expect(months.map(({ isCurrent, isFuture }) => [isCurrent, isFuture])).toEqual([

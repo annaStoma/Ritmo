@@ -1,5 +1,5 @@
 import { getLastDayOfMonth } from './dates';
-import type { Day } from './days';
+import { isCounted, type Day } from './days';
 import type { ISODate } from './types';
 
 export interface Month {
@@ -10,7 +10,7 @@ export interface Month {
   /** Все дни месяца. day равен null, если день вне срока цели */
   cells: { date: ISODate; day: Day | null }[];
   done: number;
-  /** Без перенесённых на другой день и «Не учитывать» */
+  /** По плану и сделанное сверх него, без «Не учитывать» */
   planned: number;
 }
 
@@ -19,7 +19,7 @@ export function getMonths(days: Day[], today: ISODate): Month[] {
   const byMonth = Map.groupBy(days, (day) => day.date.slice(0, 7));
   return Array.from(byMonth, ([id, monthDays]) => {
     const byDate = new Map(monthDays.map((day) => [day.date, day]));
-    const planned = monthDays.filter((day) => day.planned && day.state !== 'excused');
+    const planned = monthDays.filter(isCounted);
     const cells = Array.from({ length: getLastDayOfMonth(`${id}-01`) }, (_, index) => {
       const date = `${id}-${String(index + 1).padStart(2, '0')}`;
       return { date, day: byDate.get(date) ?? null };

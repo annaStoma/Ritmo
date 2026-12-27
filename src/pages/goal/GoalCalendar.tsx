@@ -69,8 +69,8 @@ export function GoalCalendar({ goal, days, today, onSelect }: GoalCalendarProps)
           <section
             key={month.id}
             ref={month.isCurrent ? currentRef : undefined}
-            className={styles.month}
-            aria-label={getMonthName(month.id)}
+            className={month.isCurrent ? `${styles.month} ${styles.current}` : styles.month}
+            aria-label={`${getMonthName(month.id)}${month.isCurrent ? ', текущий месяц' : ''}`}
           >
             <div className={styles.header}>
               <h3>{getMonthName(month.id)}</h3>

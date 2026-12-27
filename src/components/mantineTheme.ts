@@ -8,21 +8,35 @@ import {
 
 /** Серые тона тёмной темы: те же, что у фона и карточек в variables.scss */
 const dark: MantineColorsTuple = [
-  '#ededef',
-  '#cbcbd0',
-  '#a9a9b0',
-  '#8c8c94',
-  '#46464c',
-  '#2f2f34',
-  '#212124',
-  '#161618',
-  '#0a0a0b',
-  '#050506',
+  '#e9ecf2',
+  '#c8ced8',
+  '#aab2c0',
+  '#8e97a6',
+  '#3e4653',
+  '#2f3540',
+  '#22272f',
+  '#181c23',
+  '#0e1116',
+  '#080a0d',
+];
+
+/** Лавандовый акцент. На оттенках 6 и темнее читается белый текст */
+const violet: MantineColorsTuple = [
+  '#f3f1ff',
+  '#e6e2ff',
+  '#cfc8ff',
+  '#b5abfd',
+  '#9c8ffa',
+  '#8577f0',
+  '#6f5fe0',
+  '#6a5bd6',
+  '#5d4ec4',
+  '#5042ab',
 ];
 
 /** Вид готовых компонентов Mantine. */
 export const mantineTheme = createTheme({
-  colors: { dark },
+  colors: { dark, violet },
   primaryColor: 'violet',
   primaryShade: { light: 6, dark: 7 },
   fontFamily: 'var(--font-family)',
@@ -55,5 +69,11 @@ export const mantineVariables: CSSVariablesResolver = () => {
     '--mantine-color-placeholder': 'var(--color-placeholder)',
     '--mantine-color-default-border': 'var(--color-control-border)',
   };
-  return { variables: {}, light: shared, dark: shared };
+  // Невыбранные варианты и полоса переключателя: стандартный серый на светлом стекле не виден
+  const light = {
+    ...shared,
+    '--mantine-color-gray-1': 'var(--color-day-empty)',
+    '--mantine-color-gray-2': 'var(--color-track)',
+  };
+  return { variables: {}, light, dark: shared };
 };

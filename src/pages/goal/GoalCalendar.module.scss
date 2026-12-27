@@ -13,8 +13,12 @@
 .months {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  align-items: start;
   gap: 16px;
+
+  // Все месяцы высотой с самый длинный. На телефоне они идут друг под другом, там это ни к чему
+  @include from-tablet {
+    grid-auto-rows: 1fr;
+  }
 }
 
 .month {
@@ -24,7 +28,7 @@
   min-width: 0;
   padding: 16px 14px;
   border-radius: var(--radius-card);
-  background: var(--color-card);
+  background: var(--glass-bg);
   box-shadow: var(--shadow-card);
   scroll-margin: 16px;
 
@@ -47,6 +51,11 @@
     color: var(--color-text-secondary);
     white-space: nowrap;
   }
+}
+
+// Немного цвета текста добавлено, чтобы название хорошо читалось в обеих темах
+.current h3 {
+  color: color-mix(in srgb, var(--goal-line) 85%, var(--color-text));
 }
 
 .weekdays,

@@ -1,0 +1,26 @@
+@use '../../styles/mixins' as *;
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  margin-bottom: -20px;
+  color: var(--color-text-secondary);
+
+  p {
+    @include clamp(2);
+
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  button {
+    flex: none;
+  }
+
+  // Без имени кнопка стоит вровень с заголовком
+  button:first-child {
+    margin-left: -12px;
+  }
+}

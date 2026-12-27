@@ -24,6 +24,47 @@
   }
 }
 
+// Как метки важности: текст и обводка одного цвета, фон прозрачнее. Выбранный залит целиком
+.toned.toned {
+  border-color: var(--tone);
+  background-color: color-mix(in srgb, var(--tone) 12%, transparent);
+  color: var(--tone);
+  font-weight: 600;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: color-mix(in srgb, var(--tone) 22%, transparent);
+    }
+  }
+
+  &[data-checked] {
+    --chip-icon-color: var(--color-on-tone);
+
+    background-color: var(--tone);
+    color: var(--color-on-tone);
+  }
+}
+
+.gray {
+  --tone: var(--color-priority-low);
+}
+
+.red {
+  --tone: var(--color-priority-asap);
+}
+
+.orange {
+  --tone: var(--color-priority-high);
+}
+
+.lime {
+  --tone: var(--color-tone-lime);
+}
+
+.green {
+  --tone: var(--color-tone-green);
+}
+
 // Вместе с отступами самой полосы высота как у полей
 .segment {
   padding-block: 0;

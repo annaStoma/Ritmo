@@ -44,7 +44,12 @@ export function GoalCard({ goal, entries, today, onDelete }: GoalCardProps) {
             label={label}
             value={value ?? 0}
             valueText={text}
-            color={index === 0 ? 'var(--goal-strong)' : 'var(--goal-medium)'}
+            color={
+              // Заметно темнее фона карточки в светлой теме и светлее в тёмной
+              index === 0
+                ? 'color-mix(in srgb, var(--goal-line) 88%, var(--color-text))'
+                : 'color-mix(in srgb, var(--goal-line) 65%, var(--goal-strong))'
+            }
           />
         </div>
       ))}

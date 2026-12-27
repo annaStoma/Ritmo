@@ -26,7 +26,7 @@ const renderState = (state: DayState) => (
 export function DayLegend({ kind }: { kind: Goal['kind'] }) {
   const marks = MARKS[kind];
   return (
-    <section className={styles.card} aria-label="Обозначения">
+    <div className={styles.legend}>
       <div>
         <h2>Дни</h2>
         <ul>
@@ -40,8 +40,8 @@ export function DayLegend({ kind }: { kind: Goal['kind'] }) {
       <div>
         <h2>{marks.title}</h2>
         <ul>{marks.states.map(renderState)}</ul>
-        {kind === 'savings' && <p>Внизу клетки сумма взноса</p>}
+        {kind === 'savings' && <p>Рядом с монетой сумма взноса</p>}
       </div>
-    </section>
+    </div>
   );
 }

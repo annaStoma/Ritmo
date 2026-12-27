@@ -5,61 +5,87 @@
 
   color-scheme: light;
 
-  --color-bg: #f3f5f8;
+  --color-bg: #f1f4f9;
   --color-card: #ffffff;
-  --color-text: #0f172a;
-  --color-text-secondary: #475569;
-  --color-placeholder: #64748b;
+  --color-text: #131a26;
+  --color-text-secondary: #4a5669;
+  --color-placeholder: #626f84;
   // Полоса прогресса и флажки
   --color-accent: var(--mantine-color-violet-6);
-  --color-day-empty: #edf0f4;
-  --color-track: #e3e8ef;
-  --color-line: #dce2ea;
-  --color-control-border: #a9b4c3;
-  --color-field-border: #718096;
+  --color-day-empty: #e6ebf2;
+  --color-track: #dae1eb;
+  --color-line: #d8dfe9;
+  --color-control-border: #a6b1c2;
+  --color-field-border: #6f7d93;
   --color-error: #b42318;
   --color-focus: var(--color-accent);
+  // Ещё не отмеченные дни календаря: цифра, пунктир и сила цвета обводки
+  --color-day-text: var(--color-text);
+  --color-day-unmarked: var(--color-text);
+  --day-line-strength: 100%;
   // Обводка сегодняшнего дня
   --color-today: #dc4c52;
-  --color-priority-high: #b45309;
-  --color-priority-asap: #c9343b;
+  // Метки важности: текст и обводка, фон из того же цвета
+  --color-priority-low: #405465;
+  --color-priority-medium: #145388;
+  --color-priority-high: #893a07;
+  --color-priority-asap: #9c1a24;
+  // Оценки «хорошо» и «отлично», остальные берут цвета меток важности. on: текст на заливке
+  --color-tone-lime: #55610a;
+  --color-tone-green: #11663f;
+  --color-on-tone: #ffffff;
 
   // Цвет цели пастельный, текст на нём тёмный в обеих темах
   --color-on-goal: #0f172a;
 
   // strong: хорошо, medium: средне, light: плохо, line: контур, которому нужен контраст с фоном
-  --goal-rose-strong: #fbb3bd;
-  --goal-rose-medium: #fdd3d9;
-  --goal-rose-light: #feebee;
+  --goal-rose-strong: #fcc4cc;
+  --goal-rose-medium: #fddde2;
+  --goal-rose-light: #fef0f2;
   --goal-rose-line: #b5668a;
-  --goal-blue-strong: #86c5f7;
-  --goal-blue-medium: #badefb;
-  --goal-blue-light: #e1f1fe;
+  --goal-blue-strong: #a3d3f9;
+  --goal-blue-medium: #cbe6fc;
+  --goal-blue-light: #e8f4fe;
   --goal-blue-line: #1f75b8;
-  --goal-orange-strong: #ff9142;
-  --goal-orange-medium: #ffc196;
-  --goal-orange-light: #ffe6d3;
+  --goal-orange-strong: #ffb98a;
+  --goal-orange-medium: #ffd7bc;
+  --goal-orange-light: #ffeee1;
   --goal-orange-line: #c2500a;
-  --goal-green-strong: #7fd9b0;
-  --goal-green-medium: #b5ead2;
-  --goal-green-light: #def6eb;
+  --goal-green-strong: #9de3c3;
+  --goal-green-medium: #c8f0de;
+  --goal-green-light: #e6f8f0;
   --goal-green-line: #178058;
-  --goal-purple-strong: #bfa2f2;
-  --goal-purple-medium: #d9c8f8;
-  --goal-purple-light: #eee6fd;
+  --goal-purple-strong: #cfb8f6;
+  --goal-purple-medium: #e2d5fa;
+  --goal-purple-light: #f2ecfd;
   --goal-purple-line: #7a4fc9;
 
   // Сколько цвета в градиенте карточки: у цели и у срока, где цвета смешаны
-  --tint-strength: 36%;
-  --deadline-lightness: 0.62;
-  --tint-soft: 20%;
+  --tint-strength: 50%;
+  // Полосы и обводка от красного до зелёного: в светлой теме светлее, в тёмной приглушённее
+  --status-lightness: 0.68;
+  --status-chroma: 0.15;
+  --tint-soft: 32%;
+  // Фон страницы цели сверху
+  --tint-backdrop: 36%;
 
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 6%), 0 4px 14px rgb(15 23 42 / 7%);
-  --shadow-lift: 0 2px 4px rgb(15 23 42 / 6%), 0 12px 28px rgb(15 23 42 / 14%);
+  // Стекло: карточки, шапка, окна поверх страницы, светлый край и пятна света позади
+  --glass-bg: rgb(255 255 255 / 62%);
+  --glass-header: rgb(241 244 249 / 70%);
+  --glass-float: rgb(255 255 255 / 82%);
+  // Затемнение страницы под окном
+  --scrim: rgb(30 41 66 / 26%);
+  --glass-edge: rgb(30 45 80 / 10%);
+  --glass-blur: blur(24px) saturate(170%);
+  --glow-1: rgb(129 140 248 / 17%);
+  --glow-2: rgb(96 178 245 / 18%);
 
-  --radius-card: 14px;
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 90%), 0 0 0 1px rgb(30 45 80 / 7%), 0 6px 20px rgb(30 45 80 / 7%);
+  --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 90%), 0 0 0 1px rgb(30 45 80 / 8%), 0 16px 40px rgb(30 45 80 / 16%);
+
+  --radius-card: 16px;
   --radius-control: 10px;
-  --radius-dialog: 18px;
+  --radius-dialog: 20px;
 
   --content-width: 1240px;
   --page-padding: 16px;
@@ -79,51 +105,80 @@
 }
 
 :root[data-theme='dark'] {
-  --tint-strength: 24%;
-  --deadline-lightness: 0.68;
-  --tint-soft: 14%;
+  --tint-strength: 25%;
+  --tint-backdrop: 20%;
+  --status-lightness: 0.7;
+  --status-chroma: 0.11;
+  --tint-soft: 22%;
+
+  --glass-bg: rgb(255 255 255 / 4%);
+  --glass-header: rgb(14 17 22 / 70%);
+  --glass-float: rgb(25 29 37 / 82%);
+  --scrim: rgb(0 0 0 / 50%);
+  --glass-edge: rgb(255 255 255 / 9%);
+  --glow-1: rgb(124 134 250 / 10%);
+  --glow-2: rgb(70 140 220 / 9%);
 
   // На чёрном тень не видна, поэтому край блока подчёркивает тонкая светлая линия
-  --shadow-card: 0 0 0 1px rgb(255 255 255 / 6%), 0 4px 14px rgb(0 0 0 / 40%);
-  --shadow-lift: 0 0 0 1px rgb(255 255 255 / 12%), 0 10px 28px rgb(0 0 0 / 50%);
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 8%), 0 0 0 1px rgb(255 255 255 / 7%), 0 6px 20px rgb(0 0 0 / 25%);
+  --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 14%), 0 0 0 1px rgb(255 255 255 / 9%), 0 16px 44px rgb(0 0 0 / 50%);
 
   color-scheme: dark;
 
-  --color-bg: #0a0a0b;
-  --color-card: #161618;
-  --color-text: #ededef;
-  --color-text-secondary: #a9a9b0;
-  --color-placeholder: #8c8c94;
+  --color-bg: #0e1116;
+  --color-card: #181c23;
+  --color-text: #e9ecf2;
+  --color-text-secondary: #aab2c0;
+  --color-placeholder: #8e97a6;
   --color-accent: var(--mantine-color-violet-4);
-  --color-day-empty: #212124;
-  --color-track: #2f2f34;
-  --color-line: #2a2a2e;
-  --color-control-border: #55555c;
-  --color-field-border: #77777f;
+  --color-day-empty: #22272f;
+  --color-track: #2f3540;
+  --color-line: #2a303a;
+  --color-control-border: #4c5563;
+  --color-field-border: #6e788a;
   --color-error: #ff9a91;
   --color-focus: var(--color-accent);
-  --color-today: #e5656a;
-  --color-priority-high: #eda35f;
+  --color-day-text: #b0b8c5;
+  --color-day-unmarked: #687283;
+  --day-line-strength: 65%;
+  --color-today: #bd585e;
+  --color-priority-low: #b7c2cc;
+  --color-priority-medium: #a0c5e5;
+  --color-priority-high: #e6b88f;
+  --color-priority-asap: #f2adae;
+  --color-tone-lime: #ccd08a;
+  --color-tone-green: #8fd3b0;
+  --color-on-tone: #0e1116;
 
   // Приглушённые: на чёрном фоне светлые пастельные слишком выбиваются
-  --goal-rose-strong: #bf7d88;
-  --goal-rose-medium: #74454e;
-  --goal-rose-light: #3f2a2f;
+  --goal-rose-strong: #ab7680;
+  --goal-rose-medium: #66424a;
+  --goal-rose-light: #38292d;
   --goal-rose-line: #b07a94;
-  --goal-blue-strong: #6496bd;
-  --goal-blue-medium: #37597a;
-  --goal-blue-light: #25323f;
+  --goal-blue-strong: #628aa8;
+  --goal-blue-medium: #364f66;
+  --goal-blue-light: #232d37;
   --goal-blue-line: #6496bd;
-  --goal-orange-strong: #c5804f;
-  --goal-orange-medium: #7a4a2a;
-  --goal-orange-light: #42301f;
+  --goal-orange-strong: #ad7a58;
+  --goal-orange-medium: #6a4631;
+  --goal-orange-light: #3a2d22;
   --goal-orange-line: #c5804f;
-  --goal-green-strong: #5fa283;
-  --goal-green-medium: #345f4d;
-  --goal-green-light: #23352d;
+  --goal-green-strong: #5f957d;
+  --goal-green-medium: #345346;
+  --goal-green-light: #22302a;
   --goal-green-line: #5fa283;
-  --goal-purple-strong: #957fc0;
-  --goal-purple-medium: #574878;
-  --goal-purple-light: #322c42;
+  --goal-purple-strong: #8b7cad;
+  --goal-purple-medium: #4d4366;
+  --goal-purple-light: #2d2939;
   --goal-purple-line: #957fc0;
+}
+
+// В системе просят меньше прозрачности
+@media (prefers-reduced-transparency: reduce) {
+  :root:root {
+    --glass-bg: var(--color-card);
+    --glass-header: var(--color-card);
+    --glass-float: var(--color-card);
+    --glass-blur: none;
+  }
 }

@@ -6,10 +6,6 @@
   gap: 32px;
 }
 
-.back {
-  @include back-link;
-}
-
 .header {
   display: flex;
   flex-wrap: wrap;
@@ -32,6 +28,22 @@
   p {
     font-size: 14px;
     color: var(--color-text-secondary);
+  }
+}
+
+// Карандаш стоит у первой строки названия и не раздвигает шапку
+.title {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+
+  h1 {
+    min-width: 0;
+  }
+
+  button {
+    flex: none;
+    margin: -4px 0;
   }
 }
 
@@ -80,7 +92,7 @@
 .empty {
   padding: 48px 20px;
   border-radius: var(--radius-card);
-  background: var(--color-card);
+  background: var(--glass-bg);
   box-shadow: var(--shadow-card);
   font-size: 15px;
   font-weight: 600;

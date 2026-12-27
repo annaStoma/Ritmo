@@ -44,6 +44,13 @@ export interface ScheduleGoal extends GoalBase {
   rules: ScheduleRule[];
 }
 
+/** Месяцы, в которых действовал прежний день взноса */
+export interface PreviousDay {
+  start: ISODate;
+  end: ISODate;
+  dayOfMonth: number;
+}
+
 export interface SavingsGoal extends GoalBase {
   kind: 'savings';
   currency: string;
@@ -51,6 +58,8 @@ export interface SavingsGoal extends GoalBase {
   monthlyAmount: number;
   /** Если такого дня в месяце нет, берётся последний */
   dayOfMonth: number;
+  /** Нет, если день взноса не меняли */
+  previousDays?: PreviousDay[];
 }
 
 export type Goal = ScheduleGoal | SavingsGoal;
@@ -78,6 +87,8 @@ export interface DayEntry {
 
 export interface AppData {
   version: 1;
+  /** Нет, пока имя не вводили и не взяли из Google. Пустая строка, если его убрали */
+  userName?: string;
   periods: Period[];
   goals: Goal[];
   entries: DayEntry[];

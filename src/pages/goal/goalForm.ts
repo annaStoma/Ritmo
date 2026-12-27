@@ -1,6 +1,7 @@
 import { formatNumber, parseNumber } from '../../components/formatNumber';
+import { changeDayOfMonth } from '../../domain/contributions';
 import { fitGoal } from '../../domain/goals';
-import type { Goal, GoalColor, ISODate, Period, Priority } from '../../domain/types';
+import type { DayEntry, Goal, GoalColor, ISODate, Period, Priority, SavingsGoal } from '../../domain/types';
 
 export interface GoalForm {
   kind: Goal['kind'];
@@ -60,6 +61,7 @@ interface ParseContext {
   period: Period;
   /** Цель, которую меняют. Нет, если цель новая */
   goal?: Goal;
+  entries: DayEntry[];
   today: ISODate;
   createId: () => string;
 }
@@ -72,7 +74,7 @@ function parsePositive(text: string): number | null {
 }
 
 export function parseGoalForm(form: GoalForm, context: ParseContext): ParseResult {
-  const { id, period, goal: current, today, createId } = context;
+  const { id, period, goal: current, entries, today, createId } = context;
   const errors: GoalFormErrors = {};
   if (!form.name.trim()) errors.name = 'Введите название';
 
@@ -105,12 +107,16 @@ export function parseGoalForm(form: GoalForm, context: ParseContext): ParseResul
   if (targetAmount === null) errors.targetAmount = 'Введите сумму больше нуля';
   if (monthlyAmount === null) errors.monthlyAmount = 'Введите сумму больше нуля';
   if (!isDayValid) errors.dayOfMonth = 'Число от 1 до 31';
-  return finish({
+  const day = isDayValid ? dayOfMonth : 1;
+  const saved = current?.kind === 'savings' ? current : null;
+  const goal: SavingsGoal = {
     ...common,
     kind: 'savings',
     currency: form.currency,
     targetAmount: targetAmount ?? 0,
     monthlyAmount: monthlyAmount ?? 0,
-    dayOfMonth: dayOfMonth ?? 1,
-  });
+    dayOfMonth: saved?.dayOfMonth ?? day,
+    ...(saved?.previousDays && { previousDays: saved.previousDays }),
+  };
+  return finish(changeDayOfMonth(goal, day, entries, today));
 }

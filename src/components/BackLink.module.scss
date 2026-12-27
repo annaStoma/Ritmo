@@ -1,0 +1,26 @@
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--tap-size);
+  margin-top: -12px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+
+  svg {
+    // Стрелка стоит вровень с краем текста под ней
+    margin-left: -4px;
+    transition: transform 160ms ease;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-text);
+
+      svg {
+        transform: translateX(-3px);
+      }
+    }
+  }
+}

@@ -50,13 +50,36 @@ button.cell {
 }
 
 .planned {
-  border-color: var(--goal-line);
-  background: var(--color-card);
+  border-color: color-mix(in srgb, var(--goal-line) var(--day-line-strength), var(--color-card));
+  background: none;
+  color: var(--color-day-text);
 }
 
 .unmarked {
-  border: 2px dashed var(--color-text);
-  background: var(--color-card);
+  border: 2px dashed var(--color-day-unmarked);
+  background: none;
+  color: var(--color-day-text);
+}
+
+// Сумма взноса мельче и тоньше числа дня
+.contributed {
+  gap: 3px;
+
+  .note {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: -0.05em;
+    line-height: 1;
+  }
+
+  svg {
+    flex: none;
+    width: 7px;
+    height: 7px;
+  }
 }
 
 .good,

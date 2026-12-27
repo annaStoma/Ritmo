@@ -48,5 +48,6 @@ export function mergeData(base: AppData | null, local: AppData, remote: AppData)
   const entries = mergeList(before.entries, local.entries, remote.entries, getEntryKey).filter(
     (entry) => goalIds.has(entry.goalId),
   );
-  return { version: 1, periods, goals, entries };
+  const userName = local.userName === before.userName ? remote.userName : local.userName;
+  return { version: 1, ...(userName !== undefined && { userName }), periods, goals, entries };
 }

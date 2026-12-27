@@ -1,6 +1,6 @@
 import { Select, Textarea, TextInput } from '@mantine/core';
 import { DateInput, TimePicker } from '@mantine/dates';
-import { useState, type ComponentProps } from 'react';
+import { useState, type ComponentProps, type ReactNode, type Ref } from 'react';
 import { DATE_FORMAT, parseDateText } from './parseDateText';
 
 interface FieldInfo {
@@ -26,10 +26,26 @@ type InputProps = Pick<
   'inputMode' | 'autoComplete' | 'placeholder' | 'disabled'
 >;
 
-export function Field({ label, hint, error, onChange, ...props }: ValueProps & InputProps) {
+interface FieldExtras {
+  inputRef?: Ref<HTMLInputElement>;
+  /** Кнопка внутри поля справа */
+  rightSection?: ReactNode;
+}
+
+export function Field({
+  label,
+  hint,
+  error,
+  inputRef,
+  rightSection,
+  onChange,
+  ...props
+}: ValueProps & InputProps & FieldExtras) {
   return (
     <TextInput
       {...props}
+      {...(inputRef && { ref: inputRef })}
+      rightSection={rightSection}
       {...getInfo({ label, hint, error })}
       onChange={(event) => onChange(event.currentTarget.value)}
     />

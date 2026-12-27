@@ -1,6 +1,8 @@
-import { isInRange } from './dates';
+import { getWeekday, isInRange, shiftDate } from './dates';
+import { getGoalDays } from './days';
+import { saveEntry } from './entries';
 import { buildPlan } from './plan';
-import type { DayEntry, Goal, ISODate } from './types';
+import type { AppData, DayEntry, Goal, ISODate } from './types';
 
 export type MoveError = 'nothingToMove' | 'outsideGoal' | 'busy' | 'planChanged';
 
@@ -43,4 +45,41 @@ export function isMoveLocked(entry: DayEntry, entries: DayEntry[]): boolean {
     target !== undefined &&
     entries.some((other) => other.goalId === entry.goalId && other.date === target)
   );
+}
+
+/** Пропущенные и неотмеченные дни той же недели: занятие вне плана могло быть вместо них. */
+export function getMissedInWeek(
+  goal: Goal,
+  entries: DayEntry[],
+  date: ISODate,
+  today: ISODate,
+): ISODate[] {
+  const start = shiftDate(date, 1 - getWeekday(date));
+  const week = { start, end: shiftDate(start, 6) };
+  return getGoalDays(goal, entries, today)
+    .filter((day) => isInRange(day.date, week) && day.date !== date)
+    .filter((day) => day.state === 'unmarked' || day.state === 'missed')
+    .map((day) => day.date);
+}
+
+/** Сохраняет занятие вместо пропущенного дня: план с него переносится на день занятия. */
+export function saveReplacement(
+  data: AppData,
+  goal: Goal,
+  missed: ISODate,
+  entry: DayEntry,
+  createId: () => string,
+): AppData {
+  const planned = buildPlan(goal, data.entries).get(missed);
+  if (!planned?.time) return saveEntry(data, entry);
+  const previous = data.entries.find((item) => item.goalId === goal.id && item.date === missed);
+  const move: DayEntry = {
+    id: previous?.id ?? createId(),
+    goalId: goal.id,
+    date: missed,
+    status: 'moved',
+    movedTo: { date: entry.date, time: planned.time },
+    ...(previous?.comment && { comment: previous.comment }),
+  };
+  return saveEntry(saveEntry(data, move), entry);
 }

@@ -1,32 +1,30 @@
 .badge {
   align-self: flex-start;
-  padding: 1px 8px;
-  border: 1px solid var(--color-control-border);
+  margin-top: 2px;
+  padding: 2px 9px;
+  border: 1px solid currentColor;
   border-radius: 20px;
-  background: var(--color-card);
+  background: color-mix(in srgb, currentColor 12%, transparent);
   font-size: 12px;
   font-weight: 600;
-  line-height: 18px;
+  line-height: 16px;
   white-space: nowrap;
 }
 
 .low {
-  color: var(--color-text-secondary);
+  color: var(--color-priority-low);
 }
 
 .medium {
-  color: var(--color-text);
+  color: var(--color-priority-medium);
 }
 
 .high {
-  border-color: currentColor;
   color: var(--color-priority-high);
 }
 
 .asap {
-  border-color: var(--color-priority-asap);
-  background: var(--color-priority-asap);
-  color: #ffffff;
+  color: var(--color-priority-asap);
 }
 
 // Только для скринридера: само слово «Средняя» без этого непонятно

@@ -1,0 +1,18 @@
+// Двойной класс, чтобы перебить цвета самой панели
+.panel.panel {
+  --epr-bg-color: var(--color-card);
+  --epr-dark-bg-color: var(--color-card);
+  --epr-category-label-bg-color: var(--color-card);
+  --epr-dark-category-label-bg-color: var(--color-card);
+  --epr-text-color: var(--color-text);
+  --epr-font-family: var(--font-family);
+  --epr-emoji-size: 24px;
+  --epr-category-label-height: 32px;
+
+  border: 0;
+
+  // Иначе выходит «Люди И Тело»
+  :global(.epr-emoji-category-label) {
+    text-transform: none;
+  }
+}

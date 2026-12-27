@@ -3,6 +3,7 @@ import { Button } from '../../components/Button';
 import { createId } from '../../components/createId';
 import { Dialog } from '../../components/Dialog';
 import { Field, SelectField, TextAreaField } from '../../components/Field';
+import { NameField } from '../../components/NameField';
 import { OptionGroup } from '../../components/OptionGroup';
 import { saveGoal } from '../../domain/goals';
 import type { Goal, ISODate, Period } from '../../domain/types';
@@ -83,8 +84,7 @@ export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted 
   const [errors, setErrors] = useState<GoalFormErrors>({});
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const entryCount = goal ? entries.filter((entry) => entry.goalId === goal.id).length : 0;
-  const isDayLocked = goal?.kind === 'savings' && entryCount > 0;
+  const isDayChanged = goal?.kind === 'savings' && form.dayOfMonth !== String(goal.dayOfMonth);
 
   const change = (patch: Partial<GoalForm>) => {
     setForm({ ...form, ...patch });
@@ -106,6 +106,7 @@ export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted 
       id: goal?.id ?? createId(),
       period,
       goal,
+      entries,
       today,
       createId,
     });
@@ -156,7 +157,7 @@ export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted 
             onChange={(kind) => change({ kind })}
           />
         )}
-        <Field label="Название" placeholder={PLACEHOLDERS[form.kind].name} {...bind('name')} />
+        <NameField placeholder={PLACEHOLDERS[form.kind].name} {...bind('name')} />
         <TextAreaField
           label="Описание"
           hint="Необязательно"
@@ -188,10 +189,9 @@ export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted 
             <Field
               label="День месяца"
               inputMode="numeric"
-              disabled={isDayLocked}
               hint={
-                isDayLocked
-                  ? 'После первой отметки не меняется'
+                isDayChanged
+                  ? 'Прошедшие месяцы и месяцы с отметками не изменятся'
                   : 'Если такого дня нет, взнос будет в последний'
               }
               {...bind('dayOfMonth')}

@@ -49,6 +49,14 @@ export function getGoalDays(goal: Goal, entries: DayEntry[], today: ISODate): Da
   });
 }
 
+/**
+ * День входит в подсчёты: он в плане или сделан сверх плана.
+ * «Не учитывать» и перенесённые на другой день не входят.
+ */
+export function isCounted({ planned, state, entry }: Day): boolean {
+  return state !== 'excused' && (planned !== null || entry?.status === 'done');
+}
+
 /** Какие отметки можно поставить в этот день. */
 export function getAllowedStatuses(day: Day, today: ISODate): EntryStatus[] {
   // Перенесённый день остаётся доступным для изменения, хотя плана на нём уже нет

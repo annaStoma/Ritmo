@@ -162,6 +162,11 @@ export function createSync({
           return;
         }
         await get().sync();
+        // После синхронизации: имя, сохранённое на Диске, важнее имени из аккаунта
+        const name = get().account?.name;
+        if (get().status === 'synced' && name && app.getState().data.userName === undefined) {
+          app.getState().update((data) => ({ ...data, userName: name }));
+        }
       },
 
       sync: () =>

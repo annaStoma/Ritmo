@@ -1,0 +1,13 @@
+.dropdown {
+  min-height: 362px;
+  padding: 0;
+  overflow: hidden;
+  border-color: var(--color-control-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: var(--shadow-lift);
+}
+
+.loader {
+  margin: 165px auto;
+}

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { parseNumber } from '../../components/formatNumber';
-import { makeRule, makeSavingsGoal, makeScheduleGoal, summerRule } from '../../domain/testing';
-import type { Goal } from '../../domain/types';
+import { makeEntry, makeRule, makeSavingsGoal, makeScheduleGoal, summerRule } from '../../domain/testing';
+import type { DayEntry, Goal } from '../../domain/types';
 import { COLORS, createGoalForm, editGoalForm, parseGoalForm, type GoalForm } from './goalForm';
 
 const period = { id: 'period', name: '2027 год', start: '2027-01-01', end: '2027-12-31' };
 
-const parse = (form: GoalForm, goal?: Goal) =>
-  parseGoalForm(form, { id: 'goal', period, goal, today: '2027-03-31', createId: () => 'new' });
+const parse = (form: GoalForm, goal?: Goal, entries: DayEntry[] = []) =>
+  parseGoalForm(form, { id: 'goal', period, goal, entries, today: '2027-03-31', createId: () => 'new' });
 
 describe('форма цели', () => {
   it('новая цель берёт свободный цвет', () => {
@@ -33,6 +33,19 @@ describe('форма цели', () => {
     const old = makeScheduleGoal();
     expect(editGoalForm(old).priority).toBeNull();
     expect(parse({ ...editGoalForm(old), priority: 'high' }, old).goal?.priority).toBe('high');
+  });
+
+  it('день взноса меняется и после отметки, а прежний остаётся в прошедших месяцах', () => {
+    const goal = makeSavingsGoal({ dayOfMonth: 3 });
+    const form = { ...editGoalForm(goal), dayOfMonth: '15' };
+    const changed = parse(form, goal, [makeEntry('2027-03-03', { amount: 500 })]).goal!;
+    const previousDays = [{ start: '2027-01-01', end: '2027-03-31', dayOfMonth: 3 }];
+    expect(changed).toEqual({ ...goal, dayOfMonth: 15, previousDays });
+    // Другие правки историю не теряют
+    expect(parse({ ...editGoalForm(changed), name: 'Море' }, changed).goal).toEqual({
+      ...changed,
+      name: 'Море',
+    });
   });
 
   it('старую цель со своими датами продлевает на весь период', () => {

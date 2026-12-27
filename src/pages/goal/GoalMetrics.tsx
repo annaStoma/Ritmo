@@ -1,12 +1,12 @@
-import { formatDate } from '../../components/formatDate';
 import { formatMoney, formatPercent } from '../../components/formatNumber';
 import { plural } from '../../components/plural';
 import { ProgressBar } from '../../components/ProgressBar';
 import type { Day } from '../../domain/days';
 import { getSavingsMetrics, getScheduleMetrics } from '../../domain/metrics';
-import type { Goal, ISODate, SavingsGoal } from '../../domain/types';
+import type { Goal, SavingsGoal } from '../../domain/types';
 import { NO_DATA } from './goalIndicators';
 import styles from './GoalMetrics.module.scss';
+import { getProgressColor } from './progressColor';
 
 interface Metric {
   label: string;
@@ -24,7 +24,7 @@ interface Summary {
 }
 
 function getScheduleSummary(days: Day[]): Summary {
-  const { regularity, progress, forecast, counted, done, unmarked, excused, totalPlanned } =
+  const { regularity, progress, forecast, counted, done, unmarked, excused, scheduled, totalPlanned } =
     getScheduleMetrics(days);
   return {
     total: {
@@ -41,7 +41,7 @@ function getScheduleSummary(days: Day[]): Summary {
       {
         label: 'Прогресс',
         value: progress === null ? null : formatPercent(progress),
-        note: 'с учётом оценок',
+        note: 'за весь срок, с учётом оценок',
       },
       {
         label: 'Прогноз',
@@ -56,7 +56,7 @@ function getScheduleSummary(days: Day[]): Summary {
             {
               label: 'Не учитываем',
               value: String(excused),
-              note: `${outOf(totalPlanned + excused)} по расписанию`,
+              note: `${outOf(scheduled)} по расписанию`,
             },
           ]
         : []),
@@ -64,8 +64,8 @@ function getScheduleSummary(days: Day[]): Summary {
   };
 }
 
-function getSavingsSummary(goal: SavingsGoal, days: Day[], today: ISODate): Summary {
-  const metrics = getSavingsMetrics(goal, days, today);
+function getSavingsSummary(goal: SavingsGoal, days: Day[]): Summary {
+  const metrics = getSavingsMetrics(goal, days);
   const money = (value: number) => formatMoney(value, goal.currency);
   const share = metrics.saved / goal.targetAmount;
   return {
@@ -79,13 +79,9 @@ function getSavingsSummary(goal: SavingsGoal, days: Day[], today: ISODate): Summ
       { label: 'Осталось', value: money(metrics.remaining) },
       {
         label: 'Взносы',
-        value:
-          metrics.contributionsPlanned === 0
-            ? null
-            : `${metrics.contributionsDone} из ${metrics.contributionsPlanned}`,
-        note: 'по плану на сегодня',
+        value: `${metrics.contributionsDone} из ${metrics.contributionsNeeded}`,
+        note: `по ${money(goal.monthlyAmount)} до полной суммы`,
       },
-      { label: 'Прогноз', value: money(metrics.forecast), note: `к ${formatDate(goal.end)}` },
     ],
   };
 }
@@ -93,12 +89,11 @@ function getSavingsSummary(goal: SavingsGoal, days: Day[], today: ISODate): Summ
 interface GoalMetricsProps {
   goal: Goal;
   days: Day[];
-  today: ISODate;
 }
 
-export function GoalMetrics({ goal, days, today }: GoalMetricsProps) {
+export function GoalMetrics({ goal, days }: GoalMetricsProps) {
   const { total, metrics } =
-    goal.kind === 'savings' ? getSavingsSummary(goal, days, today) : getScheduleSummary(days);
+    goal.kind === 'savings' ? getSavingsSummary(goal, days) : getScheduleSummary(days);
   return (
     <section className={styles.card} aria-label="Показатели">
       <div className={styles.total}>
@@ -109,7 +104,7 @@ export function GoalMetrics({ goal, days, today }: GoalMetricsProps) {
           label={total.label}
           value={total.value}
           valueText={total.text}
-          color="var(--goal-strong)"
+          color={getProgressColor(total.value)}
         />
       </div>
       <dl className={styles.metrics}>

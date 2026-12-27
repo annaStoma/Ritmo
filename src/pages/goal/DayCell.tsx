@@ -22,11 +22,24 @@ interface DayButtonProps extends DayCellLook {
 const getClassName = ({ state, isToday }: DayCellLook) =>
   `${styles.cell} ${styles[state]} ${isToday ? styles.today : ''}`;
 
-function CellContent({ number, note }: DayCellLook) {
+/** Монета у суммы взноса, чтобы её не путали с датой. Общие значки в такой размер не читаются. */
+const CoinIcon = () => (
+  <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+    <circle cx="5" cy="5" r="4.2" />
+    <path d="M5 3v4" strokeLinecap="round" />
+  </svg>
+);
+
+function CellContent({ state, number, note }: DayCellLook) {
   return (
     <>
       <span className={styles.number}>{number}</span>
-      {note && <span className={styles.note}>{note}</span>}
+      {note && (
+        <span className={styles.note}>
+          {state === 'contributed' && <CoinIcon />}
+          {note}
+        </span>
+      )}
     </>
   );
 }

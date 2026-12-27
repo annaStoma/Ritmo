@@ -40,19 +40,6 @@ $tablet: 640px;
   overflow-wrap: anywhere;
 }
 
-@mixin back-link {
-  display: inline-block;
-  max-width: 100%;
-  margin-top: -12px;
-  overflow: hidden;
-  line-height: var(--tap-size);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: top;
-  font-size: 14px;
-  color: var(--color-text-secondary);
-}
-
 @mixin option-group {
   min-width: 0;
   margin: 0;
@@ -97,4 +84,13 @@ $tablet: 640px;
       box-shadow: var(--shadow-lift);
     }
   }
+}
+
+/// Матовое стекло для того, что лежит поверх страницы: окна и выпадающие панели.
+/// Карточкам на странице размытие не нужно, под ними только плавный фон.
+@mixin glass {
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-float);
+  box-shadow: var(--shadow-lift);
+  backdrop-filter: var(--glass-blur);
 }

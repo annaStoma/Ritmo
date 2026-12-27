@@ -27,12 +27,14 @@ describe('метрики по расписанию', () => {
     expect(past).toHaveLength(38);
     expect(metrics).toMatchObject({ counted: 38, done: 33, unmarked: 1, totalPlanned: 171 });
     expect(percent(metrics.regularity)).toBe(87);
-    expect(percent(metrics.progress)).toBe(69);
+    // 26,3 балла из 171 дня срока
+    expect(percent(metrics.progress)).toBe(15);
   });
 
   it('у каждой оценки свой вес', () => {
     const only = (quality: Quality) => {
-      const single = makeScheduleGoal({ start: today, rules: [makeRule()] });
+      const range = { from: today, to: today };
+      const single = makeScheduleGoal({ start: today, end: today, rules: [makeRule(range)] });
       return measure(single, [makeEntry(today, { quality })]).progress;
     };
     expect((['good', 'fine', 'medium', 'bad'] as const).map(only)).toEqual([1, 0.8, 0.6, 0.3]);
@@ -41,7 +43,7 @@ describe('метрики по расписанию', () => {
   it('не округляются заранее', () => {
     const metrics = measure(goal, entries);
     expect(metrics.regularity).toBeCloseTo(33 / 38, 10);
-    expect(metrics.progress).toBeCloseTo(26.3 / 38, 10);
+    expect(metrics.progress).toBeCloseTo(26.3 / 171, 10);
     expect(metrics.forecast).toBeCloseTo(33 + (33 / 38) * 133, 10);
   });
 
@@ -72,7 +74,12 @@ describe('метрики по расписанию', () => {
     const done = [...buildPlan(before, []).keys()]
       .filter((date) => date < '2027-03-15')
       .map((date) => makeEntry(date, { quality: 'good' }));
-    expect(measure(after, done, '2027-03-15')).toMatchObject({ counted: 31, done: 31, progress: 1 });
+    expect(measure(after, done, '2027-03-15')).toMatchObject({
+      counted: 31,
+      done: 31,
+      // 31 день по старому расписанию и 292 по новому, до конца года
+      totalPlanned: 323,
+    });
     expect(measure(after, done, '2027-03-18')).toMatchObject({ counted: 34, done: 31, unmarked: 3 });
   });
 
@@ -81,11 +88,12 @@ describe('метрики по расписанию', () => {
       counted: 0,
       done: 0,
       regularity: null,
-      progress: null,
+      progress: 0,
       forecast: null,
       totalPlanned: 171,
       unmarked: 0,
       excused: 0,
+      scheduled: 171,
     });
   });
 
@@ -94,9 +102,36 @@ describe('метрики по расписанию', () => {
     expect(metrics).toMatchObject({ regularity: 0, progress: 0, forecast: 0 });
   });
 
-  it('занятие вне плана ничего не меняет', () => {
+  it('занятие сверх плана прибавляется и к сделанным, и к общему числу', () => {
     const extra = makeEntry('2027-03-30', { quality: 'good' });
-    expect(measure(goal, [...entries, extra])).toEqual(measure(goal, entries));
+    const metrics = measure(goal, [...entries, extra]);
+    expect(metrics).toMatchObject({ counted: 39, done: 34, totalPlanned: 172, scheduled: 171 });
+    expect(metrics.progress).toBeCloseTo(27.3 / 172, 10);
+  });
+
+  it('лишнее занятие с низкой оценкой не снижает прогресс', () => {
+    const range = { from: '2027-03-29', to: today };
+    const week = makeScheduleGoal({ start: '2027-03-29', end: today, rules: [makeRule(range)] });
+    const done = [makeEntry('2027-03-29', { quality: 'good' }), makeEntry(today, { quality: 'good' })];
+    const extra = makeEntry('2027-03-30', { quality: 'bad' });
+    expect(measure(week, [...done, extra])).toMatchObject({ done: 3, totalPlanned: 3, progress: 1 });
+    // А если повышает, то входит
+    expect(measure(week, [extra]).progress).toBeCloseTo(0.3 / 3, 10);
+  });
+
+  it('считает дни, отмеченные до начала расписания, а пустые дни до него нет', () => {
+    // Расписание с сегодняшнего дня: пн, ср, пт до 9 апреля
+    const late = makeScheduleGoal({ end: '2027-04-09', rules: [makeRule({ from: today, to: '2027-04-09' })] });
+    const before = ['2027-03-01', '2027-03-02', '2027-03-10'].map((date) =>
+      makeEntry(date, { quality: 'good' }),
+    );
+    const metrics = measure(late, before);
+    expect(metrics).toMatchObject({ done: 3, counted: 3, unmarked: 0, totalPlanned: 8 });
+    expect(metrics.progress).toBeCloseTo(3 / 8, 10);
+  });
+
+  it('без расписания прогресса нет', () => {
+    expect(measure(makeScheduleGoal({ rules: [] }), []).progress).toBeNull();
   });
 
   it('перенос считается один раз, по новому дню', () => {
@@ -127,28 +162,34 @@ describe('метрики накоплений', () => {
     makeEntry('2027-02-28', { amount: 400 }),
   ];
   const measureSavings = (list: DayEntry[], target = goal) =>
-    getSavingsMetrics(target, getGoalDays(target, list, today), today);
+    getSavingsMetrics(target, getGoalDays(target, list, today));
 
-  it('считают накопленное, взносы и прогноз', () => {
+  it('считают накопленное, остаток и сколько всего нужно взносов', () => {
     expect(measureSavings(entries)).toEqual({
       saved: 900,
       remaining: 5100,
       contributionsDone: 2,
-      contributionsPlanned: 3,
-      forecast: 900 + 10 * 500,
+      // На 5100 нужно 10 взносов по 500 и ещё один неполный
+      contributionsNeeded: 2 + 11,
     });
   });
 
-  it('взнос вне плана входит в сумму, но не в число взносов', () => {
+  it('взнос вне плана тоже считается', () => {
     const metrics = measureSavings([...entries, makeEntry('2027-03-10', { amount: 100 })]);
-    expect(metrics).toMatchObject({ saved: 1000, contributionsDone: 2 });
+    expect(metrics).toMatchObject({ saved: 1000, contributionsDone: 3, contributionsNeeded: 13 });
   });
 
   it('остаток не бывает отрицательным', () => {
-    expect(measureSavings(entries, makeSavingsGoal({ targetAmount: 800 })).remaining).toBe(0);
+    const reached = measureSavings(entries, makeSavingsGoal({ targetAmount: 800 }));
+    expect(reached).toMatchObject({ remaining: 0, contributionsDone: 2, contributionsNeeded: 2 });
   });
 
-  it('без отметок показывают нули и план', () => {
-    expect(measureSavings([])).toMatchObject({ saved: 0, contributionsDone: 0, forecast: 5000 });
+  it('дробные суммы не добавляют лишний взнос', () => {
+    const target = makeSavingsGoal({ targetAmount: 0.3, monthlyAmount: 0.1 });
+    expect(measureSavings([], target).contributionsNeeded).toBe(3);
+  });
+
+  it('без отметок показывают нули и нужное число взносов', () => {
+    expect(measureSavings([])).toMatchObject({ saved: 0, contributionsDone: 0, contributionsNeeded: 12 });
   });
 });

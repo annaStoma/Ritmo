@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import { BackLink } from '../../components/BackLink';
 import { Button } from '../../components/Button';
 import { DialogPresence } from '../../components/DialogPresence';
 import { focusIfLost } from '../../components/focusIfLost';
 import { formatRange } from '../../components/formatDate';
-import { PlusIcon } from '../../components/icons';
+import { EditIcon, PlusIcon } from '../../components/icons';
 import { PageTitle } from '../../components/PageTitle';
 import { ProgressBar } from '../../components/ProgressBar';
 import { useToday } from '../../components/useToday';
@@ -18,6 +19,7 @@ import { GoalDialog } from '../goal/GoalDialog';
 import { ScheduleDialog } from '../goal/ScheduleDialog';
 import { NotFoundPage } from '../NotFoundPage';
 import { getDeadlineColor } from '../periods/deadlineColor';
+import { PeriodDialog } from '../periods/PeriodDialog';
 import { describeProgress } from '../periods/periodText';
 import { GoalCard } from './GoalCard';
 import styles from './PeriodPage.module.scss';
@@ -28,6 +30,7 @@ export function PeriodPage() {
   const { periodId } = useParams();
   const { periods, goals, entries } = useAppStore((state) => state.data);
   const today = useToday();
+  const [isEditing, setIsEditing] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [scheduleGoalId, setScheduleGoalId] = useState<string | null>(null);
@@ -53,12 +56,19 @@ export function PeriodPage() {
     <div className={styles.page}>
       <PageTitle text={period.name} />
       <div>
-        <Link to="/" className={styles.back}>
-          Все сроки
-        </Link>
+        <BackLink to="/">Все сроки</BackLink>
         <div className={styles.header}>
           <div className={styles.heading}>
-            <h1 title={period.name}>{period.name}</h1>
+            <div className={styles.title}>
+              <h1 title={period.name}>{period.name}</h1>
+              <Button
+                variant="quiet"
+                aria-label={`Изменить срок «${period.name}»`}
+                onClick={() => setIsEditing(true)}
+              >
+                <EditIcon />
+              </Button>
+            </div>
             <p>{formatRange(period)}</p>
           </div>
           <div className={styles.progress}>
@@ -118,6 +128,11 @@ export function PeriodPage() {
         )}
       </section>
 
+      <DialogPresence>
+        {isEditing && (
+          <PeriodDialog period={period} today={today} onClose={() => setIsEditing(false)} />
+        )}
+      </DialogPresence>
       <DialogPresence>
         {marking && markingGoal && (
           <DayDialog

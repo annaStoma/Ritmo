@@ -54,3 +54,23 @@ export const CloseIcon = () => (
     <path d="M5 5l10 10M15 5L5 15" />
   </Icon>
 );
+
+export const HelpIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="7.3" />
+    <path d="M7.8 8a2.2 2.2 0 1 1 3.2 2c-.7.4-1 .8-1 1.5M10 13.9v.1" />
+  </Icon>
+);
+
+export const EmojiIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="7.3" />
+    <path d="M7 11.8a3.6 3.6 0 0 0 6 0M7.6 8v.1M12.4 8v.1" />
+  </Icon>
+);
+
+export const BackIcon = () => (
+  <Icon>
+    <path d="M16 10H4.5M9 5.2L4.2 10 9 14.8" />
+  </Icon>
+);

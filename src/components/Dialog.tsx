@@ -1,6 +1,6 @@
 import { CloseButton, Modal } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { memo, use, useLayoutEffect, useState, type ReactNode } from 'react';
+import { memo, use, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import styles from './Dialog.module.scss';
 import { CLOSE_DURATION, DialogClosingContext } from './dialogClosing';
 import { focusIfLost, getMain } from './focusIfLost';
@@ -23,6 +23,9 @@ function markFirstControl(content: HTMLElement | null): void {
   (checked ?? first)?.setAttribute('data-autofocus', '');
 }
 
+/** Открыт ли внутри окна календарь, список или эмодзи. Они лежат вне окна, в конце страницы. */
+const hasOpenDropdown = () => document.querySelector('[data-position][class*="-dropdown"]') !== null;
+
 /** Пока окно закрывается, в нём остаётся то, что было: сохранённые данные уже не мелькнут. */
 const Frozen = memo(
   ({ children }: { children: ReactNode; isFrozen: boolean }) => children,
@@ -43,6 +46,7 @@ export function Dialog({
 }: DialogProps) {
   const isPhone = useMediaQuery('(max-width: 639.98px)', false, { getInitialValueInEffect: false });
   const isClosing = use(DialogClosingContext);
+  const wasDropdownOpen = useRef(false);
   const [opener] = useState(() => document.activeElement);
 
   // Возвращаем фокус на кнопку, которой окно открыли. Если её уже нет, на начало страницы
@@ -66,7 +70,17 @@ export function Dialog({
       transitionProps={{ transition: 'pop', duration: CLOSE_DURATION }}
       onClose={onClose}
     >
-      <Modal.Overlay className={styles.overlay} backgroundOpacity={0.5} blur={3} />
+      <Modal.Overlay
+        className={styles.overlay}
+        blur={6}
+        // Если открыт список, первый клик мимо закрывает только его, как и Esc
+        onPointerDown={() => {
+          wasDropdownOpen.current = hasOpenDropdown();
+        }}
+        onClick={() => {
+          if (!wasDropdownOpen.current) onClose();
+        }}
+      />
       <Modal.Content classNames={{ content: styles.dialog }}>
         <div
           ref={markFirstControl}

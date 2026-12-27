@@ -20,13 +20,12 @@ export function getIndicators(
 ): [Indicator, Indicator] {
   const days = getGoalDays(goal, entries, today);
   if (goal.kind === 'savings') {
-    const { saved, contributionsDone, contributionsPlanned } = getSavingsMetrics(goal, days, today);
-    const hasPlanned = contributionsPlanned > 0;
+    const { saved, contributionsDone, contributionsNeeded } = getSavingsMetrics(goal, days);
     return [
       {
         label: 'Взносы',
-        text: hasPlanned ? `${contributionsDone} из ${contributionsPlanned}` : NO_DATA,
-        value: hasPlanned ? contributionsDone / contributionsPlanned : null,
+        text: `${contributionsDone} из ${contributionsNeeded}`,
+        value: contributionsDone / contributionsNeeded,
       },
       {
         label: 'Накоплено',
@@ -35,12 +34,12 @@ export function getIndicators(
       },
     ];
   }
-  const { done, counted, regularity, progress } = getScheduleMetrics(days);
+  const { done, totalPlanned, progress } = getScheduleMetrics(days);
   return [
     {
       label: 'Сделано',
-      text: regularity === null ? NO_DATA : `${done} из ${counted}`,
-      value: regularity,
+      text: totalPlanned === 0 ? NO_DATA : `${done} из ${totalPlanned}`,
+      value: totalPlanned === 0 ? null : done / totalPlanned,
     },
     {
       label: 'Прогресс',

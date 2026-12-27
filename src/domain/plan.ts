@@ -1,4 +1,5 @@
-import { getLastDayOfMonth, getWeekday, isInRange, listDates } from './dates';
+import { getContributionDay } from './contributions';
+import { getWeekday, isInRange, listDates } from './dates';
 import type { DayEntry, Goal, ISODate, SavingsGoal, ScheduleGoal, ScheduleRule } from './types';
 
 export interface PlannedItem {
@@ -34,8 +35,7 @@ function getScheduledItem(goal: ScheduleGoal, date: ISODate): PlannedItem | null
 }
 
 function getContribution(goal: SavingsGoal, date: ISODate): PlannedItem | null {
-  const day = Math.min(goal.dayOfMonth, getLastDayOfMonth(date));
-  return Number(date.slice(8)) === day ? { date, time: null } : null;
+  return Number(date.slice(8)) === getContributionDay(goal, date) ? { date, time: null } : null;
 }
 
 export function buildPlan(goal: Goal, entries: DayEntry[]): Plan {

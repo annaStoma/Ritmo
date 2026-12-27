@@ -99,12 +99,19 @@ const scheduleGoal = object({
   rules: array(rule),
 });
 
+const previousDay = ordered(
+  object({ start: date, end: date, dayOfMonth: integer(1, 31) }),
+  'start',
+  'end',
+);
+
 const savingsGoal = object({
   ...goalFields,
   currency: string,
   targetAmount: number,
   monthlyAmount: number,
   dayOfMonth: integer(1, 31),
+  previousDays: optional(array(previousDay)),
 });
 
 const goal = ordered(
@@ -135,7 +142,12 @@ const entry: Check = (value, path) => {
 };
 
 // Лишние поля не мешают: в старых данных есть минуты и измерения
-const appData = object({ periods: array(period), goals: array(goal), entries: array(entry) });
+const appData = object({
+  userName: optional(string),
+  periods: array(period),
+  goals: array(goal),
+  entries: array(entry),
+});
 
 /** Раньше так назывались правила, которым пользователь не дал своего названия */
 const OLD_RULE_NAMES = ['Основное', 'Другие даты'];

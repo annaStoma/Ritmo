@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { isMoveLocked, validateMove } from './moves';
+import { getGoalDays } from './days';
+import { getScheduleMetrics } from './metrics';
+import { getMissedInWeek, isMoveLocked, saveReplacement, validateMove } from './moves';
 import { makeEntry, makeMove, makeScheduleGoal } from './testing';
 
 const goal = makeScheduleGoal();
@@ -45,5 +47,37 @@ describe('блокировка переноса', () => {
     expect(isMoveLocked(move, [move, { ...mark, goalId: 'other' }])).toBe(false);
     expect(isMoveLocked(move, [move, mark])).toBe(true);
     expect(isMoveLocked(mark, [move, mark])).toBe(false);
+  });
+});
+
+describe('занятие вместо пропущенного', () => {
+  // Пн 22, ср 24 и пт 26 марта. В четверг 25-го по плану ничего нет
+  const today = '2027-03-31';
+  const thursday = makeEntry('2027-03-25', { quality: 'good' });
+  const monday = makeEntry('2027-03-22', { quality: 'good' });
+  const wednesday = makeEntry('2027-03-24', { status: 'missed', comment: 'Болела' });
+
+  it('предлагает только пропуски и неотмеченные дни той же недели', () => {
+    const entries = [monday, wednesday];
+    expect(getMissedInWeek(goal, entries, '2027-03-25', today)).toEqual(['2027-03-24', '2027-03-26']);
+    expect(getMissedInWeek(goal, entries, '2027-03-25', '2027-03-25')).toEqual(['2027-03-24']);
+    const excused = makeEntry('2027-03-26', { status: 'excused' });
+    expect(getMissedInWeek(goal, [...entries, excused], '2027-03-25', today)).toEqual(['2027-03-24']);
+  });
+
+  it('переносит план с пропуска, и он больше не считается', () => {
+    const data = { version: 1 as const, periods: [], goals: [goal], entries: [monday, wednesday] };
+    const saved = saveReplacement(data, goal, '2027-03-24', thursday, () => 'new');
+    const days = getGoalDays(goal, saved.entries, today);
+    const getState = (date: string) => days.find((day) => day.date === date)?.state;
+    expect([getState('2027-03-24'), getState('2027-03-25')]).toEqual(['moved', 'good']);
+    expect(saved.entries.find(({ date }) => date === '2027-03-24')).toMatchObject({
+      id: wednesday.id,
+      comment: 'Болела',
+      movedTo: { date: '2027-03-25', time: '19:00' },
+    });
+    const before = getScheduleMetrics(getGoalDays(goal, data.entries, today));
+    const after = getScheduleMetrics(days);
+    expect(after).toMatchObject({ done: before.done + 1, totalPlanned: before.totalPlanned });
   });
 });

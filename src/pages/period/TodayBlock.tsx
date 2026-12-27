@@ -29,11 +29,10 @@ export function TodayBlock({ sessions, today, onMark }: TodayBlockProps) {
   return (
     <section className={styles.block} aria-labelledby="today-title">
       <div className={styles.header}>
-        <div>
-          <h2 id="today-title">Сегодня</h2>
-          <p>{formatDate(today, 'EEEE, d MMMM')}</p>
-        </div>
-        <Clock />
+        <h2 id="today-title">Сегодня</h2>
+        <p>
+          {formatDate(today, 'EEEE, d MMMM')}, <Clock />
+        </p>
       </div>
       {sessions.length === 0 ? (
         <p className={styles.empty}>На сегодня ничего не запланировано</p>

@@ -8,6 +8,8 @@ const FIELDS = 'id,headRevisionId';
 export interface Account {
   id: string;
   email: string;
+  /** Имя из аккаунта Google. Нет в связях, сохранённых до появления имени */
+  name?: string;
 }
 
 export interface RemoteFile {
@@ -61,11 +63,15 @@ const toFile = ({ id, headRevisionId = '' }: DriveFile): RemoteFile => ({ id, re
 
 export const googleDrive: RemoteStorage = {
   async getAccount(token) {
-    const response = await request(token, `${API}/about?fields=user(permissionId,emailAddress)`);
+    const response = await request(token, `${API}/about?fields=user(permissionId,emailAddress,displayName)`);
     const { user } = (await response.json()) as {
-      user: { permissionId: string; emailAddress?: string };
+      user: { permissionId: string; emailAddress?: string; displayName?: string };
     };
-    return { id: user.permissionId, email: user.emailAddress ?? '' };
+    return {
+      id: user.permissionId,
+      email: user.emailAddress ?? '',
+      ...(user.displayName && { name: user.displayName }),
+    };
   },
 
   async find(token) {

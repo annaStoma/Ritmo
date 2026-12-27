@@ -2,7 +2,8 @@ import { useId, useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button';
 import { createId } from '../../components/createId';
 import { Dialog } from '../../components/Dialog';
-import { DateField, Field } from '../../components/Field';
+import { DateField } from '../../components/Field';
+import { NameField } from '../../components/NameField';
 import { OptionGroup } from '../../components/OptionGroup';
 import { plural } from '../../components/plural';
 import { countDays, type DateRange } from '../../domain/dates';
@@ -101,8 +102,7 @@ export function PeriodDialog({ period, today, onClose }: PeriodDialogProps) {
           value={form.preset}
           onChange={(preset) => change({ preset })}
         />
-        <Field
-          label="Название"
+        <NameField
           value={form.name}
           error={isSubmitted ? nameError : null}
           onChange={(name) => {

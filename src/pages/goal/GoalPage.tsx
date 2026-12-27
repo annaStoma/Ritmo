@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
+import { BackLink } from '../../components/BackLink';
 import { Button } from '../../components/Button';
 import { DialogPresence } from '../../components/DialogPresence';
 import { getGoalColors } from '../../components/goalColors';
@@ -10,10 +11,11 @@ import type { ISODate } from '../../domain/types';
 import { useAppStore } from '../../store/useAppStore';
 import { NotFoundPage } from '../NotFoundPage';
 import { DayDialog } from '../day/DayDialog';
-import { DayLegend } from './DayLegend';
+import { GoalBackdrop } from './GoalBackdrop';
 import { GoalCalendar } from './GoalCalendar';
 import { GoalDialog } from './GoalDialog';
 import { GoalMetrics } from './GoalMetrics';
+import { LegendButton } from './LegendButton';
 import styles from './GoalPage.module.scss';
 import { PriorityBadge } from './PriorityBadge';
 import { ScheduleDialog } from './ScheduleDialog';
@@ -37,10 +39,9 @@ export function GoalPage() {
   return (
     <div className={styles.page} style={getGoalColors(goal.color)}>
       <PageTitle text={goal.name} />
+      <GoalBackdrop color={goal.color} />
       <div>
-        <Link to={`/periods/${period.id}`} className={styles.back}>
-          Все цели
-        </Link>
+        <BackLink to={`/periods/${period.id}`}>Все цели</BackLink>
         <div className={styles.header}>
           <div className={styles.heading}>
             <h1 title={goal.name}>{goal.name}</h1>
@@ -53,6 +54,9 @@ export function GoalPage() {
             </ul>
           </div>
           <div className={styles.actions}>
+            <div className={styles.legend}>
+              <LegendButton goal={goal} />
+            </div>
             <Button onClick={() => setDialog('goal')}>Изменить цель</Button>
             {goal.kind === 'schedule' && (
               <Button variant="primary" onClick={() => setDialog('schedule')}>
@@ -63,8 +67,7 @@ export function GoalPage() {
         </div>
       </div>
 
-      <GoalMetrics goal={goal} days={days} today={today} />
-      <DayLegend kind={goal.kind} />
+      <GoalMetrics goal={goal} days={days} />
       <GoalCalendar goal={goal} days={days} today={today} onSelect={setMarkingDate} />
 
       <DialogPresence>

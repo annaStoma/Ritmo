@@ -10,8 +10,8 @@
   border-radius: var(--radius-card);
   background: linear-gradient(
     120deg,
-    color-mix(in srgb, var(--goal-strong) var(--tint-strength), var(--color-card)),
-    var(--color-card)
+    color-mix(in srgb, var(--goal-strong) var(--tint-strength), var(--glass-bg)),
+    var(--glass-bg)
   );
   box-shadow: var(--shadow-card);
 

@@ -1,7 +1,8 @@
 .track {
   height: 8px;
   border-radius: 8px;
-  background: var(--color-track);
+  // Полупрозрачная, чтобы была видна на карточке любого цвета
+  background: color-mix(in srgb, var(--color-text) 13%, transparent);
   overflow: hidden;
 }
 

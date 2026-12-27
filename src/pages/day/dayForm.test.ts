@@ -3,7 +3,7 @@ import { getGoalDays } from '../../domain/days';
 import { ALL_DAY } from '../../domain/rules';
 import { makeEntry, makeMove, makeRule, makeSavingsGoal, makeScheduleGoal } from '../../domain/testing';
 import type { DayEntry, Goal } from '../../domain/types';
-import { createDayForm, describeOtherPlans, getStatusOptions, parseDayForm, type DayForm } from './dayForm';
+import { createDayForm, describeOtherPlans, describeReplacement, getStatusOptions, parseDayForm, type DayForm } from './dayForm';
 
 const today = '2027-03-31';
 const goal = makeScheduleGoal();
@@ -46,6 +46,27 @@ describe('начальные значения', () => {
     const entry = makeEntry('2027-04-01', { status: 'excused' });
     expect(getStatusOptions(getDay('2027-04-01', [entry]), today)).toEqual(['excused']);
     expect(getStatusOptions(getDay('2027-04-01'), today)).toEqual([]);
+  });
+});
+
+describe('занятие вне плана', () => {
+  const date = '2027-03-30';
+  const parse = (patch: Partial<DayForm>, missed: string[]) => {
+    const form = { ...createDayForm(goal, getDay(date), today), ...patch };
+    return parseDayForm(form, { goal, date, entries: [], id: 'id', missed });
+  };
+
+  it('спрашивает, вместо чего оно, только если на неделе есть пропуск', () => {
+    const done = { status: 'done', quality: 'good' } as const;
+    expect(parse(done, []).errors).toBeUndefined();
+    expect(parse(done, ['2027-03-29']).errors).toEqual({ replaces: 'Выберите один из вариантов' });
+    expect(parse({ ...done, replaces: 'extra' }, ['2027-03-29']).errors).toBeUndefined();
+    expect(parse({ ...done, replaces: '2027-03-29' }, ['2027-03-29']).errors).toBeUndefined();
+  });
+
+  it('называет день', () => {
+    expect(describeReplacement('2026-12-23')).toBe('Вместо среды, 23 декабря');
+    expect(describeReplacement('2026-12-27')).toBe('Вместо воскресенья, 27 декабря');
   });
 });
 

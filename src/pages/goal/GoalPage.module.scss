@@ -6,10 +6,6 @@
   gap: 24px;
 }
 
-.back {
-  @include back-link;
-}
-
 .header {
   display: flex;
   flex-wrap: wrap;
@@ -42,6 +38,11 @@
   padding: 0;
   line-height: 1.5;
   list-style: none;
+}
+
+// У кнопки без рамки свои поля, поэтому сдвигаем: так все три кнопки помещаются в ряд на телефоне
+.legend {
+  margin: 0 -6px 0 -12px;
 }
 
 .actions {

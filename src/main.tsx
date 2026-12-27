@@ -5,9 +5,12 @@ import '@fontsource-variable/onest';
 import './styles/variables.scss';
 import './styles/base.scss';
 import { App } from './App';
+import { useAppStore } from './store/useAppStore';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Не найден элемент #root');
+
+void useAppStore.getState().load();
 
 createRoot(root).render(
   <StrictMode>

@@ -6,7 +6,7 @@ import type { Session } from '../../domain/sessions';
 import type { ISODate } from '../../domain/types';
 import { GoalMark } from '../day/GoalMark';
 import { STATE_NAMES } from '../goal/dayText';
-import { formatTime } from '../goal/scheduleText';
+import { describeActivities, formatTime } from '../goal/scheduleText';
 import styles from './TodayBlock.module.scss';
 
 /** Отдельно, чтобы раз в минуту перерисовывались только часы. */
@@ -43,7 +43,9 @@ export function TodayBlock({ sessions, today, onMark }: TodayBlockProps) {
             const title =
               goal.kind === 'savings'
                 ? formatMoney(day.entry?.amount ?? goal.monthlyAmount, goal.currency)
-                : name;
+                : day.planned
+                  ? describeActivities(day.planned)
+                  : name;
             const action = day.entry ? 'Изменить' : 'Отметить';
             return (
               <li key={goal.id}>

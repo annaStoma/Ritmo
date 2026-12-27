@@ -13,18 +13,20 @@ const FULL_NAMES = [
   'Воскресенье',
 ];
 
+const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
+
 interface WeekdayPickerProps {
   value: number[];
-  /** Дни, которые уже выбраны в другой строке расписания */
-  taken: number[];
+  /** Что уже стоит в эти дни в других строках расписания */
+  others: ReadonlyMap<number, string[]>;
   error?: string | null;
   onChange: (weekdays: number[]) => void;
 }
 
-export function WeekdayPicker({ value, taken, error, onChange }: WeekdayPickerProps) {
+export function WeekdayPicker({ value, others, error, onChange }: WeekdayPickerProps) {
   const errorId = useId();
-  const free = WEEKDAYS.map((_, index) => index + 1).filter((day) => !taken.includes(day));
-  const isAllChecked = free.length > 0 && free.every((day) => value.includes(day));
+  const isAllChecked = value.length === ALL_DAYS.length;
+  const shared = value.filter((day) => others.has(day));
   return (
     <fieldset className={styles.group} aria-describedby={error ? errorId : undefined}>
       <legend>Дни недели</legend>
@@ -38,8 +40,7 @@ export function WeekdayPicker({ value, taken, error, onChange }: WeekdayPickerPr
               aria-label={FULL_NAMES[index]}
               aria-invalid={Boolean(error)}
               checked={isChecked}
-              disabled={!isChecked && taken.includes(day)}
-              classNames={{ root: styles.chip, input: styles.input, label: styles.day, iconWrapper: styles.icon }}
+              classNames={{ root: styles.chip, input: styles.input, label: `${styles.day} ${others.has(day) ? styles.busy : ''}`, iconWrapper: styles.icon }}
               onChange={() =>
                 onChange(isChecked ? value.filter((item) => item !== day) : [...value, day].sort())
               }
@@ -53,11 +54,18 @@ export function WeekdayPicker({ value, taken, error, onChange }: WeekdayPickerPr
         className={styles.all}
         classNames={{ label: styles.allLabel }}
         checked={isAllChecked}
-        disabled={free.length === 0}
-        onChange={() => onChange(isAllChecked ? [] : free)}
+        onChange={() => onChange(isAllChecked ? [] : ALL_DAYS)}
       >
-        {taken.length > 0 ? 'Все остальные дни' : 'Каждый день'}
+        Каждый день
       </Chip>
+      {shared.length > 0 && (
+        <p className={styles.shared}>
+          В один день с другими:{' '}
+          {shared
+            .map((day) => `${WEEKDAYS[day - 1]?.toLowerCase()} – ${others.get(day)?.join(', ')}`)
+            .join('; ')}
+        </p>
+      )}
       {error && (
         <p id={errorId} className={styles.error}>
           {error}

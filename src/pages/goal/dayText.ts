@@ -2,7 +2,7 @@ import { formatDate } from '../../components/formatDate';
 import { formatMoney } from '../../components/formatNumber';
 import type { Day, DayState } from '../../domain/days';
 import type { Goal } from '../../domain/types';
-import { formatTime } from './scheduleText';
+import { describePlan } from './scheduleText';
 
 export const STATE_NAMES: Record<DayState, string> = {
   none: 'Нет плана',
@@ -36,7 +36,9 @@ export function getCellNote(day: Day): string {
 export function describeDay(goal: Goal, day: Day): string {
   const { entry, planned, state } = day;
   const parts = [formatDate(day.date, 'EEEE, d MMMM'), STATE_NAMES[state].toLowerCase()];
-  if (planned?.name) parts.push(planned.name);
+  // Когда день уже отмечен, время не важно
+  const plan = planned && (entry ? planned.name : describePlan(planned));
+  if (plan) parts.push(plan);
   if (entry?.status === 'done') {
     if (goal.kind === 'savings') {
       parts.push(formatMoney(entry.amount ?? goal.monthlyAmount, goal.currency));
@@ -44,8 +46,6 @@ export function describeDay(goal: Goal, day: Day): string {
     if (!planned) parts.push('вне плана');
   } else if (entry?.movedTo) {
     parts.push(`на ${formatDate(entry.movedTo.date, 'd MMMM')}`);
-  } else if (planned?.time && !entry) {
-    parts.push(formatTime(planned.time));
   }
   if (day.isToday) parts.push('сегодня');
   return parts.join(', ');

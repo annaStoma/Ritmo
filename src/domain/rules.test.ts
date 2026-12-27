@@ -53,6 +53,16 @@ describe('сохранение расписания', () => {
     expect(save([base, added], [saturday])).toEqual([{ ...base, to: '2027-03-30' }, added]);
   });
 
+  it('не путает занятия, у которых совпали дни и время', () => {
+    const cardio: Slot = { ...base, id: 'cardio', name: 'Кардио' };
+    const added = makeRule({ id: 'new1', name: 'Кардио', from: today });
+    expect(save([base], [base, cardio])).toEqual([base, added]);
+
+    const rules = [{ ...base, name: 'Силовая' }, makeRule({ id: 'cardio', name: 'Кардио' })];
+    expect(save(rules, rules)).toEqual(rules);
+    expect(save(rules, [cardio])).toEqual([{ ...rules[0], to: '2027-03-30' }, rules[1]]);
+  });
+
   it('не меняет прошлые дни', () => {
     const entries = [makeEntry('2027-03-26', { quality: 'good' })];
     const getPast = (rules: ScheduleRule[]) =>

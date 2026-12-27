@@ -5,6 +5,8 @@ import styles from './DayCell.module.scss';
 interface DayCellLook {
   state: DayState;
   isToday?: boolean;
+  /** В этот день несколько занятий */
+  isCombined?: boolean;
   number: number;
   note?: string;
 }
@@ -19,8 +21,8 @@ interface DayButtonProps extends DayCellLook {
   onClick?: () => void;
 }
 
-const getClassName = ({ state, isToday }: DayCellLook) =>
-  `${styles.cell} ${styles[state]} ${isToday ? styles.today : ''}`;
+const getClassName = ({ state, isToday, isCombined }: DayCellLook) =>
+  `${styles.cell} ${styles[state]} ${isToday ? styles.today : ''} ${isCombined ? styles.combined : ''}`;
 
 /** Монета у суммы взноса, чтобы её не путали с датой. Общие значки в такой размер не читаются. */
 const CoinIcon = () => (

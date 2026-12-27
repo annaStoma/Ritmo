@@ -29,6 +29,30 @@ describe('расписание', () => {
     expect(plan.get('2027-09-01')).toMatchObject({ time: '19:00' });
   });
 
+  it('в один день может стоять несколько занятий', () => {
+    const rules = [
+      makeRule({ name: 'Силовая' }),
+      makeRule({ id: 'cardio', name: 'Кардио', weekdays: [3], time: '18:00' }),
+    ];
+    const goal = makeScheduleGoal({ rules, start: '2027-03-29', end: '2027-04-04' });
+    const plan = buildPlan(goal, []);
+    expect(plan.size).toBe(3);
+    expect(plan.get('2027-03-29')?.activities).toBeUndefined();
+    expect(plan.get('2027-03-31')).toEqual({
+      date: '2027-03-31',
+      time: '18:00',
+      name: 'Кардио + Силовая',
+      activities: [
+        { name: 'Кардио', time: '18:00' },
+        { name: 'Силовая', time: '19:00' },
+      ],
+    });
+    expect(buildPlan(goal, [makeMove('2027-03-31', '2027-04-01', '10:00')]).get('2027-04-01')).toMatchObject({
+      name: 'Кардио + Силовая',
+      activities: [{ time: '10:00' }, { time: '10:00' }],
+    });
+  });
+
   it('учитывает 29 февраля', () => {
     const range = { start: '2028-02-28', end: '2028-03-01' };
     const rules = [makeRule({ weekdays: [2], from: range.start, to: range.end })];

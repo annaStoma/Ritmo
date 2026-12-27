@@ -56,17 +56,31 @@ export function saveSchedule(
   const from = getStart(goal, changeDate);
   const lastPastDay = shiftDate(changeDate, -1);
   const kept = getCurrentRules(goal, changeDate).filter((rule) => rule.to === goal.end);
-  const findSlot = (rule: ScheduleRule) =>
-    kept.includes(rule) ? slots.find((slot) => isSamePlan(slot, rule)) : undefined;
+
+  // У двух занятий могут совпасть и дни, и время, поэтому каждому правилу своя строка:
+  // сначала та же самая, а потом любая с такими же днями и временем
+  const free = new Set(slots);
+  const slotByRule = new Map<ScheduleRule, Slot>();
+  for (const isSameId of [true, false]) {
+    for (const rule of kept) {
+      if (slotByRule.has(rule)) continue;
+      const slot = [...free].find(
+        (item) => isSamePlan(item, rule) && (!isSameId || item.id === rule.id),
+      );
+      if (!slot) continue;
+      slotByRule.set(rule, slot);
+      free.delete(slot);
+    }
+  }
 
   const previous = goal.rules.flatMap((rule) => {
-    const slot = findSlot(rule);
+    const slot = slotByRule.get(rule);
     if (slot) return [{ ...rule, name: getName(slot) }];
     if (rule.from > lastPastDay) return [];
     return [rule.to > lastPastDay ? { ...rule, to: lastPastDay } : rule];
   });
   const added = slots
-    .filter((slot) => from <= goal.end && !kept.some((rule) => isSamePlan(slot, rule)))
+    .filter((slot) => from <= goal.end && free.has(slot))
     .map((slot): ScheduleRule => {
       const { weekdays, time } = slot;
       const name = getName(slot);

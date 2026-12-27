@@ -114,3 +114,21 @@ button.cell {
 .today {
   border: 3px solid var(--color-today);
 }
+
+// Двойная рамка: в этот день несколько занятий
+.combined {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    border: 1.5px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-radius: 5px;
+    pointer-events: none;
+  }
+
+  &.planned::after {
+    border-color: color-mix(in srgb, var(--goal-line) var(--day-line-strength), transparent);
+  }
+}

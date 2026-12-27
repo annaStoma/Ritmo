@@ -20,7 +20,7 @@ import {
 import type { ISODate, ScheduleGoal } from '../../domain/types';
 import { useAppStore } from '../../store/useAppStore';
 import styles from './ScheduleDialog.module.scss';
-import { describeRule } from './scheduleText';
+import { describeRule, formatTime } from './scheduleText';
 import { WeekdayPicker } from './WeekdayPicker';
 
 const createSlot = (time = '19:00'): Slot => ({ id: createId(), weekdays: [], time });
@@ -63,7 +63,18 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
   const replaced = goal.rules.filter((rule) => rule.to >= changeDate && !current.includes(rule));
   const rules = saveSchedule(goal, slots, changeDate, createId);
   const count = buildPlan({ ...goal, rules }, entries).size;
-  const isEveryDayTaken = slots.flatMap(({ weekdays }) => weekdays).length === 7;
+
+  /** Дни недели, занятые другими строками, и что в них стоит. */
+  const getOthers = (id: string) => {
+    const others = new Map<number, string[]>();
+    for (const slot of slots) {
+      if (slot.id === id) continue;
+      for (const day of slot.weekdays) {
+        others.set(day, [...(others.get(day) ?? []), slot.name?.trim() || formatTime(slot.time)]);
+      }
+    }
+    return others;
+  };
 
   const focusSlot = (index: number) =>
     setTimeout(() => {
@@ -133,7 +144,7 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
               />
               <WeekdayPicker
                 value={weekdays}
-                taken={slots.flatMap((slot) => (slot.id === id ? [] : slot.weekdays))}
+                others={getOthers(id)}
                 error={isSubmitted && weekdays.length === 0 ? 'Выберите хотя бы один день' : null}
                 onChange={(next) => change(id, { weekdays: next })}
               />
@@ -157,14 +168,12 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
             </li>
           ))}
         </ul>
-        {!isEveryDayTaken && (
-          <div>
-            <Button onClick={addSlot}>
-              <PlusIcon />
-              Добавить другие дни
-            </Button>
-          </div>
-        )}
+        <div>
+          <Button onClick={addSlot}>
+            <PlusIcon />
+            Добавить занятие
+          </Button>
+        </div>
         {replaced.length > 0 && (
           <div className={styles.note}>
             <p>После сохранения это расписание перестанет действовать:</p>

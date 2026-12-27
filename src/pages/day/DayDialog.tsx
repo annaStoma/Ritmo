@@ -13,7 +13,7 @@ import { QUALITY_WEIGHTS } from '../../domain/metrics';
 import { getMissedInWeek, isMoveLocked, saveReplacement, validateMove } from '../../domain/moves';
 import type { Goal, ISODate, Quality } from '../../domain/types';
 import { useAppStore } from '../../store/useAppStore';
-import { formatTime } from '../goal/scheduleText';
+import { describePlan } from '../goal/scheduleText';
 import styles from './DayDialog.module.scss';
 import {
   createDayForm,
@@ -62,8 +62,8 @@ const PLAN_CHANGES: { value: 'moved' | 'excused'; label: string }[] = [
 function describeSession(goal: Goal, { planned }: Day): string {
   const parts =
     goal.kind === 'savings' ? [`Взнос ${formatMoney(goal.monthlyAmount, goal.currency)}`] : [];
-  if (planned?.name) parts.push(planned.name);
-  if (planned?.time) parts.push(formatTime(planned.time));
+  const plan = planned && describePlan(planned);
+  if (plan) parts.push(plan);
   if (planned?.movedFrom) parts.push(`перенесено с ${formatDate(planned.movedFrom, 'd MMMM')}`);
   const text = parts.join(', ');
   return text.charAt(0).toUpperCase() + text.slice(1);

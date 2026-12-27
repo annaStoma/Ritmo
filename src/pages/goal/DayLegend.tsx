@@ -35,6 +35,12 @@ export function DayLegend({ kind }: { kind: Goal['kind'] }) {
             <DayCell state="none" isToday number={5} />
             Сегодня
           </li>
+          {kind === 'schedule' && (
+            <li>
+              <DayCell state="planned" isCombined number={5} />
+              Несколько занятий
+            </li>
+          )}
         </ul>
       </div>
       <div>

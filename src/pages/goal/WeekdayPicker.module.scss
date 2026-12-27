@@ -36,6 +36,24 @@
   }
 }
 
+// День уже занят другим занятием: рамка, а если выбран и здесь, она становится двойной
+.busy {
+  border-color: var(--color-accent);
+
+  &[data-checked] {
+    box-shadow:
+      0 0 0 2px var(--color-card),
+      0 0 0 3.5px var(--color-accent);
+  }
+}
+
+.shared {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
 // Выбранный день видно по цвету, на галочку нет места
 .icon {
   display: none;

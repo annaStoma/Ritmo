@@ -130,6 +130,16 @@ const entryFields = object({
   date,
   status: oneOf('done', 'missed', 'moved', 'excused'),
   quality: optional(oneOf('bad', 'medium', 'fine', 'good')),
+  activities: optional(
+    array(
+      object({
+        id: string,
+        name: optional(string),
+        time,
+        mark: oneOf('missed', 'bad', 'medium', 'fine', 'good'),
+      }),
+    ),
+  ),
   amount: optional(number),
   movedTo: optional(object({ date, time })),
   comment: optional(string),

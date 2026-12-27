@@ -1,12 +1,12 @@
 import { formatDate } from '../../components/formatDate';
 import { parseNumber } from '../../components/formatNumber';
 import { getWeekday } from '../../domain/dates';
-import { getAllowedStatuses, type Day } from '../../domain/days';
+import { getAllowedStatuses, getGoalDays, type Day } from '../../domain/days';
 import { getMovedTo } from '../../domain/entries';
 import { getOtherPlans, validateMove, type MoveError } from '../../domain/moves';
-import { findRule } from '../../domain/plan';
+import { findRule, type Activity } from '../../domain/plan';
 import { ALL_DAY, isValidTime } from '../../domain/rules';
-import type { DayEntry, EntryStatus, Goal, ISODate, Quality } from '../../domain/types';
+import type { DayEntry, EntryStatus, Goal, ISODate, Mark, Quality } from '../../domain/types';
 import { formatTime } from '../goal/scheduleText';
 
 export const EXTRA = 'extra';
@@ -15,6 +15,8 @@ export interface DayForm {
   /** null, пока ничего не выбрали */
   status: EntryStatus | null;
   quality: Quality | null;
+  /** Если занятий несколько: отметки по id занятия. status тогда done */
+  marks: Record<string, Mark>;
   amount: string;
   moveDate: ISODate;
   moveTime: string;
@@ -40,6 +42,30 @@ export function getStatusOptions(day: Day, today: ISODate): EntryStatus[] {
   return current && !allowed.includes(current) ? [current, ...allowed] : allowed;
 }
 
+/**
+ * Занятия, которые отмечают по отдельности. Пусто, если занятие одно.
+ * replaced это день, вместо которого было занятие: отмечаем то, что стояло там.
+ */
+export function getRatedActivities(
+  goal: Goal,
+  entries: DayEntry[],
+  day: Day,
+  today: ISODate,
+  replaced?: ISODate,
+): Activity[] {
+  let source: Day | undefined = day;
+  if (replaced) {
+    source = getGoalDays(goal, entries, today).find(({ date }) => date === replaced);
+  } else if (day.entry?.status === 'moved') {
+    // Плана на этом дне сейчас нет, но с новой отметкой он вернётся
+    const others = entries.filter((entry) => entry !== day.entry);
+    source = getGoalDays(goal, others, today).find(({ date }) => date === day.date);
+  }
+  return (source?.activities ?? []).flatMap(({ id, name, time }) =>
+    id && time ? [{ id, name, time }] : [],
+  );
+}
+
 export function createDayForm(goal: Goal, day: Day, today: ISODate): DayForm {
   const { entry, planned } = day;
   const ruleTime = goal.kind === 'schedule' ? findRule(goal.rules, day.date)?.time : undefined;
@@ -49,6 +75,9 @@ export function createDayForm(goal: Goal, day: Day, today: ISODate): DayForm {
   return {
     status: entry?.status ?? (isContribution ? 'done' : null),
     quality: entry?.quality ?? null,
+    marks: Object.fromEntries(
+      day.activities.flatMap(({ id, mark }) => (id && mark ? [[id, mark]] : [])),
+    ),
     amount: String(amount ?? '').replace('.', ','),
     moveDate: entry?.movedTo?.date ?? '',
     moveTime: entry?.movedTo?.time ?? planned?.time ?? ruleTime ?? '',
@@ -91,14 +120,25 @@ interface Context {
   id: string;
   /** Дни, вместо которых могло быть занятие вне плана */
   missed?: ISODate[];
+  /** Занятия, которые отмечают по отдельности */
+  activities?: Activity[];
 }
 
 /** Проверяет форму. В отметку попадают только поля выбранного состояния. */
 export function parseDayForm(
   form: DayForm,
-  { goal, date, entries, id, missed = [] }: Context,
+  { goal, date, entries, id, missed = [], activities = [] }: Context,
 ): { entry: DayEntry; errors?: undefined } | { errors: DayFormErrors } {
-  if (!form.status || (form.status === 'done' && goal.kind === 'schedule' && !form.quality)) {
+  const isRatedApart =
+    activities.length > 0 && (form.status === 'done' || form.status === 'missed');
+  const marks = activities.flatMap((activity) => {
+    const mark = form.marks[activity.id];
+    return mark ? [{ ...activity, mark }] : [];
+  });
+  const isUnrated = isRatedApart
+    ? marks.length === 0
+    : form.status === 'done' && goal.kind === 'schedule' && !form.quality;
+  if (!form.status || isUnrated) {
     return { errors: { status: 'Выберите один из вариантов' } };
   }
   const errors: DayFormErrors = {};
@@ -111,7 +151,13 @@ export function parseDayForm(
     if (amount === null || amount <= 0) errors.amount = 'Введите сумму больше нуля';
     else entry.amount = amount;
   }
-  if (form.status === 'done' && goal.kind === 'schedule' && form.quality) {
+  if (isRatedApart) {
+    entry.activities = marks;
+    entry.status = marks.some(({ mark }) => mark !== 'missed') ? 'done' : 'missed';
+    if (missed.length > 0 && entry.status === 'missed') {
+      errors.status = 'Отметьте хотя бы одно сделанное занятие';
+    }
+  } else if (form.status === 'done' && goal.kind === 'schedule' && form.quality) {
     entry.quality = form.quality;
   }
   if (form.status === 'done' && missed.length > 0 && !form.replaces) {

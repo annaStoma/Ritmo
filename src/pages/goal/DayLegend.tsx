@@ -36,10 +36,16 @@ export function DayLegend({ kind }: { kind: Goal['kind'] }) {
             Сегодня
           </li>
           {kind === 'schedule' && (
-            <li>
-              <DayCell state="planned" activityCount={3} number={5} />
-              Точки: сколько занятий
-            </li>
+            <>
+              <li>
+                <DayCell state="planned" marks={[null, null]} number={5} />
+                Несколько занятий
+              </li>
+              <li>
+                <DayCell state="medium" marks={['good', 'missed']} number={5} />
+                Точка: сделано, чёрточка: не было
+              </li>
+            </>
           )}
         </ul>
       </div>

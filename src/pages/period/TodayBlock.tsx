@@ -2,6 +2,7 @@ import { Button } from '../../components/Button';
 import { formatDate } from '../../components/formatDate';
 import { formatMoney } from '../../components/formatNumber';
 import { useCurrentTime } from '../../components/useToday';
+import { isPartlyMarked } from '../../domain/days';
 import type { Session } from '../../domain/sessions';
 import type { ISODate } from '../../domain/types';
 import { GoalMark } from '../day/GoalMark';
@@ -45,10 +46,9 @@ export function TodayBlock({ sessions, today, onMark }: TodayBlockProps) {
               goal.kind === 'savings'
                 ? formatMoney(day.entry?.amount ?? goal.monthlyAmount, goal.currency)
                 : name;
-            const { planned } = day;
             // У нескольких занятий время своё, поэтому оно стоит рядом с каждым
-            const isCombined = Boolean(planned?.activities);
-            const action = day.entry ? 'Изменить' : 'Отметить';
+            const isCombined = day.activities.length > 1;
+            const action = day.entry && !isPartlyMarked(day) ? 'Изменить' : 'Отметить';
             return (
               <li key={goal.id}>
                 {!isCombined && (
@@ -57,13 +57,13 @@ export function TodayBlock({ sessions, today, onMark }: TodayBlockProps) {
                   </span>
                 )}
                 <div className={styles.session}>
-                  {planned && isCombined ? (
-                    <PlanList planned={planned} />
+                  {isCombined ? (
+                    <PlanList items={day.activities} hasMarks />
                   ) : (
                     title && <strong>{title}</strong>
                   )}
                   <GoalMark goal={goal} isTitle={!title && !isCombined} />
-                  {day.entry && <span className={styles.state}>{STATE_NAMES[day.state]}</span>}
+                  {day.entry && !isCombined && <span className={styles.state}>{STATE_NAMES[day.state]}</span>}
                 </div>
                 <Button
                   aria-label={[`${action}: ${goal.name}`, title].filter(Boolean).join(', ')}

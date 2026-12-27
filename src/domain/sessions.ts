@@ -1,4 +1,4 @@
-import { getGoalDays, type Day, type DayState } from './days';
+import { getGoalDays, isPartlyMarked, type Day, type DayState } from './days';
 import { ALL_DAY } from './rules';
 import type { DayEntry, Goal, ISODate, Period } from './types';
 
@@ -8,7 +8,7 @@ export interface Session {
   day: Day;
   /** null у взносов и занятий вне плана */
   time: string | null;
-  /** Название занятия, если его дали */
+  /** Название занятия, если его дали. Когда отмечена часть занятий дня, только остальные */
   name?: string | undefined;
 }
 
@@ -17,6 +17,12 @@ const getOrder = ({ time }: Session) => (time === ALL_DAY ? '' : (time ?? '99:99
 
 /** Перенесённый день и день «Не учитывать» выглядят так же, как день без плана */
 const NO_PLAN: DayState[] = ['none', 'moved', 'excused'];
+
+function getName(day: Day): string | undefined {
+  if (!isPartlyMarked(day)) return day.planned?.name;
+  const names = day.activities.flatMap(({ name, mark }) => (mark === null && name ? [name] : []));
+  return [...new Set(names)].join(' + ') || undefined;
+}
 
 /** Сегодняшние занятия всех целей и прошедшие без отметки, недавние сверху. */
 export function getSessions(
@@ -29,7 +35,7 @@ export function getSessions(
       goal,
       day,
       time: day.planned?.time ?? null,
-      name: day.planned?.name,
+      name: getName(day),
     })),
   );
   return {

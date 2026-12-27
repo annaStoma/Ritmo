@@ -59,6 +59,8 @@ export function getMissedInWeek(
   return getGoalDays(goal, entries, today)
     .filter((day) => isInRange(day.date, week) && day.date !== date)
     .filter((day) => day.state === 'unmarked' || day.state === 'missed')
+    // Если часть занятий сделали, перенос стёр бы их отметки
+    .filter((day) => day.activities.every(({ mark }) => mark === null || mark === 'missed'))
     .map((day) => day.date);
 }
 

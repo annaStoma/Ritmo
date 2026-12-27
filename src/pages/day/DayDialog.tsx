@@ -9,10 +9,12 @@ import { OptionGroup, type OptionTone } from '../../components/OptionGroup';
 import { WhenField } from '../../components/WhenField';
 import { getGoalDays, type Day } from '../../domain/days';
 import { removeEntry, saveEntry } from '../../domain/entries';
-import { QUALITY_WEIGHTS } from '../../domain/metrics';
+import { getAverageWeight } from '../../domain/marks';
 import { getMissedInWeek, isMoveLocked, saveReplacement, validateMove } from '../../domain/moves';
-import type { Goal, ISODate, Quality } from '../../domain/types';
+import type { Goal, ISODate, Mark, Quality } from '../../domain/types';
 import { useAppStore } from '../../store/useAppStore';
+import { STATE_NAMES } from '../goal/dayText';
+import { formatTime } from '../goal/scheduleText';
 import styles from './DayDialog.module.scss';
 import {
   createDayForm,
@@ -20,6 +22,7 @@ import {
   describeReplacement,
   EXTRA,
   getMoveError,
+  getRatedActivities,
   getStatusOptions,
   parseDayForm,
   type DayForm,
@@ -27,16 +30,6 @@ import {
 } from './dayForm';
 import { GoalMark } from './GoalMark';
 import { PlanList } from './PlanList';
-
-type Mark = Quality | 'missed';
-
-const MARK_NAMES: Record<Mark, string> = {
-  missed: 'Не было',
-  bad: 'Плохо',
-  medium: 'Средне',
-  fine: 'Хорошо',
-  good: 'Отлично',
-};
 
 const MARK_TONES: Record<Mark, OptionTone> = {
   missed: 'gray',
@@ -47,6 +40,9 @@ const MARK_TONES: Record<Mark, OptionTone> = {
 };
 
 const QUALITIES: Quality[] = ['bad', 'medium', 'fine', 'good'];
+
+const getMarkOptions = (marks: Mark[]) =>
+  marks.map((value) => ({ value, label: STATE_NAMES[value], tone: MARK_TONES[value] }));
 
 const CONTRIBUTIONS: { value: 'done' | 'missed'; label: string; tone: OptionTone }[] = [
   { value: 'missed', label: 'Не было', tone: 'gray' },
@@ -81,11 +77,13 @@ export function DayDialog({ goal, date, today, isGoalShown = false, onClose }: D
   const { entry, planned } = day;
   const title = formatDate(date, 'EEEE, d MMMM');
   const isSavings = goal.kind === 'savings';
-  const info = (isGoalShown || isSavings || planned) && (
+  // Если занятий несколько, их названия и время уже стоят у оценок
+  const isPlanShown = planned && (date > today || day.activities.length < 2);
+  const info = (isGoalShown || isSavings || isPlanShown || planned?.movedFrom) && (
     <div className={styles.info}>
       {isGoalShown && <GoalMark goal={goal} isTitle />}
       {isSavings && <p>Взнос {formatMoney(goal.monthlyAmount, goal.currency)}</p>}
-      {planned && <PlanList planned={planned} />}
+      {isPlanShown && <PlanList items={day.activities} />}
       {planned?.movedFrom && (
         <p className={styles.note}>Перенесено с {formatDate(planned.movedFrom, 'd MMMM')}</p>
       )}
@@ -155,6 +153,29 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
     isUnplanned && goal.kind === 'schedule' ? getMissedInWeek(goal, entries, day.date, today) : [];
   const replaced = missed.find((date) => date === form.replaces);
 
+  const activities = isFuture ? [] : getRatedActivities(goal, entries, day, today, replaced);
+  const isRatedApart = activities.length > 0;
+  const chosen: Mark[] = isPlanChange
+    ? []
+    : isRatedApart
+      ? activities.flatMap(({ id }) => form.marks[id] ?? [])
+      : mark
+        ? [mark]
+        : [];
+
+  const getMarkHint = () => {
+    if (chosen.length === 0) {
+      return isRatedApart
+        ? 'Оценки влияют на прогресс цели. Отметить можно не все занятия сразу'
+        : 'Оценка влияет на прогресс цели';
+    }
+    if (chosen.length < activities.length) {
+      return `Отмечено ${chosen.length} из ${activities.length}. Остальное можно отметить позже`;
+    }
+    const share = formatPercent(getAverageWeight(chosen));
+    return isRatedApart ? `В среднем за день в прогресс пойдёт ${share}` : `В прогресс пойдёт ${share}`;
+  };
+
   const change = (patch: Partial<DayForm>) => {
     setForm({ ...form, ...patch });
     // Ошибка поля исчезает, как только его начали исправлять
@@ -186,6 +207,7 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
       entries,
       id: entry?.id ?? createId(),
       missed,
+      activities,
     });
     if (result.errors) {
       setErrors(result.errors);
@@ -239,15 +261,26 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
           </p>
         ) : (
           <div>
-            {goal.kind === 'schedule' ? (
+            {isRatedApart ? (
+              <div className={styles.form}>
+                {activities.map(({ id, name, time }, index) => (
+                  <OptionGroup
+                    key={id}
+                    label={`${name ?? 'Без названия'}, ${formatTime(time)}`}
+                    options={getMarkOptions(['missed', ...QUALITIES])}
+                    value={isPlanChange ? null : (form.marks[id] ?? null)}
+                    error={index === 0 ? errors.status : undefined}
+                    onChange={(value) =>
+                      change({ status: 'done', marks: { ...form.marks, [id]: value } })
+                    }
+                  />
+                ))}
+              </div>
+            ) : goal.kind === 'schedule' ? (
               <OptionGroup
                 label="Как прошло"
                 isRequired={!isPlanChange}
-                options={marks.map((value) => ({
-                  value,
-                  label: MARK_NAMES[value],
-                  tone: MARK_TONES[value],
-                }))}
+                options={getMarkOptions(marks)}
                 value={mark}
                 error={errors.status}
                 onChange={(value) =>
@@ -269,11 +302,7 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
             ) : (
               goal.kind === 'schedule' &&
               !errors.status && (
-                <p className={styles.hint}>
-                  {mark
-                    ? `В прогресс пойдёт ${formatPercent(QUALITY_WEIGHTS[mark])}`
-                    : 'Оценка влияет на прогресс цели'}
-                </p>
+                <p className={styles.hint}>{getMarkHint()}</p>
               )
             )}
           </div>

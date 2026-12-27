@@ -36,8 +36,16 @@ export function getCellNote(day: Day): string {
 export function describeDay(goal: Goal, day: Day): string {
   const { entry, planned, state } = day;
   const parts = [formatDate(day.date, 'EEEE, d MMMM'), STATE_NAMES[state].toLowerCase()];
+  const isRatedApart = day.activities.length > 1 && day.activities.some(({ mark }) => mark);
   // Когда день уже отмечен, время не важно
-  const plan = planned && (entry ? planned.name : describePlan(planned));
+  const plan = isRatedApart
+    ? day.activities
+        .map(({ name, mark }) => {
+          const text = STATE_NAMES[mark ?? 'unmarked'].toLowerCase();
+          return `${name ?? 'Без названия'}: ${text}`;
+        })
+        .join(', ')
+    : planned && (entry ? planned.name : describePlan(planned));
   if (plan) parts.push(plan);
   if (entry?.status === 'done') {
     if (goal.kind === 'savings') {

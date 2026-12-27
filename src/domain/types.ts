@@ -70,6 +70,19 @@ export type Goal = ScheduleGoal | SavingsGoal;
  */
 export type Quality = 'bad' | 'medium' | 'fine' | 'good';
 
+/** Оценка занятия или «Не было» */
+export type Mark = Quality | 'missed';
+
+/** Отметка одного из нескольких занятий дня */
+export interface ActivityMark {
+  /** id правила расписания */
+  id: string;
+  /** Название и время на случай, если занятия в плане больше нет */
+  name?: string | undefined;
+  time: string;
+  mark: Mark;
+}
+
 export type EntryStatus = 'done' | 'missed' | 'moved' | 'excused';
 
 export interface DayEntry {
@@ -77,8 +90,13 @@ export interface DayEntry {
   goalId: string;
   date: ISODate;
   status: EntryStatus;
-  /** Для done у целей по расписанию */
+  /** Для done у целей по расписанию. Если занятий несколько, а activities нет, оценка общая */
   quality?: Quality;
+  /**
+   * Если занятий в этот день несколько. Неотмеченных здесь нет.
+   * Статус done, когда сделано хотя бы одно
+   */
+  activities?: ActivityMark[];
   /** Для накоплений */
   amount?: number;
   movedTo?: { date: ISODate; time: string };

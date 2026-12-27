@@ -5,6 +5,7 @@
   bottom: 3px;
   left: 0;
   display: flex;
+  align-items: center;
   justify-content: center;
   gap: 2px;
   font-size: 9px;
@@ -12,9 +13,25 @@
   pointer-events: none;
 
   i {
-    width: 4px;
-    height: 4px;
+    box-sizing: border-box;
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
-    background: currentColor;
   }
+}
+
+.done {
+  background: currentColor;
+}
+
+.unmarked {
+  border: 1px solid currentColor;
+}
+
+// Чёрточка вместо точки
+.dots .missed {
+  height: 1.5px;
+  border-radius: 1px;
+  align-self: center;
+  background: currentColor;
 }

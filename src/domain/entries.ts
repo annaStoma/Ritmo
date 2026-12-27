@@ -1,4 +1,5 @@
-import type { AppData, DayEntry, Goal, ISODate } from './types';
+import type { Activity } from './plan';
+import type { ActivityMark, AppData, DayEntry, Goal, ISODate } from './types';
 
 export interface GoalDate {
   goalId: string;
@@ -19,17 +20,31 @@ export function removeEntry(data: AppData, id: DayEntry['id']): AppData {
   return { ...data, entries: data.entries.filter((entry) => entry.id !== id) };
 }
 
-/** Ставит одну и ту же отметку на несколько дней. Уже отмеченные дни не трогает. */
+export interface DayToMark extends GoalDate {
+  /** Занятия без отметки, если остальные занятия дня уже отмечены */
+  pending?: Activity[];
+}
+
+/**
+ * Ставит одну и ту же отметку на несколько дней. Готовые отметки не трогает:
+ * если отмечена часть занятий дня, «Не было» получают только остальные.
+ */
 export function markDays(
   data: AppData,
-  days: GoalDate[],
+  days: DayToMark[],
   status: 'missed' | 'excused',
   createId: () => string,
 ): AppData {
+  const entries = data.entries.map((entry) => {
+    const pending = days.find((day) => isSameDay(entry, day))?.pending;
+    if (!pending || !entry.activities || status !== 'missed') return entry;
+    const missed = pending.map((activity): ActivityMark => ({ ...activity, mark: 'missed' }));
+    return { ...entry, activities: [...entry.activities, ...missed] };
+  });
   const added = days
     .filter((day) => !data.entries.some((entry) => isSameDay(entry, day)))
     .map(({ goalId, date }): DayEntry => ({ id: createId(), goalId, date, status }));
-  return { ...data, entries: [...data.entries, ...added] };
+  return { ...data, entries: [...entries, ...added] };
 }
 
 /** Время в переносе обязательно, но у взноса его нет. */

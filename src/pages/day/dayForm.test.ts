@@ -3,7 +3,7 @@ import { getGoalDays } from '../../domain/days';
 import { ALL_DAY } from '../../domain/rules';
 import { makeEntry, makeMove, makeRule, makeSavingsGoal, makeScheduleGoal } from '../../domain/testing';
 import type { DayEntry, Goal } from '../../domain/types';
-import { createDayForm, describeOtherPlans, describeReplacement, getStatusOptions, parseDayForm, type DayForm } from './dayForm';
+import { createDayForm, describeOtherPlans, describeReplacement, getRatedActivities, getStatusOptions, parseDayForm, type DayForm } from './dayForm';
 
 const today = '2027-03-31';
 const goal = makeScheduleGoal();
@@ -134,4 +134,46 @@ it('предупреждает о других целях на новый ден
   expect(describeMove('2027-04-02', '19:00')).toBe('На это же время запланировано: «Гитара»');
   expect(describeMove('2027-04-03', '19:00')).toBeUndefined();
   expect(describeMove('', '19:00')).toBeUndefined();
+});
+
+describe('несколько занятий в день', () => {
+  const both = makeScheduleGoal({
+    rules: [
+      makeRule({ id: 'strength', name: 'Силовая', time: '08:00' }),
+      makeRule({ id: 'cardio', name: 'Кардио' }),
+    ],
+  });
+  const parse = (marks: DayForm['marks'], missed: string[] = []) => {
+    const day = getDay(today, [], both);
+    const activities = getRatedActivities(both, [], day, today);
+    const form = { ...createDayForm(both, day, today), status: 'done' as const, marks, replaces: 'extra' };
+    return parseDayForm(form, { goal: both, date: today, entries: [], id: 'id', activities, missed });
+  };
+
+  it('сохраняет отдельные отметки, можно не все', () => {
+    expect(parse({ strength: 'medium' })).toEqual({
+      entry: {
+        id: 'id',
+        goalId: 'goal',
+        date: today,
+        status: 'done',
+        activities: [{ id: 'strength', name: 'Силовая', time: '08:00', mark: 'medium' }],
+      },
+    });
+    expect(parse({ strength: 'missed', cardio: 'missed' })).toMatchObject({ entry: { status: 'missed' } });
+    expect(parse({}).errors).toHaveProperty('status');
+  });
+
+  it('вместо пропуска нужно хотя бы одно сделанное', () => {
+    expect(parse({ strength: 'missed' }, ['2027-03-29']).errors).toHaveProperty('status');
+  });
+
+  it('у перенесённого дня и у дня с заменой занятия берёт из плана', () => {
+    const move = makeMove(today, '2027-04-01');
+    const names = (date: string, entries: DayEntry[], replaced?: string) =>
+      getRatedActivities(both, entries, getDay(date, entries, both), today, replaced).map(({ id }) => id);
+    expect(names(today, [move])).toEqual(['strength', 'cardio']);
+    expect(names('2027-03-30', [])).toEqual([]);
+    expect(names('2027-03-30', [], '2027-03-29')).toEqual(['strength', 'cardio']);
+  });
 });

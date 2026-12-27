@@ -2,7 +2,7 @@ import { formatMoney, formatPercent } from '../../components/formatNumber';
 import { plural } from '../../components/plural';
 import { ProgressBar } from '../../components/ProgressBar';
 import type { Day } from '../../domain/days';
-import { getSavingsMetrics, getScheduleMetrics } from '../../domain/metrics';
+import { getActivityMetrics, getSavingsMetrics, getScheduleMetrics } from '../../domain/metrics';
 import type { Goal, SavingsGoal } from '../../domain/types';
 import { NO_DATA } from './goalIndicators';
 import styles from './GoalMetrics.module.scss';
@@ -15,8 +15,6 @@ interface Metric {
   note?: string;
 }
 
-const outOf = (count: number) => `из ${plural(count, 'дня', 'дней', 'дней')}`;
-
 interface Summary {
   /** За весь срок цели */
   total: { label: string; text: string; value: number };
@@ -26,6 +24,10 @@ interface Summary {
 function getScheduleSummary(days: Day[]): Summary {
   const { progress, forecast, ahead, done, unmarked, excused, scheduled, totalPlanned } =
     getScheduleMetrics(days);
+  // Когда в дне бывает несколько занятий, счёт дней сбивал бы с толку
+  const isCombined = days.some((day) => day.activities.length > 1);
+  const outOf = (count: number) =>
+    `из ${isCombined ? plural(count, 'занятия', 'занятий', 'занятий') : plural(count, 'дня', 'дней', 'дней')}`;
   return {
     total: {
       label: 'Сделано за весь срок',
@@ -40,7 +42,9 @@ function getScheduleSummary(days: Day[]): Summary {
       },
       {
         label: 'Осталось',
-        value: plural(ahead, 'день', 'дня', 'дней'),
+        value: isCombined
+          ? plural(ahead, 'занятие', 'занятия', 'занятий')
+          : plural(ahead, 'день', 'дня', 'дней'),
         note: 'впереди до конца срока',
       },
       {
@@ -94,6 +98,7 @@ interface GoalMetricsProps {
 export function GoalMetrics({ goal, days }: GoalMetricsProps) {
   const { total, metrics } =
     goal.kind === 'savings' ? getSavingsSummary(goal, days) : getScheduleSummary(days);
+  const activities = goal.kind === 'schedule' ? getActivityMetrics(days) : [];
   return (
     <section className={styles.card} aria-label="Показатели">
       <div className={styles.total}>
@@ -116,6 +121,29 @@ export function GoalMetrics({ goal, days }: GoalMetricsProps) {
           </div>
         ))}
       </dl>
+      {activities.length > 0 && (
+        <div className={styles.activities}>
+          <h2>По занятиям</h2>
+          <ul>
+            {activities.map(({ name = 'Без названия', done, total: count, progress }) => {
+              const text = `${done} из ${count}, прогресс ${formatPercent(progress)}`;
+              return (
+                <li key={name} className={styles.total}>
+                  <p>
+                    <span>{name}</span> <strong>{text}</strong>
+                  </p>
+                  <ProgressBar
+                    label={name}
+                    value={progress}
+                    valueText={text}
+                    color={getProgressColor(progress)}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

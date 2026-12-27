@@ -60,7 +60,7 @@ export function WeekdayPicker({ value, others, error, onChange }: WeekdayPickerP
               }
             >
               {label}
-              {otherCount > 0 && <ActivityDots count={otherCount + (isChecked ? 1 : 0)} />}
+              {otherCount > 0 && <ActivityDots marks={Array.from({ length: otherCount + (isChecked ? 1 : 0) }, () => null)} />}
             </Chip>
           );
         })}

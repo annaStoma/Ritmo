@@ -5,6 +5,8 @@ import type { DayEntry, Goal, ISODate, SavingsGoal, ScheduleGoal, ScheduleRule }
 
 /** Одно из занятий дня */
 export interface Activity {
+  /** id правила расписания */
+  id: string;
   name?: string | undefined;
   time: string;
 }
@@ -15,7 +17,7 @@ export interface PlannedItem {
   time: string | null;
   /** Название занятия из расписания, у нескольких общее: «Кардио + Силовая» */
   name?: string | undefined;
-  /** Только если занятий в этот день несколько. Отметка у них одна на всех */
+  /** Только если занятий в этот день несколько. Отметка у каждого своя */
   activities?: Activity[];
   /** День, с которого занятие перенесли */
   movedFrom?: ISODate;
@@ -44,11 +46,11 @@ function getScheduledItem(goal: ScheduleGoal, date: ISODate): PlannedItem | null
   const weekday = getWeekday(date);
   const activities = getActiveRules(goal.rules, date)
     .filter((rule) => rule.weekdays.includes(weekday))
-    .map(({ name, time }): Activity => ({ name, time }))
+    .map(({ id, name, time }): Activity => ({ id, name, time }))
     .sort((a, b) => getTimeOrder(a.time).localeCompare(getTimeOrder(b.time)));
   const [first] = activities;
   if (!first) return null;
-  if (activities.length === 1) return { date, ...first };
+  if (activities.length === 1) return { date, name: first.name, time: first.time };
   const names = new Set(activities.flatMap(({ name }) => name ?? []));
   return { date, time: first.time, name: [...names].join(' + ') || undefined, activities };
 }

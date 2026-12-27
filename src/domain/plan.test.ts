@@ -43,8 +43,8 @@ describe('расписание', () => {
       time: '18:00',
       name: 'Кардио + Силовая',
       activities: [
-        { name: 'Кардио', time: '18:00' },
-        { name: 'Силовая', time: '19:00' },
+        { id: 'cardio', name: 'Кардио', time: '18:00' },
+        { id: 'base', name: 'Силовая', time: '19:00' },
       ],
     });
     expect(buildPlan(goal, [makeMove('2027-03-31', '2027-04-01', '10:00')]).get('2027-04-01')).toMatchObject({

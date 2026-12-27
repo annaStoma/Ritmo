@@ -5,6 +5,7 @@ import { createId } from '../../components/createId';
 import { formatDate } from '../../components/formatDate';
 import { formatMoney } from '../../components/formatNumber';
 import { guardEdit } from '../../components/useSyncWarning';
+import { isPartlyMarked } from '../../domain/days';
 import { markDays } from '../../domain/entries';
 import type { Session } from '../../domain/sessions';
 import { useAppStore } from '../../store/useAppStore';
@@ -36,6 +37,9 @@ export function UnmarkedBlock({ sessions, onMark, onMarked }: UnmarkedBlockProps
   // День могли отметить через окно, тогда в checked остался лишний ключ
   const selected = visible.filter((session) => checked.has(getKey(session)));
 
+  // «Не учитывать» относится ко всему дню и стёрло бы готовые отметки
+  const hasPartlyMarked = selected.some(({ day }) => isPartlyMarked(day));
+
   const toggle = (key: string) => {
     const next = new Set(checked);
     if (!next.delete(key)) next.add(key);
@@ -51,7 +55,15 @@ export function UnmarkedBlock({ sessions, onMark, onMarked }: UnmarkedBlockProps
   };
 
   const markSelected = guardEdit((status: 'missed' | 'excused') => {
-    const days = selected.map(({ goal, day }) => ({ goalId: goal.id, date: day.date }));
+    const days = selected.map(({ goal, day }) => ({
+      goalId: goal.id,
+      date: day.date,
+      ...(isPartlyMarked(day) && {
+        pending: day.activities.flatMap(({ id, name, time, mark }) =>
+          id && time && !mark ? [{ id, name, time }] : [],
+        ),
+      }),
+    }));
     update((data) => markDays(data, days, status, createId));
     setChecked(new Set());
     onMarked();
@@ -68,11 +80,17 @@ export function UnmarkedBlock({ sessions, onMark, onMarked }: UnmarkedBlockProps
           <Checkbox checked={isAllSelected} onChange={toggleAll} />
           Выбрать все
         </label>
-        <span role="status">Выбрано: {selected.length}</span>
+        <span role="status">
+          Выбрано: {selected.length}
+          {hasPartlyMarked && '. «Не учитывать» нельзя: часть занятий уже отмечена'}
+        </span>
         <Button disabled={selected.length === 0} onClick={() => markSelected('missed')}>
           Не было
         </Button>
-        <Button disabled={selected.length === 0} onClick={() => markSelected('excused')}>
+        <Button
+          disabled={selected.length === 0 || hasPartlyMarked}
+          onClick={() => markSelected('excused')}
+        >
           Не учитывать
         </Button>
       </div>

@@ -9,6 +9,7 @@ export interface Month {
   isFuture: boolean;
   /** Все дни месяца. day равен null, если день вне срока цели */
   cells: { date: ISODate; day: Day | null }[];
+  /** Сделанные занятия: в одном дне их бывает несколько */
   done: number;
   /** По плану и сделанное сверх него, без «Не учитывать» */
   planned: number;
@@ -19,7 +20,9 @@ export function getMonths(days: Day[], today: ISODate): Month[] {
   const byMonth = Map.groupBy(days, (day) => day.date.slice(0, 7));
   return Array.from(byMonth, ([id, monthDays]) => {
     const byDate = new Map(monthDays.map((day) => [day.date, day]));
-    const planned = monthDays.filter(isCounted);
+    const marks = monthDays
+      .filter(isCounted)
+      .flatMap((day) => day.activities.map(({ mark }) => mark));
     const cells = Array.from({ length: getLastDayOfMonth(`${id}-01`) }, (_, index) => {
       const date = `${id}-${String(index + 1).padStart(2, '0')}`;
       return { date, day: byDate.get(date) ?? null };
@@ -29,8 +32,8 @@ export function getMonths(days: Day[], today: ISODate): Month[] {
       isCurrent: today.startsWith(id),
       isFuture: id > today.slice(0, 7),
       cells,
-      done: planned.filter((day) => day.entry?.status === 'done').length,
-      planned: planned.length,
+      done: marks.filter((mark) => mark !== null && mark !== 'missed').length,
+      planned: marks.length,
     };
   });
 }

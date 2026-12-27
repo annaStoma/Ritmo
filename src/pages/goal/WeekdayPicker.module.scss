@@ -1,0 +1,23 @@
+@use '../../styles/mixins' as *;
+
+.group {
+  @include option-group;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.day {
+  @include option;
+
+  padding: 0;
+}
+
+.error {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--color-error);
+}

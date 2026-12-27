@@ -31,3 +31,16 @@
   color: var(--color-text-secondary);
   white-space: pre-line;
 }
+
+.schedule {
+  margin: 6px 0 0;
+  padding: 0;
+  line-height: 1.5;
+  list-style: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

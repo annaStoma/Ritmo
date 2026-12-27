@@ -46,10 +46,11 @@ interface GoalDialogProps {
   goal?: Goal;
   today: ISODate;
   onClose: () => void;
+  onCreated?: (goal: Goal) => void;
   onDeleted?: () => void;
 }
 
-export function GoalDialog({ period, goal, today, onClose, onDeleted }: GoalDialogProps) {
+export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted }: GoalDialogProps) {
   const { goals, entries } = useAppStore((state) => state.data);
   const update = useAppStore((state) => state.update);
   const formId = useId();
@@ -101,6 +102,7 @@ export function GoalDialog({ period, goal, today, onClose, onDeleted }: GoalDial
     }
     update((data) => saveGoal(data, result.goal));
     onClose();
+    if (!goal) onCreated?.(result.goal);
   };
 
   if (goal && isDeleting) {

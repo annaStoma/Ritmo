@@ -5,7 +5,7 @@ import { CloseIcon } from './icons';
 
 interface DialogProps {
   title: string;
-  size?: 'normal' | 'wide';
+  size?: 'normal' | 'wide' | 'large';
   children: ReactNode;
   footer: ReactNode;
   onClose: () => void;

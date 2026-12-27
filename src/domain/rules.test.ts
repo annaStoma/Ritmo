@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getGoalDays } from './days';
 import { buildPlan } from './plan';
-import { addRule, getChangeDate, removeRule, updateRule, validateRule } from './rules';
+import { getChangeDate, removeRule, saveRules, updateRule, validateRule } from './rules';
 import { makeEntry, makeRule, makeScheduleGoal, summerRule } from './testing';
 import type { Result, ScheduleRule } from './types';
 
@@ -22,6 +22,7 @@ describe('проверка правила', () => {
     ['noWeekdays', { weekdays: [] }],
     ['badTime', { time: '24:00' }],
     ['badDuration', { durationMin: 0 }],
+    ['badDuration', { durationMin: 1441 }],
     ['badDates', { from: '2027-05-02', to: '2027-05-01' }],
     ['outsideGoal', { to: '2028-01-01' }],
   ])('находит ошибку %s', (error, patch) => {
@@ -96,18 +97,56 @@ describe('изменение расписания посреди срока', ()
   });
 });
 
-describe('добавление и удаление правил', () => {
-  it('в прошлом может начинаться только первое правило', () => {
-    expect(addRule([], base, goal, today).ok).toBe(true);
-    const february = { ...summerRule, from: '2027-02-01', to: '2027-02-28' };
-    expect(addRule([base], february, goal, today)).toEqual({ ok: false, error: 'changesPast' });
-    expect(addRule([base], summerRule, goal, today).ok).toBe(true);
+it('удаляет будущее правило, а действующее заканчивает вчера', () => {
+  const rules = [base, summerRule];
+  expect(unwrap(removeRule(rules, 'summer', today))).toEqual([base]);
+  expect(unwrap(removeRule(rules, 'base', today))).toEqual([{ ...base, to: '2027-03-30' }, summerRule]);
+  expect(removeRule([makeRule({ to: '2027-02-28' })], 'base', today).ok).toBe(false);
+});
+
+describe('сохранение окна расписания', () => {
+  const save = (current: ScheduleRule[], next: ScheduleRule[]) =>
+    saveRules(current, next, goal, today, () => 'new');
+  const july = { ...summerRule, from: '2027-07-01', to: '2027-07-31' };
+  const august = { ...summerRule, id: 'august', from: '2027-08-01', to: '2027-08-31' };
+
+  it('без правок ничего не меняет', () => {
+    expect(save([base, summerRule], [base, summerRule])).toEqual({ rules: [base, summerRule], errors: {} });
   });
 
-  it('удаляет будущее правило, а действующее заканчивает вчера', () => {
-    const rules = [base, summerRule];
-    expect(unwrap(removeRule(rules, 'summer', today))).toEqual([base]);
-    expect(unwrap(removeRule(rules, 'base', today))).toEqual([{ ...base, to: '2027-03-30' }, summerRule]);
-    expect(removeRule([makeRule({ to: '2027-02-28' })], 'base', today).ok).toBe(false);
+  it('первые правила могут начинаться в прошлом, а следующие нет', () => {
+    const february = { ...summerRule, from: '2027-02-01', to: '2027-02-28' };
+    expect(save([], [base, february])).toEqual({ rules: [base, february], errors: {} });
+    expect(save([base], [base, february])).toEqual({ rules: [base], errors: { summer: 'changesPast' } });
+  });
+
+  it('сразу меняет основное, добавляет одну замену и удаляет другую', () => {
+    const { rules, errors } = save([base, july], [{ ...base, time: '07:00' }, august]);
+    expect(errors).toEqual({});
+    expect(rules).toEqual([
+      { ...base, to: '2027-03-30' },
+      { ...base, id: 'new', time: '07:00', from: today },
+      august,
+    ]);
+  });
+
+  it('две замены могут поменяться датами', () => {
+    const swapped = [
+      { ...july, from: august.from, to: august.to },
+      { ...august, from: july.from, to: july.to },
+    ];
+    expect(save([base, july, august], [base, ...swapped])).toEqual({
+      rules: [base, swapped[1], swapped[0]],
+      errors: {},
+    });
+  });
+
+  it('показывает ошибки по правилам, а верные правки всё равно считает', () => {
+    const { rules, errors } = save(
+      [base, july],
+      [base, { ...july, weekdays: [] }, { ...august, from: '2027-07-31' }],
+    );
+    expect(errors).toEqual({ summer: 'noWeekdays', august: 'overlap' });
+    expect(rules).toEqual([base, july]);
   });
 });

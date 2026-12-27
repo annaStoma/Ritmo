@@ -24,7 +24,9 @@ export function validateRule(
 ): RuleError | null {
   if (rule.weekdays.length === 0) return 'noWeekdays';
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(rule.time)) return 'badTime';
-  if (!Number.isInteger(rule.durationMin) || rule.durationMin <= 0) return 'badDuration';
+  if (!Number.isInteger(rule.durationMin) || rule.durationMin < 1 || rule.durationMin > 24 * 60) {
+    return 'badDuration';
+  }
   if (!rule.from || !rule.to || rule.from > rule.to) return 'badDates';
   if (!isRangeInside({ start: rule.from, end: rule.to }, goal)) return 'outsideGoal';
   const overlaps = others.some(
@@ -48,19 +50,6 @@ function hasSamePlan(a: ScheduleRule, b: ScheduleRule): boolean {
     a.durationMin === b.durationMin &&
     [...a.weekdays].sort().join() === [...b.weekdays].sort().join()
   );
-}
-
-/** Первые правила цели могут начинаться в прошлом, следующие прошлое уже не меняют. */
-export function addRule(
-  rules: ScheduleRule[],
-  rule: ScheduleRule,
-  goal: DateRange,
-  changeDate: ISODate,
-): RulesResult {
-  const error = validateRule(rule, rules, goal);
-  if (error) return fail(error);
-  if (rules.length > 0 && rule.from < changeDate) return fail('changesPast');
-  return { ok: true, value: [...rules, rule] };
 }
 
 /**
@@ -89,17 +78,17 @@ export function updateRule(
   }
 
   const datesChanged = updated.from !== current.from || updated.to !== current.to;
-  const isEnded = current.to < changeDate;
+  const hasEnded = isEnded(current, changeDate);
   const samePlan = hasSamePlan(current, updated);
 
   // У закончившегося правила можно поменять только название
-  if (isEnded && (datesChanged || !samePlan)) return fail('changesPast');
+  if (hasEnded && (datesChanged || !samePlan)) return fail('changesPast');
 
   if (samePlan) {
     const error = validateRule(updated, others, goal);
     if (error) return fail(error);
     if (updated.from !== current.from) return fail('changesPast');
-    if (!isEnded && updated.to < lastPastDay) return fail('changesPast');
+    if (!hasEnded && updated.to < lastPastDay) return fail('changesPast');
     return { ok: true, value: replaceWith(updated) };
   }
 
@@ -122,4 +111,70 @@ export function removeRule(rules: ScheduleRule[], ruleId: string, changeDate: IS
   if (current.to < changeDate) return fail('changesPast');
   const ended = { ...current, to: shiftDate(changeDate, -1) };
   return { ok: true, value: rules.map((rule) => (rule.id === ruleId ? ended : rule)) };
+}
+
+/** Правило уже закончилось, менять в нём нечего. */
+export function isEnded(rule: ScheduleRule, changeDate: ISODate): boolean {
+  return rule.to < changeDate;
+}
+
+export interface SavedRules {
+  /** Правила с ошибками остаются прежними, а новые с ошибками пропускаются */
+  rules: ScheduleRule[];
+  /** Ошибки по id правила */
+  errors: Record<string, RuleError>;
+}
+
+/**
+ * Применяет правки из окна расписания. Первые правила цели могут начинаться в прошлом,
+ * следующие прошлое уже не меняют. next: каким пользователь хочет видеть список.
+ * Меняемые правила сравниваются уже в новом виде, поэтому двум заменам можно поменяться датами.
+ */
+export function saveRules(
+  current: ScheduleRule[],
+  next: ScheduleRule[],
+  goal: DateRange,
+  changeDate: ISODate,
+  createId: () => string,
+): SavedRules {
+  const errors: Record<string, RuleError> = {};
+  const nextById = new Map(next.map((rule) => [rule.id, rule]));
+  const currentIds = new Set(current.map((rule) => rule.id));
+
+  const isUnchanged = (rule: ScheduleRule) => {
+    const updated = nextById.get(rule.id);
+    return (
+      updated !== undefined &&
+      hasSamePlan(rule, updated) &&
+      rule.name === updated.name &&
+      rule.from === updated.from &&
+      rule.to === updated.to
+    );
+  };
+
+  let rules = current.filter(isUnchanged);
+  const apply = (id: string, result: RulesResult, fallback: ScheduleRule[]) => {
+    if (!result.ok) errors[id] = result.error;
+    rules = result.ok ? result.value : fallback;
+  };
+
+  for (const rule of current) {
+    if (isUnchanged(rule)) continue;
+    const updated = nextById.get(rule.id);
+    const withRule = [...rules, rule];
+    const result = updated
+      ? updateRule(withRule, updated, goal, changeDate, createId())
+      : removeRule(withRule, rule.id, changeDate);
+    apply(rule.id, result, withRule);
+  }
+  for (const rule of next) {
+    if (currentIds.has(rule.id)) continue;
+    const isPast = current.length > 0 && rule.from < changeDate;
+    const error = validateRule(rule, rules, goal) ?? (isPast ? 'changesPast' : null);
+    apply(rule.id, error ? fail(error) : { ok: true, value: [...rules, rule] }, rules);
+  }
+
+  const order = { base: 0, override: 1 };
+  rules.sort((a, b) => order[a.type] - order[b.type] || a.from.localeCompare(b.from));
+  return { rules, errors };
 }

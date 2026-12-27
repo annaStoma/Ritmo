@@ -35,6 +35,12 @@
   }
 }
 
+.large {
+  @include from-tablet {
+    max-width: 920px;
+  }
+}
+
 .content {
   position: relative;
   display: flex;

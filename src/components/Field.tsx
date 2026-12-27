@@ -1,5 +1,7 @@
-import { useId, type ComponentProps, type ReactNode } from 'react';
-import styles from './Field.module.scss';
+import { Select, Textarea, TextInput } from '@mantine/core';
+import { DateInput, TimePicker } from '@mantine/dates';
+import { useState, type ComponentProps } from 'react';
+import { DATE_FORMAT, parseDateText } from './parseDateText';
 
 interface FieldInfo {
   label: string;
@@ -7,50 +9,30 @@ interface FieldInfo {
   error?: string | null;
 }
 
-interface FieldLayoutProps extends FieldInfo {
-  children: (control: {
-    id: string;
-    className: string | undefined;
-    'aria-invalid': boolean;
-    'aria-describedby': string | undefined;
-  }) => ReactNode;
+interface ValueProps extends FieldInfo {
+  value: string;
+  onChange: (value: string) => void;
 }
 
-/** Подпись, поле и под ним ошибка или подсказка. */
-function FieldLayout({ label, hint, error, children }: FieldLayoutProps) {
-  const id = useId();
-  const noteId = `${id}-note`;
-  const note = error || hint;
-  return (
-    <div className={styles.field}>
-      <label htmlFor={id} className={styles.label}>
-        {label}
-      </label>
-      {children({
-        id,
-        className: styles.input,
-        'aria-invalid': Boolean(error),
-        'aria-describedby': note ? noteId : undefined,
-      })}
-      {note && (
-        <p id={noteId} className={error ? styles.error : styles.hint}>
-          {note}
-        </p>
-      )}
-    </div>
-  );
-}
-
-export function Field({
+/** Под полем либо ошибка, либо подсказка. */
+const getInfo = ({ label, hint, error }: FieldInfo) => ({
   label,
-  hint,
-  error,
-  ...props
-}: FieldInfo & Omit<ComponentProps<'input'>, 'id' | 'className'>) {
+  error: error || undefined,
+  description: error ? undefined : hint,
+});
+
+type InputProps = Pick<
+  ComponentProps<'input'>,
+  'inputMode' | 'autoComplete' | 'placeholder' | 'disabled'
+>;
+
+export function Field({ label, hint, error, onChange, ...props }: ValueProps & InputProps) {
   return (
-    <FieldLayout label={label} hint={hint} error={error}>
-      {(control) => <input {...props} {...control} />}
-    </FieldLayout>
+    <TextInput
+      {...props}
+      {...getInfo({ label, hint, error })}
+      onChange={(event) => onChange(event.currentTarget.value)}
+    />
   );
 }
 
@@ -58,11 +40,94 @@ export function TextAreaField({
   label,
   hint,
   error,
+  onChange,
   ...props
-}: FieldInfo & Omit<ComponentProps<'textarea'>, 'id' | 'className'>) {
+}: ValueProps & { placeholder?: string }) {
   return (
-    <FieldLayout label={label} hint={hint} error={error}>
-      {(control) => <textarea rows={2} {...props} {...control} />}
-    </FieldLayout>
+    <Textarea
+      {...props}
+      {...getInfo({ label, hint, error })}
+      autosize
+      minRows={2}
+      maxRows={6}
+      onChange={(event) => onChange(event.currentTarget.value)}
+    />
+  );
+}
+
+export function SelectField({
+  label,
+  hint,
+  error,
+  options,
+  onChange,
+  ...props
+}: ValueProps & { options: { value: string; label: string }[] }) {
+  return (
+    <Select
+      {...props}
+      {...getInfo({ label, hint, error })}
+      data={options}
+      allowDeselect={false}
+      onChange={(value) => value && onChange(value)}
+    />
+  );
+}
+
+/** Пока список открыт, Esc закрывает только его, а не всё окно с формой. */
+const getEscapeProps = (isOpen: boolean) => ({ 'data-mantine-stop-propagation': isOpen });
+
+/** Дату можно выбрать в календаре или ввести: 31.03.2027. Значение в виде YYYY-MM-DD. */
+export function DateField({
+  label,
+  hint,
+  error,
+  value,
+  onChange,
+  min,
+  max,
+}: ValueProps & { min?: string; max?: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <DateInput
+      {...getInfo({ label, hint, error })}
+      value={value || null}
+      valueFormat={DATE_FORMAT}
+      dateParser={parseDateText}
+      placeholder="ДД.ММ.ГГГГ"
+      popoverProps={{ onOpen: () => setIsOpen(true), onClose: () => setIsOpen(false) }}
+      {...getEscapeProps(isOpen)}
+      minDate={min}
+      maxDate={max}
+      ariaLabels={{ previousMonth: 'Предыдущий месяц', nextMonth: 'Следующий месяц' }}
+      onChange={(next) => onChange(next ?? '')}
+    />
+  );
+}
+
+/** Значение в виде HH:mm, пустая строка, пока время не введено целиком. */
+export function TimeField({ label, hint, error, value, onChange }: ValueProps) {
+  // Открытием управляем сами: встроенное не закрывает список по Esc
+  const [isOpen, setIsOpen] = useState(false);
+  const inputProps = getEscapeProps(isOpen);
+  return (
+    <TimePicker
+      {...getInfo({ label, hint, error })}
+      value={value}
+      withDropdown
+      minutesStep={5}
+      hoursInputLabel={`${label}, часы`}
+      minutesInputLabel={`${label}, минуты`}
+      popoverProps={{ opened: isOpen, onChange: setIsOpen }}
+      hoursInputProps={{ 'aria-invalid': Boolean(error), ...inputProps }}
+      minutesInputProps={inputProps}
+      onFocusCapture={() => setIsOpen(true)}
+      onClick={() => setIsOpen(true)}
+      onBlurCapture={() => setIsOpen(false)}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') setIsOpen(false);
+      }}
+      onChange={onChange}
+    />
   );
 }

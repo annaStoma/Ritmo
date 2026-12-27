@@ -74,6 +74,7 @@ async function makeDevice(drive: ReturnType<typeof makeDrive>, data: AppData | n
   return {
     app,
     sync,
+    map,
     requestToken,
     account,
     status: () => sync.getState().status,
@@ -116,6 +117,23 @@ describe('синхронизация с Диском', () => {
     await computer.connect();
     expect(phone.dates().sort()).toEqual(['2027-01-04', '2027-01-06']);
     expect(computer.dates().sort()).toEqual(['2027-01-04', '2027-01-06']);
+  });
+
+  it('данные прошлой версии не считаются изменёнными', async () => {
+    const drive = makeDrive();
+    const device = await makeDevice(drive, {
+      ...START,
+      goals: [makeScheduleGoal({ description: 'Подкачаться' })],
+    });
+    await device.connect();
+    const old = { ...START, goals: [{ ...makeScheduleGoal(), title: 'Подкачаться' }] };
+    const link = JSON.parse(device.map.get('ritmo:sync') ?? '') as { last: { base: unknown } };
+    device.map.set('ritmo:sync', JSON.stringify({ ...link, last: { ...link.last, base: old } }));
+    expect(device.sync.getState().hasUnsaved()).toBe(false);
+
+    drive.setText(JSON.stringify({ ...old, goals: [{ ...old.goals[0], name: 'Форма' }] }));
+    await device.connect();
+    expect(device.app.getState().data.goals[0]?.name).toBe('Форма');
   });
 
   it('сама отправляет изменения после паузы, одним разом', async () => {

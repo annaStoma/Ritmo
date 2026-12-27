@@ -2,7 +2,7 @@ import type { StoreApi } from 'zustand';
 import { create } from 'zustand';
 import { isEqual, mergeData } from '../domain/merge';
 import type { AppData } from '../domain/types';
-import { parseAppData, serializeAppData } from '../storage/appDataJson';
+import { parseAppData, serializeAppData, upgradeAppData } from '../storage/appDataJson';
 import { CorruptedDataError } from '../storage/DataStorage';
 import { EMPTY_DATA, type AppState } from '../store/createAppStore';
 import { LoginCancelledError, SyncError, type Token } from './googleAuth';
@@ -65,7 +65,12 @@ export function createSync({
   };
   const write = (key: string, value: unknown) => storage.setItem(key, JSON.stringify(value));
 
-  const readLink = () => read<Link>(LINK_KEY);
+  const readLink = (): Link | null => {
+    const link = read<Link>(LINK_KEY);
+    if (!link?.last) return link;
+    // base могла сохранить прошлая версия приложения: без upgrade всё выглядело бы изменённым
+    return { ...link, last: { ...link.last, base: upgradeAppData(link.last.base) } };
+  };
   const readToken = (): string | null => {
     const token = read<Token>(TOKEN_KEY);
     return token && token.expiresAt > Date.now() ? token.value : null;

@@ -1,22 +1,18 @@
 import { formatDate } from '../../components/formatDate';
 import { formatMoney } from '../../components/formatNumber';
-import { plural } from '../../components/plural';
+import { ALL_DAY } from '../../domain/rules';
 import type { Goal, ISODate, ScheduleRule } from '../../domain/types';
 
 export const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
-/** «пн, ср, пт в 19:00, 60 минут» */
-export function describeRule({ weekdays, time, durationMin }: ScheduleRule): string {
-  const days = [...weekdays].sort().map((day) => WEEKDAYS[day - 1]?.toLowerCase());
-  return `${days.join(', ')} в ${time}, ${plural(durationMin, 'минута', 'минуты', 'минут')}`;
-}
+/** «19:00» или «весь день» */
+export const formatTime = (time: string) => (time === ALL_DAY ? 'весь день' : time);
 
-/** «157 ч 45 мин» */
-export function formatDuration(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return `${rest} мин`;
-  return rest === 0 ? `${hours} ч` : `${hours} ч ${rest} мин`;
+/** «пн, ср, пт в 19:00», «каждый день, весь день» */
+export function describeRule({ weekdays, time }: Pick<ScheduleRule, 'weekdays' | 'time'>): string {
+  const names = [...weekdays].sort().map((day) => WEEKDAYS[day - 1]?.toLowerCase());
+  const days = names.length === 7 ? 'каждый день' : names.join(', ');
+  return time === ALL_DAY ? `${days}, ${formatTime(time)}` : `${days} в ${time}`;
 }
 
 /** Расписание цели словами, без закончившихся правил. Даты пишем, только если правило не на весь срок. */
@@ -34,13 +30,8 @@ export function describeSchedule(goal: Goal, today: ISODate): string[] {
     const from = rule.from > today && rule.from > goal.start ? `с ${formatDate(rule.from, 'd MMMM')}` : '';
     const to = rule.to < goal.end ? `по ${formatDate(rule.to, 'd MMMM')}` : '';
     const dates = [from, to].filter(Boolean).join(' ');
-    const text = `${dates && `${dates}: `}${describeRule(rule)}`;
+    const heading = [rule.name, dates].filter(Boolean).join(', ');
+    const text = `${heading && `${heading}: `}${describeRule(rule)}`;
     return text.charAt(0).toUpperCase() + text.slice(1);
   });
-}
-
-/** «930», «9:30» и «9.30» превращает в «09:30». Непонятный текст возвращает как есть. */
-export function normalizeTime(text: string): string {
-  const match = /^(\d{1,2})[:.\s]?(\d{2})$/.exec(text.trim()) ?? /^(\d{1,2})$/.exec(text.trim());
-  return match ? `${match[1]?.padStart(2, '0')}:${match[2] ?? '00'}` : text;
 }

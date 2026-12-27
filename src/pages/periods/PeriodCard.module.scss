@@ -7,9 +7,32 @@
   justify-content: space-between;
   gap: 18px;
   min-width: 0;
-  padding: 22px;
+  padding: 20px;
+  border: 2px solid transparent;
   border-radius: var(--radius-card);
-  background: var(--color-card);
+  background: border-box var(--color-card);
+  box-shadow: var(--shadow-card);
+
+  @include reveal;
+  @include lift;
+}
+
+// Чем ближе конец срока, тем обводка ярче. Сам цвет приходит из getDeadlineColor
+.active {
+  --glow: color-mix(in srgb, var(--deadline) calc(35% + 65% * var(--closeness)), transparent);
+
+  border-color: var(--glow);
+
+  &,
+  &:hover {
+    box-shadow:
+      var(--shadow-card),
+      0 0 calc(2px + 14px * var(--closeness)) var(--glow);
+  }
+}
+
+.ended {
+  border-color: var(--deadline);
 }
 
 .top {
@@ -25,11 +48,12 @@
   min-width: 0;
 
   h2 {
-    font-size: 22px;
+    font-size: 16px;
     overflow-wrap: anywhere;
   }
 
   a {
+    @include clamp(2);
     @include card-link;
   }
 }
@@ -53,7 +77,7 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 15px;
+  font-size: 14px;
 
   strong {
     font-weight: 600;
@@ -62,6 +86,6 @@
 }
 
 .secondary {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--color-text-secondary);
 }

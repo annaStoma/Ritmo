@@ -1,22 +1,15 @@
-import { isInRange, isRangeInside, shiftDate, type DateRange } from './dates';
-import { validatePeriodDates, type PeriodDatesError } from './periods';
+import { isInRange, shiftDate, type DateRange } from './dates';
 import type { AppData, DayEntry, Goal, ISODate, ScheduleRule } from './types';
 
-export type GoalDatesError = PeriodDatesError | 'outsidePeriod';
-
-export function validateGoalDates(range: DateRange, period: DateRange): GoalDatesError | null {
-  return validatePeriodDates(range) ?? (isRangeInside(range, period) ? null : 'outsidePeriod');
-}
-
-/** Отметки, которые останутся за новыми датами цели, в том числе из-за переноса на такой день. */
+/** Отметки целей, которые останутся за новыми датами, в том числе из-за переноса на такой день. */
 export function getEntriesOutside(
   entries: DayEntry[],
-  goalId: string,
+  goalIds: ReadonlySet<string>,
   range: DateRange,
 ): DayEntry[] {
   return entries.filter(
     (entry) =>
-      entry.goalId === goalId &&
+      goalIds.has(entry.goalId) &&
       (!isInRange(entry.date, range) ||
         (entry.status === 'moved' && entry.movedTo && !isInRange(entry.movedTo.date, range))),
   );
@@ -26,15 +19,15 @@ const max = (a: ISODate, b: ISODate) => (a > b ? a : b);
 const min = (a: ISODate, b: ISODate) => (a < b ? a : b);
 
 /**
- * Подгоняет правила под новые даты цели: обрезает лишнее, а основное расписание,
+ * Подгоняет правила под новые даты: обрезает лишнее, а основное расписание,
  * которое доходило до края цели, продлевает. В прошедших днях новых занятий не появляется.
  */
-export function fitRules(
+function fitRules(
   rules: ScheduleRule[],
   previous: DateRange,
   next: DateRange,
   today: ISODate,
-  newId: string,
+  createId: () => string,
 ): ScheduleRule[] {
   return rules.flatMap((rule) => {
     const fitted = [rule];
@@ -45,13 +38,26 @@ export function fitRules(
       if (rule.to === previous.end && next.end > previous.end) {
         const isEndedBefore = previous.end < shiftDate(today, -1);
         if (!isEndedBefore) fitted[0] = { ...rule, ...fitted[0], to: next.end };
-        else fitted.push({ ...rule, id: newId, from: today, to: next.end });
+        else fitted.push({ ...rule, id: createId(), from: today, to: next.end });
       }
     }
     return fitted
       .map((item) => ({ ...item, from: max(item.from, next.start), to: min(item.to, next.end) }))
       .filter((item) => item.from <= item.to);
   });
+}
+
+/** Цель живёт столько же, сколько её период, поэтому берёт его даты. */
+export function fitGoal(
+  goal: Goal,
+  { start, end }: DateRange,
+  today: ISODate,
+  createId: () => string,
+): Goal {
+  if (goal.start === start && goal.end === end) return goal;
+  const range = { start, end };
+  if (goal.kind === 'savings') return { ...goal, ...range };
+  return { ...goal, ...range, rules: fitRules(goal.rules, goal, range, today, createId) };
 }
 
 export function saveGoal(data: AppData, goal: Goal): AppData {

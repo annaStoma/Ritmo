@@ -13,16 +13,16 @@ function describeOn(date: string, entries: DayEntry[] = [], goal: Goal = makeSch
 it('описывает день для скринридера и клетки', () => {
   expect(describeOn('2027-03-31')).toEqual(['среда, 31 марта, запланировано, 19:00, сегодня', '']);
   expect(describeOn('2027-03-30')).toEqual(['вторник, 30 марта, нет плана', '']);
-  expect(describeOn('2027-03-29', [makeEntry('2027-03-29', { quality: 'good', minutes: 65 })])).toEqual([
-    'понедельник, 29 марта, хорошо, 65 минут',
-    '65',
+  expect(describeOn('2027-03-29', [makeEntry('2027-03-29', { quality: 'good' })])).toEqual([
+    'понедельник, 29 марта, отлично',
+    '',
   ]);
-  expect(describeOn('2027-03-30', [makeEntry('2027-03-30', { quality: 'bad', minutes: 21 })])[0]).toBe(
-    'вторник, 30 марта, плохо, 21 минута, вне плана',
+  expect(describeOn('2027-03-30', [makeEntry('2027-03-30', { quality: 'bad' })])[0]).toBe(
+    'вторник, 30 марта, плохо, вне плана',
   );
   expect(describeOn('2027-04-02', [makeMove('2027-04-02', '2027-04-03')])).toEqual([
     'пятница, 2 апреля, перенесено, на 3 апреля',
-    '→',
+    '',
   ]);
   expect(
     describeOn('2027-02-28', [makeEntry('2027-02-28', { amount: 500 })], makeSavingsGoal()),

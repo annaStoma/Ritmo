@@ -2,13 +2,13 @@ import { useId, useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button';
 import { createId } from '../../components/createId';
 import { Dialog } from '../../components/Dialog';
-import { Field } from '../../components/Field';
-import { formatRange } from '../../components/formatDate';
+import { DateField, Field } from '../../components/Field';
 import { OptionGroup } from '../../components/OptionGroup';
+import { plural } from '../../components/plural';
 import { countDays, type DateRange } from '../../domain/dates';
+import { getEntriesOutside } from '../../domain/goals';
 import {
   getDefaultPeriodStart,
-  getGoalsOutside,
   getPresetEnd,
   savePeriod,
   validatePeriodDates,
@@ -51,7 +51,7 @@ interface PeriodDialogProps {
 }
 
 export function PeriodDialog({ period, today, onClose }: PeriodDialogProps) {
-  const goals = useAppStore((state) => state.data.goals);
+  const { goals, entries } = useAppStore((state) => state.data);
   const update = useAppStore((state) => state.update);
   const formId = useId();
   const [form, setForm] = useState(() => getInitialState(period, today));
@@ -59,7 +59,8 @@ export function PeriodDialog({ period, today, onClose }: PeriodDialogProps) {
   const [isSubmitted, setIsSubmitted] = useState(false);
 
   const datesError = validatePeriodDates(form);
-  const outside = period && !datesError ? getGoalsOutside(goals, period.id, form) : [];
+  const goalIds = new Set(goals.filter((goal) => goal.periodId === period?.id).map(({ id }) => id));
+  const outsideCount = datesError ? 0 : getEntriesOutside(entries, goalIds, form).length;
   const nameError = form.name.trim() ? null : 'Введите название';
 
   const change = (patch: Partial<FormState>) => {
@@ -73,22 +74,22 @@ export function PeriodDialog({ period, today, onClose }: PeriodDialogProps) {
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     setIsSubmitted(true);
-    if (datesError || nameError || outside.length > 0) return;
+    if (datesError || nameError || outsideCount > 0) return;
     const { name, start, end } = form;
     const saved = { id: period?.id ?? createId(), name: name.trim(), start, end };
-    update((data) => savePeriod(data, saved));
+    update((data) => savePeriod(data, saved, today, createId));
     onClose();
   };
 
   return (
     <Dialog
-      title={period ? 'Изменить период' : 'Новый период'}
+      title={period ? 'Изменить срок' : 'Новый срок'}
       onClose={onClose}
       footer={
         <>
           <Button onClick={onClose}>Отмена</Button>
           <Button variant="primary" type="submit" form={formId}>
-            {period ? 'Сохранить' : 'Создать период'}
+            {period ? 'Сохранить' : 'Создать срок'}
           </Button>
         </>
       }
@@ -104,22 +105,20 @@ export function PeriodDialog({ period, today, onClose }: PeriodDialogProps) {
           label="Название"
           value={form.name}
           error={isSubmitted ? nameError : null}
-          onChange={(event) => {
+          onChange={(name) => {
             setIsNameEdited(true);
-            setForm({ ...form, name: event.target.value });
+            setForm({ ...form, name });
           }}
         />
         <div className={styles.dates}>
-          <Field
+          <DateField
             label="Начало"
-            type="date"
             value={form.start}
             error={isSubmitted && datesError === 'badStart' ? 'Проверьте дату' : null}
-            onChange={(event) => change({ start: event.target.value })}
+            onChange={(start) => change({ start })}
           />
-          <Field
+          <DateField
             label="Конец"
-            type="date"
             value={form.end}
             error={
               datesError === 'endBeforeStart'
@@ -128,23 +127,17 @@ export function PeriodDialog({ period, today, onClose }: PeriodDialogProps) {
                   ? 'Проверьте дату'
                   : null
             }
-            onChange={(event) => change({ end: event.target.value, preset: 'custom' })}
+            onChange={(end) => change({ end, preset: 'custom' })}
           />
         </div>
         <p className={styles.length} role="status">
           {datesError ? '' : `Длина: ${formatDays(countDays(form))}`}
         </p>
-        {outside.length > 0 && (
-          <div className={styles.outside} role="alert">
-            <p>За этими датами остаются цели. Сначала измените их сроки:</p>
-            <ul>
-              {outside.map((goal) => (
-                <li key={goal.id}>
-                  <strong>{goal.name}</strong>, {formatRange(goal)}
-                </li>
-              ))}
-            </ul>
-          </div>
+        {outsideCount > 0 && (
+          <p className={styles.outside} role="alert">
+            За этими датами {plural(outsideCount, 'отметка', 'отметки', 'отметок')}. Сначала удалите их
+            или верните срок.
+          </p>
         )}
       </form>
     </Dialog>

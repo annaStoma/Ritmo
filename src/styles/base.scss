@@ -6,13 +6,17 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   min-width: 360px;
   margin: 0;
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-family);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
 }
@@ -25,18 +29,18 @@ p {
 }
 
 h1 {
-  font-size: 30px;
+  font-size: 22px;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.025em;
 
   @include from-tablet {
-    font-size: 38px;
+    font-size: 26px;
   }
 }
 
 h2 {
-  font-size: 24px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.02em;
@@ -58,7 +62,20 @@ select {
   color: inherit;
 }
 
-:focus-visible {
+// :where, чтобы у готовых компонентов осталась их рамка
+:where(:focus-visible) {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+// В системе просят меньше движения
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
 }

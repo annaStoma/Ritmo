@@ -1,6 +1,6 @@
-import { getGoalDays, type Day } from './days';
-import { findActiveRule } from './plan';
-import type { DayEntry, Goal, ISODate } from './types';
+import { getGoalDays, type Day, type DayState } from './days';
+import { ALL_DAY } from './rules';
+import type { DayEntry, Goal, ISODate, Period } from './types';
 
 /** Занятие или взнос вместе с целью. */
 export interface Session {
@@ -8,18 +8,15 @@ export interface Session {
   day: Day;
   /** null у взносов и занятий вне плана */
   time: string | null;
+  /** Название занятия, если его дали */
+  name?: string | undefined;
 }
 
-// Взносы без времени идут после занятий
-const getOrder = ({ time }: Session) => time ?? '99:99';
+// Сначала дела на весь день, потом по времени, взносы последними
+const getOrder = ({ time }: Session) => (time === ALL_DAY ? '' : (time ?? '99:99'));
 
-/** У перенесённого дня плана уже нет, поэтому показываем время, на которое занятие стояло. */
-function getTime(goal: Goal, { date, planned, entry }: Day, entries: DayEntry[]): string | null {
-  if (goal.kind === 'savings') return null;
-  if (entry?.status !== 'moved') return planned?.time ?? null;
-  const incoming = entries.find((item) => item.goalId === goal.id && item.movedTo?.date === date);
-  return incoming?.movedTo?.time ?? findActiveRule(goal.rules, date)?.time ?? null;
-}
+/** Перенесённый день и день «Не учитывать» выглядят так же, как день без плана */
+const NO_PLAN: DayState[] = ['none', 'moved', 'excused'];
 
 /** Сегодняшние занятия всех целей и прошедшие без отметки, недавние сверху. */
 export function getSessions(
@@ -31,15 +28,41 @@ export function getSessions(
     getGoalDays(goal, entries, today).map((day) => ({
       goal,
       day,
-      time: getTime(goal, day, entries),
+      time: day.planned?.time ?? null,
+      name: day.planned?.name,
     })),
   );
   return {
     today: sessions
-      .filter(({ day }) => day.isToday && day.state !== 'none')
+      .filter(({ day }) => day.isToday && !NO_PLAN.includes(day.state))
       .sort((a, b) => getOrder(a).localeCompare(getOrder(b))),
     unmarked: sessions
       .filter(({ day }) => day.state === 'unmarked')
       .sort((a, b) => b.day.date.localeCompare(a.day.date) || getOrder(b).localeCompare(getOrder(a))),
   };
+}
+
+export interface UnmarkedGroup {
+  period: Period;
+  /** Цели, у которых есть неотмеченные дни */
+  goals: Goal[];
+  count: number;
+}
+
+/** Прошедшие дни без отметки по срокам. Сроков, где отмечено всё, в списке нет. */
+export function countUnmarked(
+  periods: Period[],
+  goals: Goal[],
+  entries: DayEntry[],
+  today: ISODate,
+): UnmarkedGroup[] {
+  return periods.flatMap((period) => {
+    const periodGoals = goals.filter((goal) => goal.periodId === period.id);
+    const { unmarked } = getSessions(periodGoals, entries, today);
+    if (unmarked.length === 0) return [];
+    const ids = new Set(unmarked.map(({ goal }) => goal.id));
+    return [
+      { period, goals: periodGoals.filter((goal) => ids.has(goal.id)), count: unmarked.length },
+    ];
+  });
 }

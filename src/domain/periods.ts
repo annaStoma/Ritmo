@@ -1,6 +1,7 @@
 import { addMonths } from 'date-fns';
-import { countDays, fromISODate, isRangeInside, shiftDate, toISODate, type DateRange } from './dates';
-import type { AppData, Goal, ISODate, Period } from './types';
+import { countDays, fromISODate, shiftDate, toISODate, type DateRange } from './dates';
+import { fitGoal } from './goals';
+import type { AppData, ISODate, Period } from './types';
 
 export type PeriodPreset = 'year' | 'halfYear' | 'quarter' | 'custom';
 
@@ -30,6 +31,11 @@ export function getPeriodProgress(period: DateRange, today: ISODate): PeriodProg
   return { phase: 'active', total, passed: countDays({ start: period.start, end: today }) - 1 };
 }
 
+/** Насколько близок конец: от 0 в начале до 1 в последний день. */
+export function getCloseness({ passed, total }: PeriodProgress): number {
+  return Math.min(1, (passed + 1) / total);
+}
+
 /** Сначала текущие, потом будущие по порядку, в конце завершённые, начиная с недавних. */
 export function sortPeriods(periods: Period[], today: ISODate): Period[] {
   const order = { active: 0, future: 1, ended: 2 };
@@ -54,17 +60,21 @@ export function validatePeriodDates({ start, end }: DateRange): PeriodDatesError
   return end < start ? 'endBeforeStart' : null;
 }
 
-/** Цели периода, которые не помещаются в новые даты. */
-export function getGoalsOutside(goals: Goal[], periodId: string, range: DateRange): Goal[] {
-  return goals.filter((goal) => goal.periodId === periodId && !isRangeInside(goal, range));
-}
-
-export function savePeriod(data: AppData, period: Period): AppData {
+/** Вместе с датами периода меняются и даты его целей. */
+export function savePeriod(
+  data: AppData,
+  period: Period,
+  today: ISODate,
+  createId: () => string,
+): AppData {
   const exists = data.periods.some(({ id }) => id === period.id);
   const periods = exists
     ? data.periods.map((item) => (item.id === period.id ? period : item))
     : [...data.periods, period];
-  return { ...data, periods };
+  const goals = data.goals.map((goal) =>
+    goal.periodId === period.id ? fitGoal(goal, period, today, createId) : goal,
+  );
+  return { ...data, periods, goals };
 }
 
 /** Удаляет период вместе с его целями и их отметками. */

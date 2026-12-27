@@ -27,11 +27,12 @@
   padding: 56px 20px;
   border-radius: var(--radius-card);
   background: var(--color-card);
+  box-shadow: var(--shadow-card);
   text-align: center;
 
   p {
     max-width: 420px;
-    font-size: 20px;
+    font-size: 16px;
     font-weight: 600;
     line-height: 1.35;
     text-wrap: balance;
@@ -41,7 +42,7 @@
     padding: 96px 32px;
 
     p {
-      font-size: 24px;
+      font-size: 19px;
     }
   }
 }

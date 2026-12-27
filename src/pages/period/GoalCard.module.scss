@@ -8,7 +8,15 @@
   min-width: 0;
   padding: 20px;
   border-radius: var(--radius-card);
-  background: var(--color-card);
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--goal-strong) var(--tint-strength), var(--color-card)),
+    var(--color-card)
+  );
+  box-shadow: var(--shadow-card);
+
+  @include reveal;
+  @include lift;
 }
 
 .heading {
@@ -16,26 +24,39 @@
   flex-direction: column;
   gap: 4px;
   margin-bottom: auto;
+  // Место под корзину
+  padding-right: 32px;
   overflow-wrap: anywhere;
 
   h3 {
     display: flex;
     align-items: baseline;
     gap: 10px;
-    font-size: 19px;
+    font-size: 16px;
     font-weight: 700;
   }
 
   a {
-    min-width: 0;
+    @include clamp(2);
 
     @include card-link;
   }
 
+  // Описание бывает длинным, целиком оно есть на странице цели
   p {
-    font-size: 15px;
+    @include clamp(2);
+
+    font-size: 14px;
     color: var(--color-text-secondary);
   }
+}
+
+// Над ссылкой, которая занимает всю карточку
+.delete {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  z-index: 1;
 }
 
 .mark {
@@ -57,7 +78,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0 8px;
-  font-size: 15px;
+  font-size: 14px;
 
   span {
     color: var(--color-text-secondary);

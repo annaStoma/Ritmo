@@ -10,29 +10,52 @@
   --color-text: #0f172a;
   --color-text-secondary: #475569;
   --color-placeholder: #64748b;
-  --color-primary: #0f172a;
-  --color-on-primary: #ffffff;
+  // Полоса прогресса и флажки
+  --color-accent: var(--mantine-color-violet-6);
   --color-day-empty: #edf0f4;
   --color-track: #e3e8ef;
   --color-line: #dce2ea;
   --color-control-border: #a9b4c3;
   --color-field-border: #718096;
   --color-error: #b42318;
-  --color-focus: #1d4ed8;
-  --color-backdrop: rgb(15 23 42 / 50%);
+  --color-focus: var(--color-accent);
+  // Обводка сегодняшнего дня
+  --color-today: #dc4c52;
+  --color-priority-high: #b45309;
+  --color-priority-asap: #c9343b;
 
-  --goal-orange-strong: #b43a08;
-  --goal-orange-medium: #fdba8c;
-  --goal-orange-light: #ffe4d3;
-  --goal-green-strong: #136c36;
-  --goal-green-medium: #8adba6;
-  --goal-green-light: #d5f2df;
-  --goal-blue-strong: #1d4ed8;
-  --goal-blue-medium: #9cc2fb;
-  --goal-blue-light: #dce8fe;
-  --goal-purple-strong: #7324bd;
-  --goal-purple-medium: #d0aef8;
-  --goal-purple-light: #efe3fd;
+  // Цвет цели пастельный, текст на нём тёмный в обеих темах
+  --color-on-goal: #0f172a;
+
+  // strong: хорошо, medium: средне, light: плохо, line: контур, которому нужен контраст с фоном
+  --goal-rose-strong: #fbb3bd;
+  --goal-rose-medium: #fdd3d9;
+  --goal-rose-light: #feebee;
+  --goal-rose-line: #b5668a;
+  --goal-blue-strong: #86c5f7;
+  --goal-blue-medium: #badefb;
+  --goal-blue-light: #e1f1fe;
+  --goal-blue-line: #1f75b8;
+  --goal-orange-strong: #ff9142;
+  --goal-orange-medium: #ffc196;
+  --goal-orange-light: #ffe6d3;
+  --goal-orange-line: #c2500a;
+  --goal-green-strong: #7fd9b0;
+  --goal-green-medium: #b5ead2;
+  --goal-green-light: #def6eb;
+  --goal-green-line: #178058;
+  --goal-purple-strong: #bfa2f2;
+  --goal-purple-medium: #d9c8f8;
+  --goal-purple-light: #eee6fd;
+  --goal-purple-line: #7a4fc9;
+
+  // Сколько цвета в градиенте карточки: у цели и у срока, где цвета смешаны
+  --tint-strength: 36%;
+  --deadline-lightness: 0.62;
+  --tint-soft: 20%;
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 6%), 0 4px 14px rgb(15 23 42 / 7%);
+  --shadow-lift: 0 2px 4px rgb(15 23 42 / 6%), 0 12px 28px rgb(15 23 42 / 14%);
 
   --radius-card: 14px;
   --radius-control: 10px;
@@ -41,42 +64,66 @@
   --content-width: 1240px;
   --page-padding: 16px;
   --tap-size: 44px;
+  // Крупнее 15px, иначе iPhone приближает страницу, когда нажимаешь на поле
+  --field-font-size: 16px;
 
   @include from-tablet {
     --page-padding: 20px;
   }
+
+  // С мышью кнопки и поля могут быть ниже, чем под палец
+  @media (min-width: $tablet) and (pointer: fine) {
+    --tap-size: 38px;
+    --field-font-size: 14px;
+  }
 }
 
-// Яркий цвет цели здесь светлый, поэтому текст на нём тёмный: --color-on-primary тоже тёмный
 :root[data-theme='dark'] {
+  --tint-strength: 24%;
+  --deadline-lightness: 0.68;
+  --tint-soft: 14%;
+
+  // На чёрном тень не видна, поэтому край блока подчёркивает тонкая светлая линия
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 6%), 0 4px 14px rgb(0 0 0 / 40%);
+  --shadow-lift: 0 0 0 1px rgb(255 255 255 / 12%), 0 10px 28px rgb(0 0 0 / 50%);
+
   color-scheme: dark;
 
-  --color-bg: #0b1120;
-  --color-card: #151e2f;
-  --color-text: #e8edf5;
-  --color-text-secondary: #a9b6ca;
-  --color-placeholder: #8b9ab1;
-  --color-primary: #e8edf5;
-  --color-on-primary: #0f172a;
-  --color-day-empty: #1e293c;
-  --color-track: #2c3950;
-  --color-line: #2c3950;
-  --color-control-border: #566780;
-  --color-field-border: #71829c;
+  --color-bg: #0a0a0b;
+  --color-card: #161618;
+  --color-text: #ededef;
+  --color-text-secondary: #a9a9b0;
+  --color-placeholder: #8c8c94;
+  --color-accent: var(--mantine-color-violet-4);
+  --color-day-empty: #212124;
+  --color-track: #2f2f34;
+  --color-line: #2a2a2e;
+  --color-control-border: #55555c;
+  --color-field-border: #77777f;
   --color-error: #ff9a91;
-  --color-focus: #7db0ff;
-  --color-backdrop: rgb(0 0 0 / 65%);
+  --color-focus: var(--color-accent);
+  --color-today: #e5656a;
+  --color-priority-high: #eda35f;
 
-  --goal-orange-strong: #fb9355;
-  --goal-orange-medium: #94420f;
-  --goal-orange-light: #4d2a1a;
-  --goal-green-strong: #56cf85;
-  --goal-green-medium: #1c6f3f;
-  --goal-green-light: #183d2b;
-  --goal-blue-strong: #7fadff;
-  --goal-blue-medium: #2f55ad;
-  --goal-blue-light: #20345f;
-  --goal-purple-strong: #c49bf8;
-  --goal-purple-medium: #683da3;
-  --goal-purple-light: #3a2859;
+  // Приглушённые: на чёрном фоне светлые пастельные слишком выбиваются
+  --goal-rose-strong: #bf7d88;
+  --goal-rose-medium: #74454e;
+  --goal-rose-light: #3f2a2f;
+  --goal-rose-line: #b07a94;
+  --goal-blue-strong: #6496bd;
+  --goal-blue-medium: #37597a;
+  --goal-blue-light: #25323f;
+  --goal-blue-line: #6496bd;
+  --goal-orange-strong: #c5804f;
+  --goal-orange-medium: #7a4a2a;
+  --goal-orange-light: #42301f;
+  --goal-orange-line: #c5804f;
+  --goal-green-strong: #5fa283;
+  --goal-green-medium: #345f4d;
+  --goal-green-light: #23352d;
+  --goal-green-line: #5fa283;
+  --goal-purple-strong: #957fc0;
+  --goal-purple-medium: #574878;
+  --goal-purple-light: #322c42;
+  --goal-purple-line: #957fc0;
 }

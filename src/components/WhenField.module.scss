@@ -1,0 +1,11 @@
+@use '../styles/mixins' as *;
+
+.row {
+  display: grid;
+  align-items: start;
+  gap: 12px;
+
+  @include from-tablet {
+    grid-template-columns: minmax(0, 1fr) 110px;
+  }
+}

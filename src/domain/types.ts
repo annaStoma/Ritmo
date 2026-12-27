@@ -8,39 +8,40 @@ export interface Period {
   end: ISODate;
 }
 
-export type GoalColor = 'orange' | 'green' | 'blue' | 'purple';
+export type GoalColor = 'rose' | 'blue' | 'orange' | 'green' | 'purple';
+
+export type Priority = 'low' | 'medium' | 'high' | 'asap';
 
 interface GoalBase {
   id: string;
   periodId: string;
   name: string;
-  title: string;
   description?: string;
   color: GoalColor;
+  /** Нет у целей, созданных до появления важности */
+  priority?: Priority;
+  /** Даты всегда те же, что у периода */
   start: ISODate;
   end: ISODate;
 }
 
 export interface ScheduleRule {
   id: string;
-  /** override заменяет base на свой срок */
+  /** override заменяет base на свой срок. Новых таких правил нет, они есть только в старых данных */
   type: 'base' | 'override';
-  name: string;
+  /** Что за занятие, например «Силовая» */
+  name?: string | undefined;
   /** 1 = понедельник, 7 = воскресенье */
   weekdays: number[];
-  /** HH:mm */
+  /** HH:mm или ALL_DAY */
   time: string;
-  durationMin: number;
   from: ISODate;
   to: ISODate;
 }
 
 export interface ScheduleGoal extends GoalBase {
   kind: 'schedule';
-  activity: string;
   rules: ScheduleRule[];
-  result?: { label: string; unit: string; startValue: number; targetValue: number };
-  measurements: { date: ISODate; value: number }[];
 }
 
 export interface SavingsGoal extends GoalBase {
@@ -54,7 +55,11 @@ export interface SavingsGoal extends GoalBase {
 
 export type Goal = ScheduleGoal | SavingsGoal;
 
-export type Quality = 'bad' | 'medium' | 'good';
+/**
+ * good это «Отлично», fine это «Хорошо». Раньше good было лучшей из трёх оценок и называлось
+ * «Хорошо», поэтому его значение в сохранённых данных не меняется.
+ */
+export type Quality = 'bad' | 'medium' | 'fine' | 'good';
 
 export type EntryStatus = 'done' | 'missed' | 'moved' | 'excused';
 
@@ -65,7 +70,6 @@ export interface DayEntry {
   status: EntryStatus;
   /** Для done у целей по расписанию */
   quality?: Quality;
-  minutes?: number;
   /** Для накоплений */
   amount?: number;
   movedTo?: { date: ISODate; time: string };

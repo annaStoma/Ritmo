@@ -6,6 +6,7 @@ import type { Session } from '../../domain/sessions';
 import type { ISODate } from '../../domain/types';
 import { GoalMark } from '../day/GoalMark';
 import { STATE_NAMES } from '../goal/dayText';
+import { formatTime } from '../goal/scheduleText';
 import styles from './TodayBlock.module.scss';
 
 /** Отдельно, чтобы раз в минуту перерисовывались только часы. */
@@ -16,11 +17,6 @@ function Clock() {
       {time}
     </time>
   );
-}
-
-function getState({ day }: Session): string {
-  const target = day.entry?.movedTo?.date;
-  return target ? `Перенесено на ${formatDate(target, 'd MMMM')}` : STATE_NAMES[day.state];
 }
 
 interface TodayBlockProps {
@@ -44,24 +40,24 @@ export function TodayBlock({ sessions, today, onMark }: TodayBlockProps) {
       ) : (
         <ul>
           {sessions.map((session) => {
-            const { goal, day, time } = session;
+            const { goal, day, time, name } = session;
             const title =
               goal.kind === 'savings'
                 ? formatMoney(day.entry?.amount ?? goal.monthlyAmount, goal.currency)
-                : goal.activity;
+                : name;
             const action = day.entry ? 'Изменить' : 'Отметить';
             return (
               <li key={goal.id}>
                 <span className={styles.time}>
-                  {goal.kind === 'savings' ? 'Взнос' : (time ?? '–')}
+                  {goal.kind === 'savings' ? 'Взнос' : formatTime(time ?? '–')}
                 </span>
                 <div className={styles.session}>
-                  <strong>{title}</strong>
-                  <GoalMark goal={goal} />
-                  {day.entry && <span className={styles.state}>{getState(session)}</span>}
+                  {title && <strong>{title}</strong>}
+                  <GoalMark goal={goal} isTitle={!title} />
+                  {day.entry && <span className={styles.state}>{STATE_NAMES[day.state]}</span>}
                 </div>
                 <Button
-                  aria-label={`${action}: ${goal.name}, ${title}`}
+                  aria-label={[`${action}: ${goal.name}`, title].filter(Boolean).join(', ')}
                   onClick={() => onMark(session)}
                 >
                   {action}

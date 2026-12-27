@@ -18,13 +18,11 @@ const data: AppData = {
   goals: [
     makeScheduleGoal({
       rules: [makeRule(), summerRule],
-      result: { label: 'Вес', unit: 'кг', startValue: 72, targetValue: 64 },
-      measurements: [{ date: '2027-03-28', value: 69.4 }],
     }),
-    makeSavingsGoal({ id: 'savings' }),
+    makeSavingsGoal({ id: 'savings', priority: 'asap' }),
   ],
   entries: [
-    makeEntry('2027-01-01', { quality: 'good', minutes: 60, comment: 'Начало' }),
+    makeEntry('2027-01-01', { quality: 'good', comment: 'Начало' }),
     makeMove('2027-04-02', '2027-04-03'),
   ],
 };
@@ -44,6 +42,43 @@ describe('JSON с данными', () => {
     expect(parseAppData(serializeAppData(data))).toEqual(data);
   });
 
+  it('читает данные, сохранённые до упрощения целей', () => {
+    const old = {
+      ...data,
+      goals: [
+        makeScheduleGoal({
+          rules: [{ ...makeRule(), ...{ name: 'Основное', durationMin: 60 } }, { ...summerRule, name: 'Лето' }],
+          ...{
+            activity: 'Силовая и кардио',
+            result: { label: 'Вес', unit: 'кг', startValue: 72, targetValue: 64 },
+            measurements: [{ date: '2027-03-28', value: 69.4 }],
+          },
+        }),
+      ],
+      entries: [makeEntry('2027-01-01', { quality: 'good', ...{ minutes: 60 } })],
+    };
+    const [goal] = parseAppData(JSON.stringify(old)).goals;
+    const names = goal?.kind === 'schedule' ? goal.rules.map(({ name }) => name) : [];
+    // «Основное» приложение подставляло само, это не название занятия
+    expect(names).toEqual([undefined, 'Лето']);
+  });
+
+  it('переносит формулировку старой цели в описание и заменяет убранные цвета', () => {
+    const { goals } = parseAppData(
+      JSON.stringify({
+        ...data,
+        goals: [
+          { ...makeScheduleGoal(), title: 'Подкачаться', description: 'К лету', color: 'pink' },
+          { ...makeSavingsGoal(), title: 'Подушка', color: 'yellow' },
+        ],
+      }),
+    );
+    expect(goals).toEqual([
+      makeScheduleGoal({ description: 'Подкачаться\nК лету', color: 'rose' }),
+      makeSavingsGoal({ color: 'orange' }),
+    ]);
+  });
+
   it('объясняет, что это не данные Ritmo', () => {
     expect(getError('{"version":1,')).toBe('Файл не похож на JSON.');
     expect(getError('null')).toBe('Это не данные Ritmo.');
@@ -60,6 +95,7 @@ describe('JSON с данными', () => {
     ['goals[0].kind', (copy) => Object.assign(copy.goals[0]!, { kind: 'other' })],
     ['goals[0].rules[0].weekdays[1]', (copy) => Object.assign(copy.goals[0]!, { rules: [makeRule({ weekdays: [1, 8] })] })],
     ['goals[0].rules[0].time', (copy) => Object.assign(copy.goals[0]!, { rules: [makeRule({ time: '25:00' })] })],
+    ['goals[1].priority', (copy) => Object.assign(copy.goals[1]!, { priority: 'urgent' })],
     ['goals[1].dayOfMonth', (copy) => Object.assign(copy.goals[1]!, { dayOfMonth: 32 })],
     ['entries[0].quality', (copy) => Object.assign(copy.entries[0]!, { quality: 'great' })],
     ['entries[1].movedTo', (copy) => Reflect.deleteProperty(copy.entries[1]!, 'movedTo')],

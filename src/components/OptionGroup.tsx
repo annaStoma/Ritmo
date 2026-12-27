@@ -1,3 +1,4 @@
+import { Chip, SegmentedControl } from '@mantine/core';
 import { useId, type ReactNode } from 'react';
 import styles from './OptionGroup.module.scss';
 
@@ -7,15 +8,18 @@ interface OptionGroupProps<T extends string> {
   /** null, пока ничего не выбрано */
   value: T | null;
   error?: string;
+  /** Переключатель одной полосой: для двух или трёх коротких вариантов, где выбор есть всегда */
+  isSegmented?: boolean;
   onChange: (value: T) => void;
 }
 
-/** Радиокнопки в виде ряда кнопок: стрелки на клавиатуре работают сами. */
+/** Выбор одного варианта. Внутри радиокнопки, поэтому стрелки на клавиатуре работают сами. */
 export function OptionGroup<T extends string>({
   label,
   options,
   value,
   error,
+  isSegmented = false,
   onChange,
 }: OptionGroupProps<T>) {
   const name = useId();
@@ -28,19 +32,32 @@ export function OptionGroup<T extends string>({
       aria-describedby={error ? errorId : undefined}
     >
       <legend>{label}</legend>
-      <div className={`${styles.options} ${options.length === 3 ? styles.three : ''}`}>
-        {options.map((option) => (
-          <label key={option.value} className={styles.option}>
-            <input
+      {isSegmented && value !== null ? (
+        <SegmentedControl
+          fullWidth
+          classNames={{ label: styles.segment }}
+          role="presentation"
+          name={name}
+          data={options}
+          value={value}
+          onChange={onChange}
+        />
+      ) : (
+        <div className={styles.options}>
+          {options.map((option) => (
+            <Chip
+              key={option.value}
               type="radio"
               name={name}
               checked={option.value === value}
+              classNames={{ label: styles.chip }}
               onChange={() => onChange(option.value)}
-            />
-            {option.label}
-          </label>
-        ))}
-      </div>
+            >
+              {option.label}
+            </Chip>
+          ))}
+        </div>
+      )}
       {error && (
         <p id={errorId} className={styles.error}>
           {error}

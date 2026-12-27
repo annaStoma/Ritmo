@@ -9,7 +9,7 @@ interface ProgressBarProps {
   color?: string;
 }
 
-export function ProgressBar({ value, label, valueText, color = 'var(--color-primary)' }: ProgressBarProps) {
+export function ProgressBar({ value, label, valueText, color = 'var(--color-accent)' }: ProgressBarProps) {
   const percent = Math.round(Math.min(1, Math.max(0, value)) * 100);
   return (
     <div

@@ -8,14 +8,25 @@ describe('расписание', () => {
     expect([...buildPlan(goal, []).keys()]).toEqual(['2027-03-29', '2027-03-31', '2027-04-02']);
   });
 
-  it('летом заменяет основное расписание, а не добавляет к нему', () => {
+  it('в разные дни недели ставит разное время', () => {
+    const rules = [makeRule(), makeRule({ id: 'saturday', weekdays: [6], time: '10:00' })];
+    const plan = buildPlan(makeScheduleGoal({ rules, start: '2027-03-29', end: '2027-04-04' }), []);
+    expect([...plan.values()]).toEqual([
+      { date: '2027-03-29', time: '19:00' },
+      { date: '2027-03-31', time: '19:00' },
+      { date: '2027-04-02', time: '19:00' },
+      { date: '2027-04-03', time: '10:00' },
+    ]);
+  });
+
+  it('старая замена на лето действует вместо основного расписания', () => {
     const plan = buildPlan(makeScheduleGoal({ rules: [makeRule(), summerRule] }), []);
     expect(plan.size).toBe(171);
-    expect(plan.get('2027-05-31')).toMatchObject({ time: '19:00', minutes: 60 });
-    expect(plan.get('2027-06-01')).toMatchObject({ time: '08:00', minutes: 45 });
+    expect(plan.get('2027-05-31')).toMatchObject({ time: '19:00' });
+    expect(plan.get('2027-06-01')).toMatchObject({ time: '08:00' });
     expect(plan.has('2027-06-02')).toBe(false); // среда есть только в основном
     expect(plan.has('2027-08-31')).toBe(true);
-    expect(plan.get('2027-09-01')).toMatchObject({ time: '19:00', minutes: 60 });
+    expect(plan.get('2027-09-01')).toMatchObject({ time: '19:00' });
   });
 
   it('учитывает 29 февраля', () => {
@@ -50,14 +61,13 @@ describe('взносы', () => {
 describe('перенос', () => {
   const goal = makeScheduleGoal();
 
-  it('убирает занятие с исходного дня и ставит на новый с той же длительностью', () => {
+  it('убирает занятие с исходного дня и ставит на новый', () => {
     const plan = buildPlan(goal, [makeMove('2027-04-02', '2027-04-03', '11:30')]);
     expect(plan.size).toBe(buildPlan(goal, []).size);
     expect(plan.has('2027-04-02')).toBe(false);
     expect(plan.get('2027-04-03')).toEqual({
       date: '2027-04-03',
       time: '11:30',
-      minutes: 60,
       movedFrom: '2027-04-02',
     });
   });
@@ -66,14 +76,19 @@ describe('перенос', () => {
     const entries = [makeMove('2027-04-02', '2027-04-03'), makeMove('2027-04-03', '2027-04-04')];
     const plan = buildPlan(goal, entries);
     expect(plan.has('2027-04-03')).toBe(false);
-    expect(plan.get('2027-04-04')).toMatchObject({ minutes: 60, movedFrom: '2027-04-03' });
+    expect(plan.get('2027-04-04')).toMatchObject({ movedFrom: '2027-04-03' });
   });
 
-  it('берёт длительность исходного дня, даже если на новом действует другое правило', () => {
-    const plan = buildPlan(makeScheduleGoal({ rules: [makeRule(), summerRule] }), [
-      makeMove('2027-05-31', '2027-06-02'),
+  it('сохраняет название занятия, даже если его перенесли дважды', () => {
+    const named = makeScheduleGoal({
+      rules: [makeRule({ name: 'Силовая' }), makeRule({ id: 'cardio', name: 'Кардио', weekdays: [6] })],
+    });
+    const plan = buildPlan(named, [
+      makeMove('2027-04-02', '2027-04-04'),
+      makeMove('2027-04-04', '2027-04-06'),
     ]);
-    expect(plan.get('2027-06-02')?.minutes).toBe(60);
+    expect(plan.get('2027-04-03')?.name).toBe('Кардио');
+    expect(plan.get('2027-04-06')?.name).toBe('Силовая');
   });
 
   it('не смотрит на отметки других целей', () => {

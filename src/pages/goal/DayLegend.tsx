@@ -5,37 +5,43 @@ import { STATE_NAMES } from './dayText';
 import styles from './DayLegend.module.scss';
 
 const NOTES: Partial<Record<DayState, string>> = {
-  good: '60',
-  medium: '45',
-  bad: '30',
+  unmarked: '?',
   contributed: '500',
-  moved: '→',
-  excused: '–',
 };
 
-const MARKS = {
-  schedule: ['good', 'medium', 'bad'],
-  savings: ['contributed'],
-} satisfies Record<Goal['kind'], DayState[]>;
+const PLAN_STATES: DayState[] = ['none', 'planned', 'unmarked'];
+
+const MARKS: Record<Goal['kind'], { title: string; states: DayState[] }> = {
+  schedule: { title: 'Как прошло', states: ['missed', 'bad', 'medium', 'fine', 'good'] },
+  savings: { title: 'Взносы', states: ['missed', 'contributed'] },
+};
+
+const renderState = (state: DayState) => (
+  <li key={state}>
+    <DayCell state={state} number={5} note={NOTES[state]} />
+    {STATE_NAMES[state]}
+  </li>
+);
 
 export function DayLegend({ kind }: { kind: Goal['kind'] }) {
-  const states: DayState[] = ['none', 'planned', 'unmarked', ...MARKS[kind], 'missed', 'moved', 'excused'];
+  const marks = MARKS[kind];
   return (
-    <section className={styles.card} aria-labelledby="legend-title">
-      <h2 id="legend-title">Обозначения</h2>
-      <ul>
-        {states.map((state) => (
-          <li key={state}>
-            <DayCell state={state} number={5} note={NOTES[state]} />
-            {STATE_NAMES[state]}
+    <section className={styles.card} aria-label="Обозначения">
+      <div>
+        <h2>Дни</h2>
+        <ul>
+          {PLAN_STATES.map(renderState)}
+          <li>
+            <DayCell state="none" isToday number={5} />
+            Сегодня
           </li>
-        ))}
-        <li>
-          <DayCell state="planned" isToday number={5} />
-          Сегодня
-        </li>
-      </ul>
-      <p>{kind === 'savings' ? 'Внизу клетки сумма взноса' : 'Внизу клетки минуты занятия'}</p>
+        </ul>
+      </div>
+      <div>
+        <h2>{marks.title}</h2>
+        <ul>{marks.states.map(renderState)}</ul>
+        {kind === 'savings' && <p>Внизу клетки сумма взноса</p>}
+      </div>
     </section>
   );
 }

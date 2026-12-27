@@ -1,11 +1,18 @@
+@use '../../styles/mixins' as *;
+
 .goal {
   display: flex;
   align-items: baseline;
   gap: 7px;
   min-width: 0;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--color-text-secondary);
-  overflow-wrap: anywhere;
+}
+
+.title {
+  font-size: inherit;
+  font-weight: 600;
+  color: inherit;
 }
 
 .mark {
@@ -14,4 +21,8 @@
   height: 10px;
   border-radius: 3px;
   background: var(--goal-strong);
+}
+
+.name {
+  @include clamp(2);
 }

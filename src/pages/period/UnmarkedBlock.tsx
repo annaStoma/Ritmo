@@ -1,3 +1,4 @@
+import { Checkbox } from '@mantine/core';
 import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { createId } from '../../components/createId';
@@ -13,10 +14,10 @@ const VISIBLE_COUNT = 5;
 
 const getKey = ({ goal, day }: Session) => `${goal.id} ${day.date}`;
 
-const getTitle = ({ goal }: Session) =>
+const getTitle = ({ goal, name }: Session) =>
   goal.kind === 'savings'
     ? `Взнос ${formatMoney(goal.monthlyAmount, goal.currency)}`
-    : goal.activity;
+    : name;
 
 interface UnmarkedBlockProps {
   sessions: Session[];
@@ -59,16 +60,16 @@ export function UnmarkedBlock({ sessions, onMark, onMarked }: UnmarkedBlockProps
     <section className={styles.block} aria-labelledby="unmarked-title">
       <div className={styles.header}>
         <h2 id="unmarked-title">Не забудьте отметить</h2>
-        <p>Эти дни не входят в статистику, пока вы их не отметите</p>
+        <p>Пока день не отмечен, он считается несделанным</p>
       </div>
       <div className={styles.actions} role="group" aria-label="Отметить выбранные дни">
         <label className={styles.all}>
-          <input type="checkbox" checked={isAllSelected} onChange={toggleAll} />
+          <Checkbox checked={isAllSelected} onChange={toggleAll} />
           Выбрать все
         </label>
         <span role="status">Выбрано: {selected.length}</span>
         <Button disabled={selected.length === 0} onClick={() => markSelected('missed')}>
-          Пропущено
+          Не было
         </Button>
         <Button disabled={selected.length === 0} onClick={() => markSelected('excused')}>
           Не учитывать
@@ -81,15 +82,19 @@ export function UnmarkedBlock({ sessions, onMark, onMarked }: UnmarkedBlockProps
           return (
             <li key={key}>
               <label className={styles.row}>
-                <input type="checkbox" checked={checked.has(key)} onChange={() => toggle(key)} />
+                <Checkbox
+                  className={styles.check}
+                  checked={checked.has(key)}
+                  onChange={() => toggle(key)}
+                />
                 <span className={styles.date}>{formatDate(session.day.date, 'd MMMM, EEEEEE')}</span>
                 <span className={styles.session}>
-                  <strong>{title}</strong>
-                  <GoalMark goal={session.goal} />
+                  {title && <strong>{title}</strong>}
+                  <GoalMark goal={session.goal} isTitle={!title} />
                 </span>
               </label>
               <Button
-                aria-label={`Отметить: ${session.goal.name}, ${formatDate(session.day.date, 'd MMMM')}`}
+                aria-label={`Отметить: ${[session.goal.name, session.name, formatDate(session.day.date, 'd MMMM')].filter(Boolean).join(', ')}`}
                 onClick={() => onMark(session)}
               >
                 Отметить

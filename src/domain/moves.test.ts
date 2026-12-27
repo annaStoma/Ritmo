@@ -16,8 +16,13 @@ describe('проверка переноса', () => {
     expect(validateMove(goal, [], '2027-04-02', '2027-04-02')).toBe('busy');
     expect(validateMove(goal, [extra], '2027-04-02', '2027-04-03')).toBe('busy');
     expect(validateMove(goal, [move], '2027-04-02', '2027-04-03')).toBe('busy');
-    // С этого дня занятие уже перенесли: он тоже занят
-    expect(validateMove(goal, [move], '2027-04-02', '2027-04-05')).toBe('busy');
+  });
+
+  it('не даёт перенести на день, план которого уже меняли', () => {
+    const move = makeMove('2027-04-05', '2027-04-03');
+    const excused = makeEntry('2027-04-07', { status: 'excused' });
+    expect(validateMove(goal, [move], '2027-04-02', '2027-04-05')).toBe('planChanged');
+    expect(validateMove(goal, [excused], '2027-04-02', '2027-04-07')).toBe('planChanged');
   });
 
   it('не выходит за срок цели и не переносит пустой день', () => {

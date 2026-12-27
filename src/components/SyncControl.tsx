@@ -5,6 +5,7 @@ import type { SyncStatus } from '../sync/createSync';
 import { isSyncAvailable, useSync } from '../sync/useSync';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
+import { DialogPresence } from './DialogPresence';
 import { focusIfLost, getMain } from './focusIfLost';
 import { CloudIcon } from './icons';
 import styles from './SyncControl.module.scss';
@@ -40,7 +41,9 @@ export function SyncControl() {
       <Button variant="quiet" aria-label="Google Диск" onClick={() => setIsOpen(true)}>
         <CloudIcon />
       </Button>
-      {isOpen && <SyncDialog onClose={() => setIsOpen(false)} />}
+      <DialogPresence>
+        {isOpen && <SyncDialog onClose={() => setIsOpen(false)} />}
+      </DialogPresence>
     </div>
   );
 }

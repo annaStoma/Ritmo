@@ -5,8 +5,8 @@ export interface PlannedItem {
   date: ISODate;
   /** null у взносов: у них есть только день */
   time: string | null;
-  /** 0 у взносов */
-  minutes: number;
+  /** Название занятия из расписания */
+  name?: string | undefined;
   /** День, с которого занятие перенесли */
   movedFrom?: ISODate;
 }
@@ -14,21 +14,28 @@ export interface PlannedItem {
 /** Всё запланированное на срок цели. На день приходится не больше одного занятия. */
 export type Plan = ReadonlyMap<ISODate, PlannedItem>;
 
-/** Правило, действующее на дату: override важнее base. День недели не учитывается. */
-export function findActiveRule(rules: ScheduleRule[], date: ISODate): ScheduleRule | undefined {
+/** Правила, действующие на дату. Если есть override, остальные в этот день не действуют. */
+function getActiveRules(rules: ScheduleRule[], date: ISODate): ScheduleRule[] {
   const active = rules.filter((rule) => rule.from <= date && date <= rule.to);
-  return active.find((rule) => rule.type === 'override') ?? active[0];
+  const overrides = active.filter((rule) => rule.type === 'override');
+  return overrides.length > 0 ? overrides : active;
+}
+
+/** Правило на дату. Если в этот день недели занятия нет, любое из действующих. */
+export function findRule(rules: ScheduleRule[], date: ISODate): ScheduleRule | undefined {
+  const active = getActiveRules(rules, date);
+  return active.find((rule) => rule.weekdays.includes(getWeekday(date))) ?? active[0];
 }
 
 function getScheduledItem(goal: ScheduleGoal, date: ISODate): PlannedItem | null {
-  const rule = findActiveRule(goal.rules, date);
-  if (!rule?.weekdays.includes(getWeekday(date))) return null;
-  return { date, time: rule.time, minutes: rule.durationMin };
+  const weekday = getWeekday(date);
+  const rule = getActiveRules(goal.rules, date).find((item) => item.weekdays.includes(weekday));
+  return rule ? { date, time: rule.time, name: rule.name } : null;
 }
 
 function getContribution(goal: SavingsGoal, date: ISODate): PlannedItem | null {
   const day = Math.min(goal.dayOfMonth, getLastDayOfMonth(date));
-  return Number(date.slice(8)) === day ? { date, time: null, minutes: 0 } : null;
+  return Number(date.slice(8)) === day ? { date, time: null } : null;
 }
 
 export function buildPlan(goal: Goal, entries: DayEntry[]): Plan {
@@ -41,13 +48,11 @@ export function buildPlan(goal: Goal, entries: DayEntry[]): Plan {
   const moves = entries.filter((entry) => entry.goalId === goal.id && entry.status === 'moved');
   const moveByTarget = new Map(moves.map((entry) => [entry.movedTo?.date, entry]));
 
-  /** Занятие могли переносить несколько раз, поэтому длительность ищем у самого первого дня. */
-  const getOriginalMinutes = (date: ISODate, seen = new Set<ISODate>()): number => {
+  /** Занятие могли переносить несколько раз, поэтому название ищем у самого первого дня. */
+  const getOriginalName = (date: ISODate, seen = new Set<ISODate>()): string | undefined => {
     const previous = moveByTarget.get(date);
-    if (previous && !seen.has(date)) return getOriginalMinutes(previous.date, seen.add(date));
-    if (goal.kind === 'savings') return 0;
-    // Дни недели могли поменять уже после переноса: тогда берём длительность правила на эту дату
-    return plan.get(date)?.minutes ?? findActiveRule(goal.rules, date)?.durationMin ?? 0;
+    if (previous && !seen.has(date)) return getOriginalName(previous.date, seen.add(date));
+    return plan.get(date)?.name;
   };
 
   const movedItems = moves.flatMap((entry): PlannedItem[] => {
@@ -56,7 +61,7 @@ export function buildPlan(goal: Goal, entries: DayEntry[]): Plan {
       {
         date: entry.movedTo.date,
         time: goal.kind === 'savings' ? null : entry.movedTo.time,
-        minutes: getOriginalMinutes(entry.date),
+        name: getOriginalName(entry.date),
         movedFrom: entry.date,
       },
     ];

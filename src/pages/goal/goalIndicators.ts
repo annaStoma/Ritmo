@@ -35,10 +35,17 @@ export function getIndicators(
       },
     ];
   }
-  const { regularity, progress } = getScheduleMetrics(days);
-  const format = (value: number | null) => (value === null ? NO_DATA : formatPercent(value));
+  const { done, counted, regularity, progress } = getScheduleMetrics(days);
   return [
-    { label: 'Регулярность', text: format(regularity), value: regularity },
-    { label: 'Прогресс', text: format(progress), value: progress },
+    {
+      label: 'Сделано',
+      text: regularity === null ? NO_DATA : `${done} из ${counted}`,
+      value: regularity,
+    },
+    {
+      label: 'Прогресс',
+      text: progress === null ? NO_DATA : formatPercent(progress),
+      value: progress,
+    },
   ];
 }

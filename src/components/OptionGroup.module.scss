@@ -5,25 +5,34 @@
 }
 
 .options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
 
-  @include from-tablet {
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+.chip {
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 120ms ease;
+  height: var(--tap-size);
+  font-size: 14px;
+  font-weight: 500;
+
+  &:active:not([data-disabled]) {
+    transform: scale(0.95);
   }
 }
 
-.three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+// Вместе с отступами самой полосы высота как у полей
+.segment {
+  padding-block: 0;
+  font-size: 14px;
+  line-height: calc(var(--tap-size) - 8px);
 }
 
 .error {
   margin-top: 6px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--color-error);
-}
-
-.option {
-  @include option;
 }

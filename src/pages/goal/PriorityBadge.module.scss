@@ -1,0 +1,39 @@
+.badge {
+  align-self: flex-start;
+  padding: 1px 8px;
+  border: 1px solid var(--color-control-border);
+  border-radius: 20px;
+  background: var(--color-card);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.low {
+  color: var(--color-text-secondary);
+}
+
+.medium {
+  color: var(--color-text);
+}
+
+.high {
+  border-color: currentColor;
+  color: var(--color-priority-high);
+}
+
+.asap {
+  border-color: var(--color-priority-asap);
+  background: var(--color-priority-asap);
+  color: #ffffff;
+}
+
+// Только для скринридера: само слово «Средняя» без этого непонятно
+.prefix {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

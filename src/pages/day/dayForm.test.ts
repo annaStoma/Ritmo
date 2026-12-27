@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { getGoalDays } from '../../domain/days';
-import { makeEntry, makeMove, makeSavingsGoal, makeScheduleGoal } from '../../domain/testing';
+import { ALL_DAY } from '../../domain/rules';
+import { makeEntry, makeMove, makeRule, makeSavingsGoal, makeScheduleGoal } from '../../domain/testing';
 import type { DayEntry, Goal } from '../../domain/types';
-import { createDayForm, getStatusOptions, parseDayForm, type DayForm } from './dayForm';
+import { createDayForm, describeOtherPlans, getStatusOptions, parseDayForm, type DayForm } from './dayForm';
 
 const today = '2027-03-31';
 const goal = makeScheduleGoal();
@@ -20,24 +21,23 @@ function submit(date: string, patch: Partial<DayForm>, entries: DayEntry[] = [],
 }
 
 describe('начальные значения', () => {
-  it('предлагает «Выполнено» с минутами по плану, но без оценки', () => {
+  it('у занятия ничего не выбрано, а взнос предлагает подтвердить', () => {
+    expect(createDayForm(savings, getDay(today, [], savings), today).status).toBe('done');
     expect(createDayForm(goal, getDay(today), today)).toMatchObject({
-      status: 'done',
+      status: null,
       quality: null,
-      minutes: '60',
       moveTime: '19:00',
     });
   });
 
-  it('для будущего дня предлагает перенос', () => {
-    expect(createDayForm(goal, getDay('2027-04-02'), today).status).toBe('moved');
+  it('в будущем тоже ничего не выбрано', () => {
+    expect(createDayForm(goal, getDay('2027-04-02'), today).status).toBeNull();
   });
 
   it('открывает прежнюю отметку', () => {
-    const entry = makeEntry('2027-03-29', { quality: 'bad', minutes: 25, comment: 'Колено' });
+    const entry = makeEntry('2027-03-29', { quality: 'bad', comment: 'Колено' });
     expect(createDayForm(goal, getDay('2027-03-29', [entry]), today)).toMatchObject({
       quality: 'bad',
-      minutes: '25',
       comment: 'Колено',
     });
   });
@@ -50,22 +50,20 @@ describe('начальные значения', () => {
 });
 
 describe('сохранение', () => {
-  it('без оценки «Выполнено» не сохраняется', () => {
-    expect(submit(today, { minutes: '0' }).errors).toEqual({
-      quality: 'Выберите оценку',
-      minutes: 'Целое число от 1 до 1440',
-    });
+  it('без выбора не сохраняется', () => {
+    const errors = { status: 'Выберите один из вариантов' };
+    expect(submit(today, {}).errors).toEqual(errors);
+    expect(submit(today, { status: 'done' }).errors).toEqual(errors);
   });
 
   it('берёт только поля выбранного состояния', () => {
-    expect(submit(today, { quality: 'good', comment: ' Легко ' })).toEqual({
+    expect(submit(today, { status: 'done', quality: 'good', comment: ' Легко ' })).toEqual({
       entry: {
         id: 'id',
         goalId: 'goal',
         date: today,
         status: 'done',
         quality: 'good',
-        minutes: 60,
         comment: 'Легко',
       },
     });
@@ -75,13 +73,20 @@ describe('сохранение', () => {
   });
 
   it('проверяет новый день переноса', () => {
-    const move = (moveDate: string, moveTime = '930') =>
+    const move = (moveDate: string, moveTime = '09:30') =>
       submit(today, { status: 'moved', moveDate, moveTime });
     expect(move('2027-04-01')).toMatchObject({ entry: { movedTo: { date: '2027-04-01', time: '09:30' } } });
     expect(move('').errors).toEqual({ moveDate: 'Выберите дату' });
-    expect(move('2027-04-02').errors?.moveDate).toContain('уже есть занятие');
+    expect(move('2027-04-02').errors?.moveDate).toContain('уже занят');
     expect(move('2028-01-01').errors?.moveDate).toContain('срока цели');
-    expect(move('2027-04-01', '25:00').errors).toEqual({ moveTime: 'Время в виде 19:00' });
+    expect(move('2027-04-01', '').errors).toEqual({ moveTime: 'Введите время' });
+  });
+
+  it('дело на весь день переносится тоже на весь день', () => {
+    const allDay = makeScheduleGoal({ rules: [makeRule({ time: ALL_DAY })] });
+    expect(submit(today, { status: 'moved', moveDate: '2027-04-01' }, [], allDay)).toMatchObject({
+      entry: { movedTo: { date: '2027-04-01', time: ALL_DAY } },
+    });
   });
 
   it('даёт изменить дату уже сделанного переноса', () => {
@@ -98,4 +103,14 @@ describe('сохранение', () => {
       entry: { movedTo: { date: '2027-04-05', time: '00:00' } },
     });
   });
+});
+
+it('предупреждает о других целях на новый день', () => {
+  const guitar = makeScheduleGoal({ id: 'guitar', name: 'Гитара' });
+  const describeMove = (moveDate: string, moveTime: string) =>
+    describeOtherPlans([goal, guitar], [], goal.id, { moveDate, moveTime });
+  expect(describeMove('2027-04-02', '10:00')).toBe('В этот день ещё: «Гитара», 19:00');
+  expect(describeMove('2027-04-02', '19:00')).toBe('На это же время запланировано: «Гитара»');
+  expect(describeMove('2027-04-03', '19:00')).toBeUndefined();
+  expect(describeMove('', '19:00')).toBeUndefined();
 });

@@ -10,14 +10,49 @@
   gap: 6px;
 }
 
-.day {
-  @include option;
+.chip {
+  position: relative;
+}
 
+// Вне потока, иначе над днями остаётся пустая строка
+.input {
+  position: absolute;
+}
+
+.day {
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 120ms ease;
+  display: flex;
+  justify-content: center;
+  height: var(--tap-size);
   padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+
+  &:active:not([data-disabled]) {
+    transform: scale(0.95);
+  }
+}
+
+// Выбранный день видно по цвету, на галочку нет места
+.icon {
+  display: none;
+}
+
+.all {
+  margin-top: 8px;
+}
+
+.allLabel {
+  height: var(--tap-size);
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .error {
   margin-top: 6px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--color-error);
 }

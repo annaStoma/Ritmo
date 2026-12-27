@@ -4,7 +4,7 @@ import { makeEntry, makeScheduleGoal } from './testing';
 import type { AppData } from './types';
 
 const period = { id: 'period', name: '2027', start: '2027-01-01', end: '2027-12-31' };
-const goal = makeScheduleGoal({ measurements: [{ date: '2027-01-10', value: 71 }] });
+const goal = makeScheduleGoal();
 const first = makeEntry('2027-01-01', { quality: 'good' });
 const second = makeEntry('2027-01-04', { quality: 'good' });
 const make = (patch: Partial<AppData> = {}): AppData => ({
@@ -46,26 +46,6 @@ describe('слияние данных с двух устройств', () => {
     const theirs = makeEntry('2027-01-06', { id: 'b' });
     const merged = mergeData(base, make({ entries: [mine] }), make({ entries: [theirs] }));
     expect(merged.entries).toEqual([mine]);
-  });
-
-  it('объединяет измерения цели, даже если на другом устройстве поменяли её название', () => {
-    const local = { ...goal, measurements: [...goal.measurements, { date: '2027-02-10', value: 70 }] };
-    const remote = {
-      ...goal,
-      name: 'Форма',
-      measurements: [...goal.measurements, { date: '2027-02-05', value: 70.5 }],
-    };
-    expect(mergeData(base, make({ goals: [local] }), make({ goals: [remote] })).goals).toEqual([
-      {
-        ...goal,
-        name: 'Форма',
-        measurements: [
-          { date: '2027-01-10', value: 71 },
-          { date: '2027-02-05', value: 70.5 },
-          { date: '2027-02-10', value: 70 },
-        ],
-      },
-    ]);
   });
 
   it('без прошлой синхронизации ничего не теряет', () => {

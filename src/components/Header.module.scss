@@ -12,15 +12,15 @@
   gap: 4px;
   max-width: calc(var(--content-width) + 2 * var(--page-padding));
   margin: 0 auto;
-  min-height: 60px;
-  padding: 8px var(--page-padding);
+  min-height: 52px;
+  padding: 6px var(--page-padding);
 }
 
 .logo {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-size);
-  font-size: 24px;
+  font-size: 19px;
   font-weight: 700;
   letter-spacing: -0.03em;
   text-decoration: none;

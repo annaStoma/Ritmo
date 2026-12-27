@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { getSessions } from './sessions';
+import { ALL_DAY } from './rules';
+import { countUnmarked, getSessions } from './sessions';
 import { makeEntry, makeMove, makeRule, makeSavingsGoal, makeScheduleGoal } from './testing';
 import type { DayEntry } from './types';
 
@@ -22,8 +23,34 @@ it('собирает сегодняшние занятия по времени, 
   expect(list().today).toEqual(['guitar 03-31', 'body 03-31', 'savings 03-31']);
 });
 
+it('дела на весь день стоят первыми', () => {
+  const food = makeScheduleGoal({ id: 'food', start, rules: [makeRule({ time: ALL_DAY })] });
+  const { today } = getSessions([savings, body, guitar, food], [], '2027-03-31');
+  expect(today.map(({ goal }) => goal.id)).toEqual(['food', 'guitar', 'body', 'savings']);
+});
+
 it('собирает неотмеченные дни, недавние сверху, без сегодняшнего', () => {
   expect(list().unmarked).toEqual(['body 03-29', 'guitar 03-28', 'body 03-26']);
+});
+
+it('считает забытые дни по срокам', () => {
+  const makePeriod = (id: string) => ({ id, name: id, start, end: '2027-12-31' });
+  const other = { ...guitar, id: 'other', periodId: 'other' };
+  const entries = [makeEntry('2027-03-28', { goalId: 'other' })];
+  const groups = countUnmarked(
+    [makePeriod('period'), makePeriod('other')],
+    [savings, body, guitar, other],
+    entries,
+    '2027-03-31',
+  );
+  expect(groups.map(({ period, goals, count }) => [period.id, goals.map(({ id }) => id), count])).toEqual([
+    ['period', ['body', 'guitar'], 3],
+  ]);
+});
+
+it('показывает название занятия', () => {
+  const named = makeScheduleGoal({ start, rules: [makeRule({ name: 'Силовая' })] });
+  expect(getSessions([named], [], '2027-03-31').today[0]?.name).toBe('Силовая');
 });
 
 it('отмеченное сегодня остаётся в списке, прошедшее уходит', () => {
@@ -38,14 +65,15 @@ it('отмеченное сегодня остаётся в списке, про
   });
 });
 
-it('перенесённое сегодня занятие остаётся на своём месте со своим временем', () => {
+it('перенесённое и не учитываемое сегодня в списке не остаётся, а перенесённое на сегодня есть', () => {
   const getToday = (entries: DayEntry[]) =>
     getSessions([body, guitar], entries, '2027-03-31').today.map(({ goal, time }) => [goal.id, time]);
   const move = { ...makeMove('2027-03-31', '2027-04-01'), goalId: 'guitar' };
-  expect(getToday([move])).toEqual([
+  expect(getToday([move])).toEqual([['body', '19:00']]);
+  expect(getToday([makeEntry('2027-03-31', { goalId: 'body', status: 'excused' })])).toEqual([
     ['guitar', '08:00'],
-    ['body', '19:00'],
   ]);
-  const incoming = { ...makeMove('2027-03-28', '2027-03-31', '12:00'), goalId: 'guitar' };
-  expect(getToday([incoming, move])[0]).toEqual(['guitar', '12:00']);
+  const incoming = { ...makeMove('2027-03-29', '2027-03-31', '12:00'), goalId: 'evening' };
+  const evening = makeScheduleGoal({ id: 'evening', start, rules: [makeRule({ weekdays: [1] })] });
+  expect(getSessions([evening], [incoming], '2027-03-31').today[0]?.time).toBe('12:00');
 });

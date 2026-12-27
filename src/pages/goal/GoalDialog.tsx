@@ -1,42 +1,62 @@
-import { useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { createId } from '../../components/createId';
 import { Dialog } from '../../components/Dialog';
-import { Field, TextAreaField } from '../../components/Field';
+import { Field, SelectField, TextAreaField } from '../../components/Field';
 import { OptionGroup } from '../../components/OptionGroup';
-import { plural } from '../../components/plural';
-import { removeGoal, saveGoal } from '../../domain/goals';
-import type { Goal, GoalColor, ISODate, Period } from '../../domain/types';
+import { saveGoal } from '../../domain/goals';
+import type { Goal, ISODate, Period } from '../../domain/types';
 import { useAppStore } from '../../store/useAppStore';
+import { DeleteGoalDialog } from './DeleteGoalDialog';
 import styles from './GoalDialog.module.scss';
 import {
+  COLORS,
   createGoalForm,
   editGoalForm,
   parseGoalForm,
   type GoalForm,
   type GoalFormErrors,
 } from './goalForm';
+import { PRIORITY_OPTIONS } from './priorities';
 
 const KINDS: { value: Goal['kind']; label: string }[] = [
   { value: 'schedule', label: 'По расписанию' },
   { value: 'savings', label: 'Накопить сумму' },
 ];
 
-const COLORS: { value: GoalColor; label: string }[] = [
-  { value: 'orange', label: 'Оранжевый' },
-  { value: 'green', label: 'Зелёный' },
-  { value: 'blue', label: 'Синий' },
-  { value: 'purple', label: 'Фиолетовый' },
-];
+const CURRENCIES = [
+  ['€', 'Евро'],
+  ['$', 'Доллар'],
+  ['£', 'Фунт'],
+  ['₴', 'Гривна'],
+  ['₽', 'Рубль'],
+  ['zł', 'Злотый'],
+  ['CHF', 'Франк'],
+  ['Kč', 'Крона'],
+  ['₺', 'Лира'],
+  ['₾', 'Лари'],
+  ['₸', 'Тенге'],
+  ['¥', 'Юань'],
+].map(([value = '', name]) => ({ value, label: `${value} ${name}` }));
+
+/** Раньше валюту вводили текстом: если такой нет в списке, она остаётся в нём отдельной строкой. */
+const getCurrencies = (current: string) =>
+  CURRENCIES.some(({ value }) => value === current)
+    ? CURRENCIES
+    : [{ value: current, label: current }, ...CURRENCIES];
+
+const PLACEHOLDERS: Record<Goal['kind'], { name: string; description: string }> = {
+  schedule: { name: 'Тело', description: 'Похудеть и подкачаться' },
+  savings: { name: 'Отпуск', description: 'Накопить на поездку к морю' },
+};
 
 const COLOR_OPTIONS = COLORS.map(({ value, label }) => ({
   value,
   label: (
-    <>
+    <span className={styles.color}>
       <span className={styles.swatch} style={{ background: `var(--goal-${value}-strong)` }} />
       {label}
-    </>
+    </span>
   ),
 }));
 
@@ -58,10 +78,7 @@ export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted 
   const [form, setForm] = useState<GoalForm>(() => {
     if (goal) return editGoalForm(goal);
     const siblings = goals.filter((item) => item.periodId === period.id);
-    return createGoalForm(
-      period,
-      siblings.map((item) => item.color),
-    );
+    return createGoalForm(siblings.map((item) => item.color));
   });
   const [errors, setErrors] = useState<GoalFormErrors>({});
   const [isDeleting, setIsDeleting] = useState(false);
@@ -77,23 +94,20 @@ export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted 
     setErrors(rest);
   };
 
-  const bind = (key: keyof GoalForm) => ({
+  const bind = (key: Exclude<keyof GoalForm, 'priority'>) => ({
     value: form[key],
     error: errors[key],
-    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      change({ [key]: event.target.value }),
+    onChange: (value: string) => change({ [key]: value }),
   });
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     const result = parseGoalForm(form, {
       id: goal?.id ?? createId(),
-      newRuleId: createId(),
-      periodId: period.id,
       period,
       goal,
-      entries,
       today,
+      createId,
     });
     if (result.errors) {
       setErrors(result.errors);
@@ -107,21 +121,7 @@ export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted 
 
   if (goal && isDeleting) {
     return (
-      <ConfirmDialog
-        title={`Удалить цель «${goal.name}»?`}
-        confirmLabel="Удалить"
-        onConfirm={() => {
-          update((data) => removeGoal(data, goal.id));
-          onDeleted?.();
-        }}
-        onClose={() => setIsDeleting(false)}
-      >
-        <p>
-          {entryCount > 0 &&
-            `Вместе с ней удалится всё, что вы отметили: ${plural(entryCount, 'отметка', 'отметки', 'отметок')}. `}
-          Отменить удаление нельзя.
-        </p>
-      </ConfirmDialog>
+      <DeleteGoalDialog goal={goal} onClose={() => setIsDeleting(false)} onDeleted={onDeleted} />
     );
   }
 
@@ -134,7 +134,7 @@ export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted 
         <>
           {goal && (
             <div className={styles.delete}>
-              <Button variant="quiet" onClick={() => setIsDeleting(true)}>
+              <Button variant="quietDanger" onClick={() => setIsDeleting(true)}>
                 Удалить
               </Button>
             </div>
@@ -149,51 +149,41 @@ export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted 
       <form ref={formRef} id={formId} className={styles.form} noValidate onSubmit={handleSubmit}>
         {!goal && (
           <OptionGroup
+            isSegmented
             label="Тип"
             options={KINDS}
             value={form.kind}
             onChange={(kind) => change({ kind })}
           />
         )}
-        <div className={styles.names}>
-          <Field label="Короткое название" placeholder="Тело" {...bind('name')} />
-          <Field
-            label="Полная формулировка"
-            placeholder="Похудеть и подкачаться"
-            {...bind('title')}
-          />
-        </div>
-        <TextAreaField label="Описание" hint="Необязательно" {...bind('description')} />
-        <div className={styles.pair}>
-          <Field label="Начало" type="date" min={period.start} max={period.end} {...bind('start')} />
-          <Field label="Конец" type="date" min={period.start} max={period.end} {...bind('end')} />
-        </div>
+        <Field label="Название" placeholder={PLACEHOLDERS[form.kind].name} {...bind('name')} />
+        <TextAreaField
+          label="Описание"
+          hint="Необязательно"
+          placeholder={PLACEHOLDERS[form.kind].description}
+          {...bind('description')}
+        />
         <OptionGroup
           label="Цвет"
           options={COLOR_OPTIONS}
           value={form.color}
           onChange={(color) => change({ color })}
         />
+        <OptionGroup
+          label="Важность"
+          options={PRIORITY_OPTIONS}
+          value={form.priority}
+          onChange={(priority) => change({ priority })}
+        />
 
-        {form.kind === 'schedule' ? (
-          <>
-            <Field label="Занятие" placeholder="Силовая и кардио" {...bind('activity')} />
-            <fieldset className={styles.result}>
-              <legend>
-                Результат <span>(необязательно)</span>
-              </legend>
-              <div className={styles.four}>
-                <Field label="Что измеряем" placeholder="Вес" {...bind('resultLabel')} />
-                <Field label="Единица" placeholder="кг" {...bind('resultUnit')} />
-                <Field label="Старт" inputMode="decimal" {...bind('resultStart')} />
-                <Field label="Цель" inputMode="decimal" {...bind('resultTarget')} />
-              </div>
-            </fieldset>
-          </>
-        ) : (
+        {form.kind === 'savings' && (
           <div className={styles.four}>
             <Field label="Сумма цели" inputMode="decimal" {...bind('targetAmount')} />
-            <Field label="Валюта" {...bind('currency')} />
+            <SelectField
+              label="Валюта"
+              options={getCurrencies(form.currency)}
+              {...bind('currency')}
+            />
             <Field label="Взнос в месяц" inputMode="decimal" {...bind('monthlyAmount')} />
             <Field
               label="День месяца"

@@ -9,16 +9,25 @@
   padding: 0;
   border: 2px solid transparent;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.15;
 }
 
 button.cell {
   cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 150ms ease,
+    transform 120ms ease;
 
   &:hover:not([aria-disabled='true']) {
     box-shadow: 0 0 0 2px var(--color-control-border);
+  }
+
+  &:active:not([aria-disabled='true']) {
+    transform: scale(0.92);
   }
 
   &[aria-disabled='true'] {
@@ -31,14 +40,17 @@ button.cell {
   line-height: 1.1;
 }
 
-.none {
+.none,
+// Перенесли или решили не учитывать: в этот день плана больше нет
+.moved,
+.excused {
   background: var(--color-day-empty);
   font-weight: 400;
   color: var(--color-text-secondary);
 }
 
 .planned {
-  border-color: var(--goal-strong);
+  border-color: var(--goal-line);
   background: var(--color-card);
 }
 
@@ -50,7 +62,12 @@ button.cell {
 .good,
 .contributed {
   background: var(--goal-strong);
-  color: var(--color-on-primary);
+  color: var(--color-on-goal);
+}
+
+// Между «отлично» и «средне»
+.fine {
+  background: color-mix(in srgb, var(--goal-strong) 45%, var(--goal-medium));
 }
 
 .medium {
@@ -70,14 +87,7 @@ button.cell {
   }
 }
 
-.moved,
-.excused {
-  border-color: var(--color-control-border);
-  background: var(--color-card);
-  color: var(--color-text-secondary);
-}
-
 // Последним: сегодняшний день выделен поверх любого состояния
 .today {
-  border: 3px solid var(--color-text);
+  border: 3px solid var(--color-today);
 }

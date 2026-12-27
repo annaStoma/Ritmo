@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button } from '../../components/Button';
+import { DialogPresence } from '../../components/DialogPresence';
 import { focusIfLost } from '../../components/focusIfLost';
 import { formatRange } from '../../components/formatDate';
 import { PlusIcon } from '../../components/icons';
@@ -12,9 +13,11 @@ import { getPeriodProgress } from '../../domain/periods';
 import { getSessions, type Session } from '../../domain/sessions';
 import { useAppStore } from '../../store/useAppStore';
 import { DayDialog } from '../day/DayDialog';
+import { DeleteGoalDialog } from '../goal/DeleteGoalDialog';
 import { GoalDialog } from '../goal/GoalDialog';
 import { ScheduleDialog } from '../goal/ScheduleDialog';
 import { NotFoundPage } from '../NotFoundPage';
+import { getDeadlineColor } from '../periods/deadlineColor';
 import { describeProgress } from '../periods/periodText';
 import { GoalCard } from './GoalCard';
 import styles from './PeriodPage.module.scss';
@@ -26,13 +29,14 @@ export function PeriodPage() {
   const { periods, goals, entries } = useAppStore((state) => state.data);
   const today = useToday();
   const [isCreating, setIsCreating] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [scheduleGoalId, setScheduleGoalId] = useState<string | null>(null);
 
   const [marking, setMarking] = useState<Session | null>(null);
   const blocksRef = useRef<HTMLDivElement>(null);
 
   const period = periods.find((item) => item.id === periodId);
-  if (!period) return <NotFoundPage title="Период не найден" />;
+  if (!period) return <NotFoundPage title="Срок не найден" />;
 
   const periodGoals = goals.filter((goal) => goal.periodId === period.id);
   const progress = getPeriodProgress(period, today);
@@ -42,6 +46,7 @@ export function PeriodPage() {
 
   // Отмеченная строка исчезает, а кнопки над списком выключаются
   const keepFocus = () => focusIfLost(() => blocksRef.current);
+  const deletingGoal = periodGoals.find((goal) => goal.id === deletingId);
   const scheduleGoal = periodGoals.find((goal) => goal.id === scheduleGoalId);
 
   return (
@@ -49,16 +54,20 @@ export function PeriodPage() {
       <PageTitle text={period.name} />
       <div>
         <Link to="/" className={styles.back}>
-          Все периоды
+          Все сроки
         </Link>
         <div className={styles.header}>
           <div className={styles.heading}>
-            <h1>{period.name}</h1>
+            <h1 title={period.name}>{period.name}</h1>
             <p>{formatRange(period)}</p>
           </div>
           <div className={styles.progress}>
             <p>{describeProgress(progress)}</p>
-            <ProgressBar label="Прошло времени" value={progress.passed / progress.total} />
+            <ProgressBar
+              label="Прошло времени"
+              value={progress.passed / progress.total}
+              color={getDeadlineColor(progress)}
+            />
           </div>
         </div>
       </div>
@@ -93,38 +102,56 @@ export function PeriodPage() {
           </Button>
         </div>
         {periodGoals.length === 0 ? (
-          <p className={styles.empty}>В этом периоде пока нет целей</p>
+          <p className={styles.empty}>На этот срок целей пока нет</p>
         ) : (
           <ul className={styles.list}>
             {periodGoals.map((goal) => (
-              <GoalCard key={goal.id} goal={goal} entries={entries} today={today} />
+              <GoalCard
+                key={goal.id}
+                goal={goal}
+                entries={entries}
+                today={today}
+                onDelete={() => setDeletingId(goal.id)}
+              />
             ))}
           </ul>
         )}
       </section>
 
-      {marking && markingGoal && (
-        <DayDialog
-          goal={markingGoal}
-          date={marking.day.date}
-          today={today}
-          onClose={() => {
-            setMarking(null);
-            keepFocus();
-          }}
-        />
-      )}
-      {isCreating && (
-        <GoalDialog
-          period={period}
-          today={today}
-          onClose={() => setIsCreating(false)}
-          onCreated={(goal) => setScheduleGoalId(goal.id)}
-        />
-      )}
-      {scheduleGoal?.kind === 'schedule' && (
-        <ScheduleDialog goal={scheduleGoal} today={today} onClose={() => setScheduleGoalId(null)} />
-      )}
+      <DialogPresence>
+        {marking && markingGoal && (
+          <DayDialog
+            isGoalShown
+            goal={markingGoal}
+            date={marking.day.date}
+            today={today}
+            onClose={() => {
+              setMarking(null);
+              keepFocus();
+            }}
+          />
+        )}
+      </DialogPresence>
+      <DialogPresence>
+        {deletingGoal && (
+          <DeleteGoalDialog goal={deletingGoal} onClose={() => setDeletingId(null)} />
+        )}
+      </DialogPresence>
+      <DialogPresence>
+        {isCreating && (
+          <GoalDialog
+            period={period}
+            today={today}
+            onClose={() => setIsCreating(false)}
+            onCreated={(goal) => setScheduleGoalId(goal.id)}
+          />
+        )}
+      </DialogPresence>
+      <DialogPresence>
+        {scheduleGoal?.kind === 'schedule' && (
+          <ScheduleDialog goal={scheduleGoal} today={today} onClose={() => setScheduleGoalId(null)} />
+        )}
+      </DialogPresence>
     </div>
   );
 }

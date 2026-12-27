@@ -25,7 +25,7 @@ export function ConfirmDialog({
         <>
           <Button onClick={onClose}>Отмена</Button>
           <Button
-            variant="primary"
+            variant="danger"
             onClick={() => {
               onConfirm();
               onClose();

@@ -6,12 +6,6 @@
   gap: 24px;
 }
 
-.cards {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
 .back {
   @include back-link;
 }
@@ -32,11 +26,10 @@
   max-width: 720px;
   min-width: 0;
   overflow-wrap: anywhere;
-}
 
-.title {
-  font-size: 18px;
-  font-weight: 600;
+  h1 {
+    @include clamp(3);
+  }
 }
 
 .description {

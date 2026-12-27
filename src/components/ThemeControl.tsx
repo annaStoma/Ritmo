@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
+import { DialogPresence } from './DialogPresence';
 import { ThemeIcon } from './icons';
 import { OptionGroup } from './OptionGroup';
 import { setTheme, useThemeChoice, type ThemeChoice } from './theme';
@@ -21,19 +22,21 @@ export function ThemeControl() {
       <Button variant="quiet" aria-label="Тема оформления" onClick={() => setIsOpen(true)}>
         <ThemeIcon />
       </Button>
-      {isOpen && (
-        <Dialog
-          title="Оформление"
-          onClose={close}
-          footer={
-            <Button variant="primary" onClick={close}>
-              Готово
-            </Button>
-          }
-        >
-          <OptionGroup label="Тема" options={OPTIONS} value={choice} onChange={setTheme} />
-        </Dialog>
-      )}
+      <DialogPresence>
+        {isOpen && (
+          <Dialog
+            title="Оформление"
+            onClose={close}
+            footer={
+              <Button variant="primary" onClick={close}>
+                Готово
+              </Button>
+            }
+          >
+            <OptionGroup isSegmented label="Тема" options={OPTIONS} value={choice} onChange={setTheme} />
+          </Dialog>
+        )}
+      </DialogPresence>
     </>
   );
 }

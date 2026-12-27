@@ -16,7 +16,7 @@
   gap: 4px;
 
   p {
-    font-size: 15px;
+    font-size: 14px;
     color: var(--color-text-secondary);
   }
 }
@@ -30,7 +30,7 @@
   span {
     min-width: 100px;
     margin-left: auto;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
     text-align: right;
 
@@ -45,16 +45,7 @@
   align-items: center;
   gap: 12px;
   min-height: var(--tap-size);
-  font-size: 15px;
-  cursor: pointer;
-}
-
-.all input,
-.row input {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--color-primary);
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -71,22 +62,22 @@
   @include from-tablet {
     grid-template-columns: 22px 124px minmax(0, 1fr);
   }
+}
 
-  input {
-    grid-row: span 2;
+.check {
+  grid-row: span 2;
 
-    @include from-tablet {
-      grid-row: auto;
-    }
+  @include from-tablet {
+    grid-row: auto;
   }
 }
 
 .date {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--color-text-secondary);
 
   @include from-tablet {
-    font-size: 15px;
+    font-size: 14px;
     color: inherit;
   }
 }

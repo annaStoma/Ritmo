@@ -47,4 +47,10 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+/** Какая тема сейчас на экране. */
+export const useTheme = () =>
+  useSyncExternalStore(subscribe, () =>
+    document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+  );
+
 export const useThemeChoice = () => useSyncExternalStore(subscribe, () => choice);

@@ -1,4 +1,4 @@
-import type { AppData, DayEntry, Goal } from './types';
+import type { AppData, DayEntry } from './types';
 
 /** Сравнивает содержимое. Порядок полей в объекте не важен. */
 export function isEqual(a: unknown, b: unknown): boolean {
@@ -13,19 +13,11 @@ function toStable(value: unknown): string {
   );
 }
 
-type MergeItem<T> = (base: T | undefined, local: T, remote: T) => T;
-
 /**
  * Объединяет два списка, зная, каким он был при прошлой синхронизации.
  * Что изменили или удалили только в одном месте, берём оттуда. Если в обоих, побеждает local.
  */
-function mergeList<T>(
-  base: T[],
-  local: T[],
-  remote: T[],
-  getKey: (item: T) => string,
-  mergeItem: MergeItem<T> = (_, item) => item,
-): T[] {
+function mergeList<T>(base: T[], local: T[], remote: T[], getKey: (item: T) => string): T[] {
   const [baseMap, localMap, remoteMap] = [base, local, remote].map(
     (list) => new Map(list.map((item) => [getKey(item), item])),
   ) as [Map<string, T>, Map<string, T>, Map<string, T>];
@@ -33,27 +25,9 @@ function mergeList<T>(
   return [...new Set([...localMap.keys(), ...remoteMap.keys()])].flatMap((key) => {
     const [before, mine, theirs] = [baseMap.get(key), localMap.get(key), remoteMap.get(key)];
     if (isEqual(mine, before)) return theirs === undefined ? [] : [theirs];
-    if (isEqual(theirs, before) || theirs === undefined) return mine === undefined ? [] : [mine];
-    return mine === undefined ? [] : [mergeItem(before, mine, theirs)];
+    return mine === undefined ? [] : [mine];
   });
 }
-
-/** Измерения одной цели могли внести на разных устройствах: их объединяем по дням. */
-const mergeGoal: MergeItem<Goal> = (base, local, remote) => {
-  if (local.kind !== 'schedule' || remote.kind !== 'schedule') return local;
-  const before = base?.kind === 'schedule' ? base : undefined;
-  const withoutMeasurements = (goal?: Goal) => goal && { ...goal, measurements: [] };
-  const isLocalChanged = !isEqual(withoutMeasurements(local), withoutMeasurements(before));
-  return {
-    ...(isLocalChanged ? local : remote),
-    measurements: mergeList(
-      before?.measurements ?? [],
-      local.measurements,
-      remote.measurements,
-      (item) => item.date,
-    ).sort((a, b) => a.date.localeCompare(b.date)),
-  };
-};
 
 const getId = (item: { id: string }) => item.id;
 // Один и тот же день могли отметить на двух устройствах, и id у отметок будут разные
@@ -67,7 +41,7 @@ export function mergeData(base: AppData | null, local: AppData, remote: AppData)
   const periods = mergeList(before.periods, local.periods, remote.periods, getId);
   const periodIds = new Set(periods.map(getId));
   // Период могли удалить на одном устройстве, а на другом добавить в него цель
-  const goals = mergeList(before.goals, local.goals, remote.goals, getId, mergeGoal).filter((goal) =>
+  const goals = mergeList(before.goals, local.goals, remote.goals, getId).filter((goal) =>
     periodIds.has(goal.periodId),
   );
   const goalIds = new Set(goals.map(getId));

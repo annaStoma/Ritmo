@@ -3,25 +3,25 @@ import type { ISODate, Quality, SavingsGoal } from './types';
 
 export const QUALITY_WEIGHTS: Record<Quality | 'missed', number> = {
   good: 1,
-  medium: 0.7,
+  fine: 0.8,
+  medium: 0.6,
   bad: 0.3,
   missed: 0,
 };
 
-/** Доли от 0 до 1 без округления. null, если учтённых занятий нет. */
+/** Доли от 0 до 1 без округления. null, если ни одно занятие ещё не прошло. */
 export interface ScheduleMetrics {
+  /** Прошедшие занятия, в том числе не отмеченные. Сегодняшнее входит, когда его отметили */
   counted: number;
   done: number;
   regularity: number | null;
   progress: number | null;
-  /** Минуты всех выполненных занятий, включая занятия вне плана */
-  minutes: number;
-  /** Сколько минут было запланировано в учтённых занятиях */
-  plannedMinutes: number;
   forecast: number | null;
   /** Все запланированные занятия, кроме дней «Не учитывать» */
   totalPlanned: number;
   unmarked: number;
+  /** Дни расписания с отметкой «Не учитывать», прошедшие и будущие */
+  excused: number;
 }
 
 export interface SavingsMetrics {
@@ -47,7 +47,7 @@ function getWeight({ entry }: Day): number {
 
 export function getScheduleMetrics(days: Day[]): ScheduleMetrics {
   const planned = getPlannedDays(days);
-  const counted = planned.filter((day) => isDone(day) || day.state === 'missed');
+  const counted = planned.filter((day) => !isAhead(day));
   const done = counted.filter(isDone).length;
   const ahead = planned.filter(isAhead).length;
   const regularity = counted.length ? done / counted.length : null;
@@ -57,11 +57,10 @@ export function getScheduleMetrics(days: Day[]): ScheduleMetrics {
     done,
     regularity,
     progress: counted.length ? sum(counted.map(getWeight)) / counted.length : null,
-    minutes: sum(days.filter(isDone).map((day) => day.entry?.minutes ?? day.planned?.minutes ?? 0)),
-    plannedMinutes: sum(counted.map((day) => day.planned?.minutes ?? 0)),
     forecast: regularity === null ? null : done + regularity * ahead,
     totalPlanned: planned.length,
     unmarked: planned.filter((day) => day.state === 'unmarked').length,
+    excused: days.filter((day) => day.planned && day.state === 'excused').length,
   };
 }
 

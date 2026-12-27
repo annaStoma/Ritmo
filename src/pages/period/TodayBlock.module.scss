@@ -13,19 +13,19 @@
   gap: 12px;
 
   p {
-    font-size: 15px;
+    font-size: 14px;
     color: var(--color-text-secondary);
   }
 }
 
 .clock {
-  font-size: 36px;
+  font-size: 26px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
 
   @include from-tablet {
-    font-size: 44px;
+    font-size: 30px;
   }
 }
 
@@ -38,8 +38,12 @@
 .time {
   flex: none;
   width: 52px;
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 600;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
 }
 
 .session {
@@ -47,6 +51,6 @@
 }
 
 .state {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }

@@ -1,16 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { fitRules, getEntriesOutside, removeGoal, saveGoal, validateGoalDates } from './goals';
-import { makeEntry, makeMove, makeRule, makeScheduleGoal, summerRule } from './testing';
-import type { AppData } from './types';
+import { fitGoal, getEntriesOutside, removeGoal, saveGoal } from './goals';
+import { makeEntry, makeMove, makeRule, makeSavingsGoal, makeScheduleGoal, summerRule } from './testing';
+import type { AppData, Goal } from './types';
 
 const year = { start: '2027-01-01', end: '2027-12-31' };
 const today = '2027-03-31';
-
-it('цель не выходит за даты периода', () => {
-  expect(validateGoalDates(year, year)).toBeNull();
-  expect(validateGoalDates({ ...year, end: '2028-01-01' }, year)).toBe('outsidePeriod');
-  expect(validateGoalDates({ start: '2027-02-02', end: '2027-02-01' }, year)).toBe('endBeforeStart');
-});
 
 it('находит отметки за новыми датами, включая перенос на такой день', () => {
   const inside = makeEntry('2027-02-01');
@@ -18,15 +12,26 @@ it('находит отметки за новыми датами, включая
   const move = makeMove('2027-06-30', '2027-07-03');
   const other = makeEntry('2027-08-01', { goalId: 'other' });
   const range = { start: '2027-01-01', end: '2027-06-30' };
-  expect(getEntriesOutside([inside, outside, move, other], 'goal', range)).toEqual([outside, move]);
+  expect(getEntriesOutside([inside, outside, move, other], new Set(['goal']), range)).toEqual([outside, move]);
+});
+
+it('цель берёт новые даты периода', () => {
+  const next = { start: '2027-02-01', end: '2028-01-31' };
+  const savings = makeSavingsGoal();
+  expect(fitGoal(savings, next, today, () => 'new')).toEqual({ ...savings, ...next });
+  expect(fitGoal(makeScheduleGoal(), next, today, () => 'new')).toMatchObject(next);
 });
 
 describe('правила при новых датах цели', () => {
+  const getRules = (goal: Goal) => (goal.kind === 'schedule' ? goal.rules : []);
   const fit = (rules = [makeRule(), summerRule], next = year, previous = year) =>
-    fitRules(rules, previous, next, today, 'new').map(({ id, from, to }) => [id, from, to]);
+    getRules(fitGoal(makeScheduleGoal({ ...previous, rules }), next, today, () => 'new')).map(
+      ({ id, from, to }) => [id, from, to],
+    );
 
   it('без изменения дат остаются прежними', () => {
-    expect(fitRules([makeRule(), summerRule], year, year, today, 'new')).toEqual([makeRule(), summerRule]);
+    const goal = makeScheduleGoal();
+    expect(fitGoal(goal, year, today, () => 'new')).toBe(goal);
   });
 
   it('обрезаются, а не попавшие в срок удаляются', () => {

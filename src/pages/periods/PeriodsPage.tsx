@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { DialogPresence } from '../../components/DialogPresence';
 import { PlusIcon } from '../../components/icons';
 import { PageTitle } from '../../components/PageTitle';
 import { plural } from '../../components/plural';
@@ -33,21 +34,21 @@ export function PeriodsPage() {
   const addButton = (
     <Button variant="primary" onClick={() => setDialog({ type: 'create' })}>
       <PlusIcon />
-      Добавить период
+      Добавить срок
     </Button>
   );
 
   return (
     <div className={styles.page}>
-      <PageTitle text="Периоды" />
+      <PageTitle text="Сроки выполнения задач" />
       <div className={styles.header}>
-        <h1>Периоды</h1>
+        <h1>Сроки выполнения задач</h1>
         {periods.length > 0 && addButton}
       </div>
 
       {periods.length === 0 ? (
         <section className={styles.empty}>
-          <p>Выберите период, а потом цели на него</p>
+          <p>Выберите срок, а потом цели на него</p>
           {addButton}
         </section>
       ) : (
@@ -56,7 +57,7 @@ export function PeriodsPage() {
             <PeriodCard
               key={period.id}
               period={period}
-              goalCount={getGoals(period).length}
+              goals={getGoals(period)}
               today={today}
               onEdit={() => setDialog({ type: 'edit', period })}
               onDelete={() => setDialog({ type: 'delete', period })}
@@ -65,20 +66,26 @@ export function PeriodsPage() {
         </ul>
       )}
 
-      {dialog?.type === 'create' && <PeriodDialog today={today} onClose={close} />}
-      {dialog?.type === 'edit' && (
-        <PeriodDialog period={dialog.period} today={today} onClose={close} />
-      )}
-      {dialog?.type === 'delete' && (
-        <ConfirmDialog
-          title={`Удалить период «${dialog.period.name}»?`}
-          confirmLabel="Удалить"
-          onConfirm={() => update((data) => removePeriod(data, dialog.period.id))}
-          onClose={close}
-        >
-          <p>{describeContents(dialog.period)} Отменить удаление нельзя.</p>
-        </ConfirmDialog>
-      )}
+      <DialogPresence>
+        {dialog?.type === 'create' && <PeriodDialog today={today} onClose={close} />}
+      </DialogPresence>
+      <DialogPresence>
+        {dialog?.type === 'edit' && (
+          <PeriodDialog period={dialog.period} today={today} onClose={close} />
+        )}
+      </DialogPresence>
+      <DialogPresence>
+        {dialog?.type === 'delete' && (
+          <ConfirmDialog
+            title={`Удалить срок «${dialog.period.name}»?`}
+            confirmLabel="Удалить"
+            onConfirm={() => update((data) => removePeriod(data, dialog.period.id))}
+            onClose={close}
+          >
+            <p>{describeContents(dialog.period)} Отменить удаление нельзя.</p>
+          </ConfirmDialog>
+        )}
+      </DialogPresence>
     </div>
   );
 }

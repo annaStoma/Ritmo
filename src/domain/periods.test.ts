@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  getCloseness,
   getDefaultPeriodStart,
-  getGoalsOutside,
   getPeriodProgress,
   getPresetEnd,
   removePeriod,
@@ -9,7 +9,7 @@ import {
   sortPeriods,
   validatePeriodDates,
 } from './periods';
-import { makeEntry, makeScheduleGoal } from './testing';
+import { makeEntry, makeRule, makeScheduleGoal } from './testing';
 import type { AppData, Period } from './types';
 
 const makePeriod = (id: string, start: string, end: string): Period => ({ id, name: id, start, end });
@@ -47,6 +47,13 @@ describe('прошедшее время', () => {
   ])('на %s: %s, прошло %i', (today, phase, passed) => {
     expect(getPeriodProgress(year, today)).toEqual({ phase, passed, total: 365 });
   });
+
+  it('в последний день конец ближе всего', () => {
+    const getOn = (today: string, period = year) => getCloseness(getPeriodProgress(period, today));
+    expect(getOn('2027-01-01')).toBeCloseTo(1 / 365);
+    expect(getOn('2027-12-31')).toBe(1);
+    expect(getOn('2027-01-01', makePeriod('day', '2027-01-01', '2027-01-01'))).toBe(1);
+  });
 });
 
 it('ставит текущие периоды первыми, а завершённые последними', () => {
@@ -72,15 +79,23 @@ describe('изменение данных', () => {
     entries: [makeEntry('2027-01-01'), makeEntry('2028-01-03', { goalId: 'other' })],
   };
 
-  it('показывает, какие цели мешают сократить период', () => {
-    expect(getGoalsOutside(data.goals, 'period', { start: '2027-01-01', end: '2027-11-30' })).toEqual([goal]);
-    expect(getGoalsOutside(data.goals, 'period', year)).toEqual([]);
-  });
+  const save = (period: Period) => savePeriod(data, period, '2027-03-31', () => 'new');
 
   it('добавляет новый период и изменяет существующий', () => {
     const added = makePeriod('new', '2029-01-01', '2029-12-31');
-    expect(savePeriod(data, added).periods).toEqual([year, other, added]);
-    expect(savePeriod(data, { ...year, name: 'Год' }).periods).toEqual([{ ...year, name: 'Год' }, other]);
+    expect(save(added)).toEqual({ ...data, periods: [year, other, added] });
+    expect(save({ ...year, name: 'Год' })).toEqual({
+      ...data,
+      periods: [{ ...year, name: 'Год' }, other],
+    });
+  });
+
+  it('вместе с датами периода меняет даты его целей', () => {
+    const { goals } = save({ ...year, end: '2027-11-30' });
+    expect(goals).toEqual([
+      { ...goal, end: '2027-11-30', rules: [makeRule({ to: '2027-11-30' })] },
+      otherGoal,
+    ]);
   });
 
   it('удаляет период с целями и отметками, не трогая остальные', () => {

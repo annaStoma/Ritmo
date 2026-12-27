@@ -1,5 +1,6 @@
 import { fromISODate, toISODate } from '../domain/dates';
-import type { AppData } from '../domain/types';
+import { isValidTime } from '../domain/rules';
+import type { AppData, Goal, GoalColor, ScheduleRule } from '../domain/types';
 import { CorruptedDataError } from './DataStorage';
 
 /** Бросает ошибку с путём до неверного поля, например goals[0].start. */
@@ -23,7 +24,7 @@ function isDate(value: unknown): boolean {
 const string = test((value) => typeof value === 'string');
 const number = test((value) => Number.isFinite(value));
 const date = test(isDate);
-const time = test((value) => typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value));
+const time = test((value) => typeof value === 'string' && isValidTime(value));
 const integer = (min: number, max: number) =>
   test((value) => Number.isInteger(value) && Number(value) >= min && Number(value) <= max);
 const oneOf = (...options: unknown[]) => test((value) => options.includes(value));
@@ -67,10 +68,9 @@ const rule = ordered(
   object({
     id: string,
     type: oneOf('base', 'override'),
-    name: string,
+    name: optional(string),
     weekdays: array(integer(1, 7)),
     time,
-    durationMin: integer(1, 24 * 60),
     from: date,
     to: date,
   }),
@@ -78,23 +78,25 @@ const rule = ordered(
   'to',
 );
 
+/** Цвета, которых больше нет, и чем их заменить */
+const OLD_COLORS: Record<string, GoalColor> = { pink: 'rose', yellow: 'orange' };
+
 const goalFields = {
   id: string,
   periodId: string,
   name: string,
-  title: string,
+  // Только в старых данных: upgradeAppData переносит формулировку в описание
+  title: optional(string),
   description: optional(string),
-  color: oneOf('orange', 'green', 'blue', 'purple'),
+  color: oneOf('rose', 'blue', 'orange', 'green', 'purple', ...Object.keys(OLD_COLORS)),
+  priority: optional(oneOf('low', 'medium', 'high', 'asap')),
   start: date,
   end: date,
 };
 
 const scheduleGoal = object({
   ...goalFields,
-  activity: string,
   rules: array(rule),
-  result: optional(object({ label: string, unit: string, startValue: number, targetValue: number })),
-  measurements: array(object({ date, value: number })),
 });
 
 const savingsGoal = object({
@@ -120,8 +122,7 @@ const entryFields = object({
   goalId: string,
   date,
   status: oneOf('done', 'missed', 'moved', 'excused'),
-  quality: optional(oneOf('bad', 'medium', 'good')),
-  minutes: optional(number),
+  quality: optional(oneOf('bad', 'medium', 'fine', 'good')),
   amount: optional(number),
   movedTo: optional(object({ date, time })),
   comment: optional(string),
@@ -133,7 +134,29 @@ const entry: Check = (value, path) => {
   if (status === 'moved' && !movedTo) throw new CheckError(`${path}.movedTo`);
 };
 
+// Лишние поля не мешают: в старых данных есть минуты и измерения
 const appData = object({ periods: array(period), goals: array(goal), entries: array(entry) });
+
+/** Раньше так назывались правила, которым пользователь не дал своего названия */
+const OLD_RULE_NAMES = ['Основное', 'Другие даты'];
+
+const upgradeRule = (rule: ScheduleRule): ScheduleRule =>
+  OLD_RULE_NAMES.includes(rule.name ?? '') ? { ...rule, name: undefined } : rule;
+
+function upgradeGoal({ title, ...goal }: Goal & { title?: string }): Goal {
+  const description = [title === goal.name ? '' : title, goal.description].filter(Boolean).join('\n');
+  return {
+    ...goal,
+    ...(goal.kind === 'schedule' && { rules: goal.rules.map(upgradeRule) }),
+    ...(description && { description }),
+    color: OLD_COLORS[goal.color] ?? goal.color,
+  };
+}
+
+/** Приводит данные прошлых версий к нынешнему виду. */
+export function upgradeAppData(data: AppData): AppData {
+  return { ...data, goals: data.goals.map(upgradeGoal) };
+}
 
 export function parseAppData(raw: string): AppData {
   let value: unknown;
@@ -154,7 +177,7 @@ export function parseAppData(raw: string): AppData {
     if (!(error instanceof CheckError)) throw error;
     throw new CorruptedDataError(`Неверное значение в поле ${error.message}.`, raw);
   }
-  return value as unknown as AppData;
+  return upgradeAppData(value as unknown as AppData);
 }
 
 export function serializeAppData(data: AppData): string {

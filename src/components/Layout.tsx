@@ -7,17 +7,29 @@ import styles from './Layout.module.scss';
 import { LoadError } from './LoadError';
 import { SaveError } from './SaveError';
 import { SyncErrorBanner } from './SyncErrorBanner';
+import { UnmarkedBanner } from './UnmarkedBanner';
+
+/** Страница плавно появляется. */
+function showSmoothly(page: HTMLElement | null): void {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  page?.animate([{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }], {
+    duration: 280,
+    easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+  });
+}
 
 export function Layout() {
   const loadState = useAppStore((state) => state.loadState);
   const { pathname } = useLocation();
 
   const previousPath = useRef(pathname);
+  const pageRef = useRef<HTMLDivElement>(null);
 
   // Новая страница открывается сверху. Layout-эффект, чтобы календарь мог прокрутить после него
   // Скобки обязательны: в новых браузерах scrollTo возвращает промис, а React ждёт функцию очистки
   useLayoutEffect(() => {
-    window.scrollTo(0, 0);
+    showSmoothly(pageRef.current);
+    window.scrollTo({ top: 0, behavior: 'instant' });
     if (previousPath.current === pathname) return;
     previousPath.current = pathname;
     // Ссылка, по которой перешли, исчезла: дальше Tab идёт с начала новой страницы
@@ -33,7 +45,10 @@ export function Layout() {
           <>
             <SaveError />
             <SyncErrorBanner />
-            <Outlet />
+            <UnmarkedBanner />
+            <div ref={pageRef}>
+              <Outlet />
+            </div>
           </>
         )}
         {(loadState.status === 'corrupted' || loadState.status === 'failed') && (

@@ -5,6 +5,7 @@ import { Button } from '../../components/Button';
 import { DialogPresence } from '../../components/DialogPresence';
 import { getGoalColors } from '../../components/goalColors';
 import { PageTitle } from '../../components/PageTitle';
+import { guardEdit } from '../../components/useSyncWarning';
 import { useToday } from '../../components/useToday';
 import { getGoalDays } from '../../domain/days';
 import type { ISODate } from '../../domain/types';
@@ -57,9 +58,9 @@ export function GoalPage() {
             <div className={styles.legend}>
               <LegendButton goal={goal} />
             </div>
-            <Button onClick={() => setDialog('goal')}>Изменить цель</Button>
+            <Button onClick={guardEdit(() => setDialog('goal'))}>Изменить цель</Button>
             {goal.kind === 'schedule' && (
-              <Button variant="primary" onClick={() => setDialog('schedule')}>
+              <Button variant="primary" onClick={guardEdit(() => setDialog('schedule'))}>
                 Расписание
               </Button>
             )}
@@ -68,7 +69,7 @@ export function GoalPage() {
       </div>
 
       <GoalMetrics goal={goal} days={days} />
-      <GoalCalendar goal={goal} days={days} today={today} onSelect={setMarkingDate} />
+      <GoalCalendar goal={goal} days={days} today={today} onSelect={guardEdit(setMarkingDate)} />
 
       <DialogPresence>
         {dialog === 'goal' && (

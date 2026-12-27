@@ -1,0 +1,42 @@
+@use '../styles/mixins' as *;
+
+.button {
+  @include glass;
+
+  position: fixed;
+  right: var(--page-padding);
+  bottom: var(--page-padding);
+  // Под шапкой, уведомлением и окнами
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--glass-float) 70%, transparent);
+  cursor: pointer;
+  opacity: 0;
+  // Скрытая кнопка не получает ни клики, ни фокус
+  visibility: hidden;
+  transform: translateY(12px);
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease,
+    visibility 200ms;
+
+  &:active {
+    transform: scale(0.94);
+  }
+}
+
+.shown {
+  opacity: 0.8;
+  visibility: visible;
+  transform: none;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+}

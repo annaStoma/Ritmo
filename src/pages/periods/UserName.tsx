@@ -4,6 +4,7 @@ import { Dialog } from '../../components/Dialog';
 import { DialogPresence } from '../../components/DialogPresence';
 import { Field } from '../../components/Field';
 import { EditIcon } from '../../components/icons';
+import { guardEdit } from '../../components/useSyncWarning';
 import { useAppStore } from '../../store/useAppStore';
 import styles from './UserName.module.scss';
 
@@ -17,7 +18,7 @@ export function UserName() {
       <Button
         variant="quiet"
         aria-label={name ? 'Изменить имя' : undefined}
-        onClick={() => setIsOpen(true)}
+        onClick={guardEdit(() => setIsOpen(true))}
       >
         <EditIcon />
         {!name && 'Указать имя'}

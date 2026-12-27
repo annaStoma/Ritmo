@@ -30,3 +30,35 @@
   font-size: 14px;
   color: var(--color-text-secondary);
 }
+
+.cloud {
+  display: inline-flex;
+  border-radius: var(--radius-control);
+}
+
+// Доступ закончился: облако мягко пульсирует. Данные старые: ярче и чаще
+.expired,
+.locked {
+  --pulse: var(--color-accent);
+
+  color: var(--pulse);
+  animation: pulse 2.4s ease-out infinite;
+}
+
+.locked {
+  --pulse: var(--color-today);
+
+  background: color-mix(in srgb, var(--pulse) 14%, transparent);
+  animation-duration: 1.4s;
+}
+
+@keyframes pulse {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--pulse) 55%, transparent);
+  }
+
+  70%,
+  to {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}

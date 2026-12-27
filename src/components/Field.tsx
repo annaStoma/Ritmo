@@ -102,7 +102,13 @@ export function DateField({
   onChange,
   min,
   max,
-}: ValueProps & { min?: string; max?: string }) {
+  isDisabled,
+}: ValueProps & {
+  min?: string;
+  max?: string;
+  /** Дни, которые нельзя выбрать */
+  isDisabled?: (date: string) => boolean;
+}) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <DateInput
@@ -115,6 +121,7 @@ export function DateField({
       {...getEscapeProps(isOpen)}
       minDate={min}
       maxDate={max}
+      {...(isDisabled && { excludeDate: isDisabled })}
       ariaLabels={{ previousMonth: 'Предыдущий месяц', nextMonth: 'Следующий месяц' }}
       onChange={(next) => onChange(next ?? '')}
     />

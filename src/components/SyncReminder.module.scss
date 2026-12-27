@@ -1,0 +1,53 @@
+@use '../styles/mixins' as *;
+
+.toast {
+  @include glass;
+
+  position: fixed;
+  right: var(--page-padding);
+  bottom: var(--page-padding);
+  left: var(--page-padding);
+  // Над шапкой, но под окнами
+  z-index: 150;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 8px 16px 18px;
+  border-radius: var(--radius-card);
+  animation: toast 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  > button {
+    flex: none;
+    margin-top: -10px;
+  }
+
+  @include from-tablet {
+    left: auto;
+    width: 400px;
+  }
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+
+  p {
+    font-size: 14px;
+    color: var(--color-text-secondary);
+  }
+
+  button {
+    margin-top: 6px;
+  }
+}
+
+@keyframes toast {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}

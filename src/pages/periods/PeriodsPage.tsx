@@ -5,6 +5,7 @@ import { DialogPresence } from '../../components/DialogPresence';
 import { PlusIcon } from '../../components/icons';
 import { PageTitle } from '../../components/PageTitle';
 import { plural } from '../../components/plural';
+import { guardEdit } from '../../components/useSyncWarning';
 import { useToday } from '../../components/useToday';
 import { removePeriod, sortPeriods } from '../../domain/periods';
 import type { Period } from '../../domain/types';
@@ -33,7 +34,7 @@ export function PeriodsPage() {
   };
 
   const addButton = (
-    <Button variant="primary" onClick={() => setDialog({ type: 'create' })}>
+    <Button variant="primary" onClick={guardEdit(() => setDialog({ type: 'create' }))}>
       <PlusIcon />
       Добавить срок
     </Button>
@@ -61,8 +62,8 @@ export function PeriodsPage() {
               period={period}
               goals={getGoals(period)}
               today={today}
-              onEdit={() => setDialog({ type: 'edit', period })}
-              onDelete={() => setDialog({ type: 'delete', period })}
+              onEdit={guardEdit(() => setDialog({ type: 'edit', period }))}
+              onDelete={guardEdit(() => setDialog({ type: 'delete', period }))}
             />
           ))}
         </ul>

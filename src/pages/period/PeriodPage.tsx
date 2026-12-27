@@ -8,6 +8,7 @@ import { formatRange } from '../../components/formatDate';
 import { EditIcon, PlusIcon } from '../../components/icons';
 import { PageTitle } from '../../components/PageTitle';
 import { ProgressBar } from '../../components/ProgressBar';
+import { guardEdit } from '../../components/useSyncWarning';
 import { useToday } from '../../components/useToday';
 import { isInRange } from '../../domain/dates';
 import { getPeriodProgress } from '../../domain/periods';
@@ -64,7 +65,7 @@ export function PeriodPage() {
               <Button
                 variant="quiet"
                 aria-label={`Изменить срок «${period.name}»`}
-                onClick={() => setIsEditing(true)}
+                onClick={guardEdit(() => setIsEditing(true))}
               >
                 <EditIcon />
               </Button>
@@ -91,12 +92,12 @@ export function PeriodPage() {
           tabIndex={-1}
         >
           {isCurrent && (
-            <TodayBlock sessions={sessions.today} today={today} onMark={setMarking} />
+            <TodayBlock sessions={sessions.today} today={today} onMark={guardEdit(setMarking)} />
           )}
           {sessions.unmarked.length > 0 && (
             <UnmarkedBlock
               sessions={sessions.unmarked}
-              onMark={setMarking}
+              onMark={guardEdit(setMarking)}
               onMarked={keepFocus}
             />
           )}
@@ -106,7 +107,7 @@ export function PeriodPage() {
       <section className={styles.goals} aria-labelledby="goals-title">
         <div className={styles.goalsHeader}>
           <h2 id="goals-title">Цели</h2>
-          <Button variant="primary" onClick={() => setIsCreating(true)}>
+          <Button variant="primary" onClick={guardEdit(() => setIsCreating(true))}>
             <PlusIcon />
             Добавить цель
           </Button>
@@ -121,7 +122,7 @@ export function PeriodPage() {
                 goal={goal}
                 entries={entries}
                 today={today}
-                onDelete={() => setDeletingId(goal.id)}
+                onDelete={guardEdit(() => setDeletingId(goal.id))}
               />
             ))}
           </ul>

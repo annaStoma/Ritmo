@@ -4,6 +4,7 @@ import { Button } from '../../components/Button';
 import { createId } from '../../components/createId';
 import { formatDate } from '../../components/formatDate';
 import { formatMoney } from '../../components/formatNumber';
+import { guardEdit } from '../../components/useSyncWarning';
 import { markDays } from '../../domain/entries';
 import type { Session } from '../../domain/sessions';
 import { useAppStore } from '../../store/useAppStore';
@@ -49,12 +50,12 @@ export function UnmarkedBlock({ sessions, onMark, onMarked }: UnmarkedBlockProps
     setChecked(new Set(isAllSelected ? [] : sessions.map(getKey)));
   };
 
-  const markSelected = (status: 'missed' | 'excused') => {
+  const markSelected = guardEdit((status: 'missed' | 'excused') => {
     const days = selected.map(({ goal, day }) => ({ goalId: goal.id, date: day.date }));
     update((data) => markDays(data, days, status, createId));
     setChecked(new Set());
     onMarked();
-  };
+  });
 
   return (
     <section className={styles.block} aria-labelledby="unmarked-title">

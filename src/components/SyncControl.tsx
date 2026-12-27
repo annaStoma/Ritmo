@@ -9,6 +9,7 @@ import { DialogPresence } from './DialogPresence';
 import { focusIfLost, getMain } from './focusIfLost';
 import { CloudIcon } from './icons';
 import styles from './SyncControl.module.scss';
+import { useSyncWarning } from './useSyncWarning';
 
 const STATUS_TEXT: Record<SyncStatus, string> = {
   off: '',
@@ -22,25 +23,34 @@ const STATUS_TEXT: Record<SyncStatus, string> = {
 /** Вход через Google, а после него статус синхронизации. */
 export function SyncControl() {
   const { status, connect } = useSync();
+  const warning = useSyncWarning();
   const [isOpen, setIsOpen] = useState(false);
   if (!isSyncAvailable) return null;
 
   if (status === 'off') {
     return <Button onClick={() => void connect()}>Войти через Google</Button>;
   }
+  const needsSync = status === 'needsLogin' || (warning === 'locked' && status !== 'syncing');
+  const pulse = needsSync && warning ? styles[warning] : '';
   return (
     <div className={styles.control}>
       <span className={styles.status} role="status">
-        {STATUS_TEXT[status]}
+        {needsSync ? '' : STATUS_TEXT[status]}
       </span>
-      {status === 'needsLogin' && (
+      {needsSync && (
         <Button variant="primary" onClick={() => void connect()}>
           Синхронизировать
         </Button>
       )}
-      <Button variant="quiet" aria-label="Google Диск" onClick={() => setIsOpen(true)}>
-        <CloudIcon />
-      </Button>
+      <span className={`${styles.cloud} ${pulse}`}>
+        <Button
+          variant="quiet"
+          aria-label={pulse ? 'Google Диск, нужна синхронизация' : 'Google Диск'}
+          onClick={() => setIsOpen(true)}
+        >
+          <CloudIcon />
+        </Button>
+      </span>
       <DialogPresence>
         {isOpen && <SyncDialog onClose={() => setIsOpen(false)} />}
       </DialogPresence>

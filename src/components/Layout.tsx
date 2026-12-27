@@ -6,7 +6,9 @@ import { Header } from './Header';
 import styles from './Layout.module.scss';
 import { LoadError } from './LoadError';
 import { SaveError } from './SaveError';
+import { ScrollTopButton } from './ScrollTopButton';
 import { SyncErrorBanner } from './SyncErrorBanner';
+import { SyncReminder } from './SyncReminder';
 import { UnmarkedBanner } from './UnmarkedBanner';
 
 /** Страница плавно появляется. */
@@ -49,6 +51,8 @@ export function Layout() {
             <div ref={pageRef}>
               <Outlet />
             </div>
+            <ScrollTopButton />
+            <SyncReminder />
           </>
         )}
         {(loadState.status === 'corrupted' || loadState.status === 'failed') && (

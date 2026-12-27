@@ -10,7 +10,7 @@ import { WhenField } from '../../components/WhenField';
 import { getGoalDays, type Day } from '../../domain/days';
 import { removeEntry, saveEntry } from '../../domain/entries';
 import { QUALITY_WEIGHTS } from '../../domain/metrics';
-import { getMissedInWeek, isMoveLocked, saveReplacement } from '../../domain/moves';
+import { getMissedInWeek, isMoveLocked, saveReplacement, validateMove } from '../../domain/moves';
 import type { Goal, ISODate, Quality } from '../../domain/types';
 import { useAppStore } from '../../store/useAppStore';
 import { formatTime } from '../goal/scheduleText';
@@ -334,7 +334,13 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
                   label="Новая дата"
                   min={goal.start}
                   max={goal.end}
-                  hint={describeOtherPlans(goals, entries, goal.id, form) ?? 'В пределах срока цели'}
+                  isDisabled={(date) =>
+                    date === day.date || validateMove(goal, entries, day.date, date) !== null
+                  }
+                  hint={
+                    describeOtherPlans(goals, entries, goal.id, form) ??
+                    'Только свободные дни в пределах срока цели'
+                  }
                   {...bind('moveDate')}
                 />
                 {goal.kind === 'schedule' && <WhenField {...bind('moveTime')} />}

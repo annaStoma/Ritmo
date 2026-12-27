@@ -69,6 +69,12 @@ export const EmojiIcon = () => (
   </Icon>
 );
 
+export const UpIcon = () => (
+  <Icon>
+    <path d="M10 16V4.5M5.2 9L10 4.2 14.8 9" />
+  </Icon>
+);
+
 export const BackIcon = () => (
   <Icon>
     <path d="M16 10H4.5M9 5.2L4.2 10 9 14.8" />

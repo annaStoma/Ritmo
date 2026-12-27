@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button } from '../../components/Button';
+import { focusIfLost } from '../../components/focusIfLost';
 import { formatRange } from '../../components/formatDate';
 import { PlusIcon } from '../../components/icons';
+import { PageTitle } from '../../components/PageTitle';
 import { ProgressBar } from '../../components/ProgressBar';
 import { useToday } from '../../components/useToday';
 import { isInRange } from '../../domain/dates';
@@ -38,17 +40,13 @@ export function PeriodPage() {
   const isCurrent = isInRange(today, period);
   const markingGoal = periodGoals.find((goal) => goal.id === marking?.goal.id);
 
-  /** Отмеченная строка исчезает, а кнопки над списком выключаются: фокус без этого ушёл бы в начало страницы. */
-  const keepFocus = () => {
-    setTimeout(() => {
-      const active = document.activeElement;
-      if (!active || active === document.body || active.matches(':disabled')) blocksRef.current?.focus({ preventScroll: true });
-    });
-  };
+  // Отмеченная строка исчезает, а кнопки над списком выключаются
+  const keepFocus = () => focusIfLost(() => blocksRef.current);
   const scheduleGoal = periodGoals.find((goal) => goal.id === scheduleGoalId);
 
   return (
     <div className={styles.page}>
+      <PageTitle text={period.name} />
       <div>
         <Link to="/" className={styles.back}>
           Все периоды

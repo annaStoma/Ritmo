@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Button } from '../../components/Button';
 import { getGoalColors } from '../../components/goalColors';
+import { PageTitle } from '../../components/PageTitle';
 import { useToday } from '../../components/useToday';
 import { getGoalDays } from '../../domain/days';
 import type { ISODate } from '../../domain/types';
@@ -36,6 +37,7 @@ export function GoalPage() {
 
   return (
     <div className={styles.page} style={getGoalColors(goal.color)}>
+      <PageTitle text={goal.name} />
       <div>
         <Link to={`/periods/${period.id}`} className={styles.back}>
           {period.name}

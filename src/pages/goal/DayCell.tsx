@@ -1,38 +1,57 @@
 import type { DayState } from '../../domain/days';
+import type { ISODate } from '../../domain/types';
 import styles from './DayCell.module.scss';
 
-interface DayCellProps {
+interface DayCellLook {
   state: DayState;
   isToday?: boolean;
   number: number;
   note?: string;
-  /** Полное описание. Без него клетка только для вида, как в обозначениях */
-  label?: string;
-  /** Есть, если день можно отметить */
+}
+
+interface DayButtonProps extends DayCellLook {
+  date: ISODate;
+  /** Полное описание для скринридера */
+  label: string;
+  /** Tab останавливается только на одном дне календаря, по остальным ходят стрелками */
+  isTabStop: boolean;
+  /** Нет, если день нельзя отметить. Прочитать его с клавиатуры всё равно можно */
   onClick?: () => void;
 }
 
-export function DayCell({ state, isToday = false, number, note, label, onClick }: DayCellProps) {
-  const className = `${styles.cell} ${styles[state]} ${isToday ? styles.today : ''}`;
-  const content = (
+const getClassName = ({ state, isToday }: DayCellLook) =>
+  `${styles.cell} ${styles[state]} ${isToday ? styles.today : ''}`;
+
+function CellContent({ number, note }: DayCellLook) {
+  return (
     <>
       <span className={styles.number}>{number}</span>
       {note && <span className={styles.note}>{note}</span>}
     </>
   );
-  if (onClick) {
-    return (
-      <button type="button" className={className} aria-label={label} onClick={onClick}>
-        {content}
-      </button>
-    );
-  }
+}
+
+/** Клетка только для вида, как в обозначениях. */
+export function DayCell(props: DayCellLook) {
   return (
-    <div
-      className={className}
-      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
-    >
-      {content}
+    <div className={getClassName(props)} aria-hidden="true">
+      <CellContent {...props} />
     </div>
+  );
+}
+
+export function DayButton({ date, label, isTabStop, onClick, ...look }: DayButtonProps) {
+  return (
+    <button
+      type="button"
+      className={getClassName(look)}
+      data-date={date}
+      tabIndex={isTabStop ? 0 : -1}
+      aria-label={label}
+      aria-disabled={!onClick}
+      onClick={onClick}
+    >
+      <CellContent {...look} />
+    </button>
   );
 }

@@ -1,7 +1,8 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
+import { focusIfLost } from '../../components/focusIfLost';
 import { formatDate } from '../../components/formatDate';
 import { formatNumber, parseNumber } from '../../components/formatNumber';
 import { saveGoal } from '../../domain/goals';
@@ -20,6 +21,7 @@ interface ResultDialogProps {
 export function ResultDialog({ goal, result, today, onClose }: ResultDialogProps) {
   const update = useAppStore((state) => state.update);
   const formId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
   const [value, setValue] = useState('');
   const [date, setDate] = useState(today);
   // Удаление, как и новое значение, применяется только по кнопке «Сохранить»
@@ -38,7 +40,10 @@ export function ResultDialog({ goal, result, today, onClose }: ResultDialogProps
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     setIsSubmitted(true);
-    if (valueError || dateError) return;
+    if (valueError || dateError) {
+      setTimeout(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      return;
+    }
     const next = parsed === null ? measurements : setMeasurement(measurements, { date, value: parsed });
     update((data) => saveGoal(data, { ...goal, measurements: next }));
     onClose();
@@ -57,7 +62,7 @@ export function ResultDialog({ goal, result, today, onClose }: ResultDialogProps
         </>
       }
     >
-      <form id={formId} className={styles.form} noValidate onSubmit={handleSubmit}>
+      <form ref={formRef} id={formId} className={styles.form} noValidate onSubmit={handleSubmit}>
         <Field
           label={label}
           inputMode="decimal"
@@ -89,7 +94,10 @@ export function ResultDialog({ goal, result, today, onClose }: ResultDialogProps
                 <Button
                   variant="quiet"
                   aria-label={`Удалить значение за ${formatDate(item.date)}`}
-                  onClick={() => setMeasurements(measurements.filter((other) => other !== item))}
+                  onClick={() => {
+                    setMeasurements(measurements.filter((other) => other !== item));
+                    focusIfLost(() => formRef.current?.querySelector('input'));
+                  }}
                 >
                   Удалить
                 </Button>

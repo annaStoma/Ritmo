@@ -1,11 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { formatDate } from '../../components/formatDate';
-import { getWeekday } from '../../domain/dates';
+import { getWeekday, isInRange } from '../../domain/dates';
 import type { Day } from '../../domain/days';
 import { getMonths, type Month } from '../../domain/months';
 import type { Goal, ISODate } from '../../domain/types';
 import { getStatusOptions } from '../day/dayForm';
-import { DayCell } from './DayCell';
+import { clampDate, getDateByKey } from './calendarKeys';
+import { DayButton } from './DayCell';
 import { describeDay, getCellNote } from './dayText';
 import styles from './GoalCalendar.module.scss';
 import { WEEKDAYS } from './scheduleText';
@@ -29,6 +30,9 @@ interface GoalCalendarProps {
 
 export function GoalCalendar({ goal, days, today, onSelect }: GoalCalendarProps) {
   const currentRef = useRef<HTMLElement>(null);
+  const [focusedDate, setFocusedDate] = useState(today);
+  // После переключения на другую цель прежний день может быть вне её срока
+  const tabStop = isInRange(focusedDate, goal) ? focusedDate : clampDate(today, goal);
 
   // Только при открытии страницы: при переключении целей прокрутка сбивала бы с толку
   useEffect(() => {
@@ -39,10 +43,28 @@ export function GoalCalendar({ goal, days, today, onSelect }: GoalCalendarProps)
     if (visible < (bottom - top) / 2) month.scrollIntoView({ block: 'nearest' });
   }, []);
 
+  const getDate = (event: FocusEvent | KeyboardEvent) =>
+    event.target instanceof HTMLElement ? event.target.dataset.date : undefined;
+
+  const handleFocus = (event: FocusEvent) => {
+    const date = getDate(event);
+    if (date) setFocusedDate(date);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    // Alt и стрелка это «Назад» в браузере
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const date = getDate(event);
+    const target = date && getDateByKey(event.key, date, goal);
+    if (!target) return;
+    event.preventDefault();
+    event.currentTarget.querySelector<HTMLElement>(`[data-date="${target}"]`)?.focus();
+  };
+
   return (
     <section className={styles.calendar} aria-labelledby="calendar-title">
       <h2 id="calendar-title">Календарь</h2>
-      <div className={styles.months}>
+      <div className={styles.months} onFocus={handleFocus} onKeyDown={handleKeyDown}>
         {getMonths(days, today).map((month) => (
           <section
             key={month.id}
@@ -63,7 +85,9 @@ export function GoalCalendar({ goal, days, today, onSelect }: GoalCalendarProps)
               {month.cells.map(({ date, day }) => (
                 <li key={date} style={{ gridColumnStart: getWeekday(date) }}>
                   {day ? (
-                    <DayCell
+                    <DayButton
+                      date={date}
+                      isTabStop={date === tabStop}
                       state={day.state}
                       isToday={day.isToday}
                       number={Number(date.slice(8))}

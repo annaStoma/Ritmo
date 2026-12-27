@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PlusIcon } from '../../components/icons';
+import { PageTitle } from '../../components/PageTitle';
 import { plural } from '../../components/plural';
 import { useToday } from '../../components/useToday';
 import { removePeriod, sortPeriods } from '../../domain/periods';
@@ -17,7 +18,6 @@ export function PeriodsPage() {
   const { periods, goals, entries } = useAppStore((state) => state.data);
   const update = useAppStore((state) => state.update);
   const today = useToday();
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const close = () => setDialog(null);
 
@@ -30,12 +30,6 @@ export function PeriodsPage() {
     return `Вместе с ним удалятся ${plural(ids.size, 'цель', 'цели', 'целей')} и ${plural(entryCount, 'отметка', 'отметки', 'отметок')}.`;
   };
 
-  const handleDelete = (period: Period) => {
-    update((data) => removePeriod(data, period.id));
-    // Кнопка, которая открыла окно, исчезает вместе с карточкой
-    setTimeout(() => headingRef.current?.focus());
-  };
-
   const addButton = (
     <Button variant="primary" onClick={() => setDialog({ type: 'create' })}>
       <PlusIcon />
@@ -45,10 +39,9 @@ export function PeriodsPage() {
 
   return (
     <div className={styles.page}>
+      <PageTitle text="Периоды" />
       <div className={styles.header}>
-        <h1 ref={headingRef} tabIndex={-1}>
-          Периоды
-        </h1>
+        <h1>Периоды</h1>
         {periods.length > 0 && addButton}
       </div>
 
@@ -80,7 +73,7 @@ export function PeriodsPage() {
         <ConfirmDialog
           title={`Удалить период «${dialog.period.name}»?`}
           confirmLabel="Удалить"
-          onConfirm={() => handleDelete(dialog.period)}
+          onConfirm={() => update((data) => removePeriod(data, dialog.period.id))}
           onClose={close}
         >
           <p>{describeContents(dialog.period)} Отменить удаление нельзя.</p>

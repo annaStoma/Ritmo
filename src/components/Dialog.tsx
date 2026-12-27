@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Button } from './Button';
 import styles from './Dialog.module.scss';
+import { focusIfLost, getMain } from './focusIfLost';
 import { CloseIcon } from './icons';
 
 interface DialogProps {
@@ -25,7 +26,10 @@ export function Dialog({ title, size = 'normal', children, footer, onClose }: Di
     const isRadio = first instanceof HTMLInputElement && first.type === 'radio';
     const checked = isRadio ? dialog?.querySelector<HTMLElement>('input:checked') : null;
     (checked ?? first)?.focus();
-    return () => dialog?.close();
+    return () => {
+      dialog?.close();
+      focusIfLost(getMain);
+    };
   }, []);
 
   return (

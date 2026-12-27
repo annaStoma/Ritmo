@@ -17,8 +17,12 @@
 button.cell {
   cursor: pointer;
 
-  &:hover {
+  &:hover:not([aria-disabled='true']) {
     box-shadow: 0 0 0 2px var(--color-control-border);
+  }
+
+  &[aria-disabled='true'] {
+    cursor: default;
   }
 }
 

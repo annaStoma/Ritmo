@@ -34,7 +34,7 @@
 
 .delete {
   // На телефоне отдельной строкой, чтобы «Отмена» и «Сохранить» стояли рядом
-  width: 100%;
+  width: calc(100% + 12px);
   margin-left: -12px;
 
   @include from-tablet {

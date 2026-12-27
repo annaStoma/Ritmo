@@ -5,3 +5,37 @@ $tablet: 640px;
     @content;
   }
 }
+
+/// Ссылка в карточке: нажимается вся карточка. Карточке нужен position: relative.
+@mixin card-link {
+  text-decoration: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-card);
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 3px solid var(--color-focus);
+      outline-offset: 2px;
+    }
+  }
+}
+
+@mixin back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-size);
+  margin-top: -12px;
+  font-size: 15px;
+  color: var(--color-text-secondary);
+}

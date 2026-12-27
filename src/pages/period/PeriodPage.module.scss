@@ -1,0 +1,88 @@
+@use '../../styles/mixins' as *;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.back {
+  @include back-link;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 40px;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  p {
+    font-size: 15px;
+    color: var(--color-text-secondary);
+  }
+}
+
+.progress {
+  display: flex;
+  flex: 0 1 380px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: min(280px, 100%);
+
+  p {
+    font-size: 15px;
+    font-weight: 600;
+  }
+}
+
+.goals {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.goalsHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  h2 {
+    font-size: 20px;
+  }
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 48px 20px;
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  text-align: center;
+
+  p {
+    font-size: 18px;
+    font-weight: 600;
+  }
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

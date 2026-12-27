@@ -6,6 +6,7 @@
   height: 100%;
   max-height: none;
   padding: 0;
+  overflow: hidden;
   border: 0;
   background: var(--color-card);
   color: inherit;
@@ -16,10 +17,21 @@
 
   @include from-tablet {
     width: calc(100% - 48px);
-    max-width: 560px;
     height: fit-content;
     max-height: calc(100% - 48px);
     border-radius: var(--radius-dialog);
+  }
+}
+
+.normal {
+  @include from-tablet {
+    max-width: 560px;
+  }
+}
+
+.wide {
+  @include from-tablet {
+    max-width: 680px;
   }
 }
 
@@ -28,7 +40,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  min-height: 100%;
+  height: 100%;
 
   h2 {
     padding-right: 40px;
@@ -38,6 +50,8 @@
   padding: 20px 16px 16px;
 
   @include from-tablet {
+    height: auto;
+    max-height: calc(100dvh - 48px);
     padding: 26px 28px 20px;
   }
 }
@@ -56,7 +70,13 @@
 .body {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   gap: 12px;
+  min-height: 0;
+  // Запас, чтобы прокрутка не обрезала рамку фокуса
+  margin: -6px;
+  padding: 6px;
+  overflow-y: auto;
 }
 
 .footer {
@@ -64,6 +84,5 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: auto;
-  padding-top: 12px;
+  padding-top: 4px;
 }

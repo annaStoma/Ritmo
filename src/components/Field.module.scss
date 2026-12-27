@@ -29,6 +29,27 @@
   }
 }
 
+textarea.input {
+  height: auto;
+  min-height: 72px;
+  padding: 10px 14px;
+  resize: vertical;
+}
+
+.input:disabled {
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+}
+
+.input::placeholder {
+  color: var(--color-placeholder);
+}
+
+.hint {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
 .error {
   font-size: 14px;
   color: var(--color-error);

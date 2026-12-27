@@ -1,8 +1,8 @@
 import { Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
-import { GoalPage } from './pages/GoalPage';
+import { GoalPage } from './pages/goal/GoalPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { PeriodPage } from './pages/PeriodPage';
+import { PeriodPage } from './pages/period/PeriodPage';
 import { PeriodsPage } from './pages/periods/PeriodsPage';
 
 export function App() {

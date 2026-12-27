@@ -1,0 +1,68 @@
+@use '../../styles/mixins' as *;
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 20px;
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: auto;
+  overflow-wrap: anywhere;
+
+  h3 {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 19px;
+    font-weight: 700;
+  }
+
+  a {
+    min-width: 0;
+
+    @include card-link;
+  }
+
+  p {
+    font-size: 15px;
+    color: var(--color-text-secondary);
+  }
+}
+
+.mark {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.indicator {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+  font-size: 15px;
+
+  span {
+    color: var(--color-text-secondary);
+  }
+
+  strong {
+    font-weight: 600;
+  }
+}

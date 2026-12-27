@@ -5,13 +5,14 @@ import { CloseIcon } from './icons';
 
 interface DialogProps {
   title: string;
+  size?: 'normal' | 'wide';
   children: ReactNode;
   footer: ReactNode;
   onClose: () => void;
 }
 
 /** Открыт, пока отрисован. Чтобы закрыть, родитель убирает его в onClose. */
-export function Dialog({ title, children, footer, onClose }: DialogProps) {
+export function Dialog({ title, size = 'normal', children, footer, onClose }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -19,13 +20,17 @@ export function Dialog({ title, children, footer, onClose }: DialogProps) {
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    // Иначе Chrome ставит фокус на прокручиваемую область, а не на первое поле
+    const first = dialog?.querySelector<HTMLElement>('input, textarea, button');
+    const isRadio = first instanceof HTMLInputElement && first.type === 'radio';
+    (isRadio ? dialog?.querySelector<HTMLElement>('input:checked') : first)?.focus();
     return () => dialog?.close();
   }, []);
 
   return (
     <dialog
       ref={ref}
-      className={styles.dialog}
+      className={`${styles.dialog} ${styles[size]}`}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();

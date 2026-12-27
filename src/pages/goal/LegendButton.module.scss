@@ -1,7 +1,7 @@
 .cloud {
   padding: 18px;
   border-radius: var(--radius-card);
-  // Кнопка над левым углом облачка, а если справа не хватило места, то над правым
+  // Кнопка над правым углом облачка, а если слева не хватило места, то над левым
   transform-origin: 22px -8px;
 
   &[data-position='bottom-end'] {

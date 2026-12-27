@@ -25,7 +25,7 @@ describe('метрики по расписанию', () => {
   it('совпадают с проверочным примером', () => {
     const metrics = measure(goal, entries);
     expect(past).toHaveLength(38);
-    expect(metrics).toMatchObject({ counted: 38, done: 33, unmarked: 1, totalPlanned: 171 });
+    expect(metrics).toMatchObject({ counted: 38, done: 33, ahead: 133, unmarked: 1, totalPlanned: 171 });
     expect(percent(metrics.regularity)).toBe(87);
     // 26,3 балла из 171 дня срока
     expect(percent(metrics.progress)).toBe(15);
@@ -87,6 +87,7 @@ describe('метрики по расписанию', () => {
     expect(measure(goal, [], '2027-01-01')).toEqual({
       counted: 0,
       done: 0,
+      ahead: 171,
       regularity: null,
       progress: 0,
       forecast: null,

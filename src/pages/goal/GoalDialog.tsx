@@ -157,10 +157,9 @@ export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted 
             onChange={(kind) => change({ kind })}
           />
         )}
-        <NameField placeholder={PLACEHOLDERS[form.kind].name} {...bind('name')} />
+        <NameField isRequired placeholder={PLACEHOLDERS[form.kind].name} {...bind('name')} />
         <TextAreaField
           label="Описание"
-          hint="Необязательно"
           placeholder={PLACEHOLDERS[form.kind].description}
           {...bind('description')}
         />
@@ -179,15 +178,17 @@ export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted 
 
         {form.kind === 'savings' && (
           <div className={styles.four}>
-            <Field label="Сумма цели" inputMode="decimal" {...bind('targetAmount')} />
+            <Field label="Сумма цели" isRequired inputMode="decimal" {...bind('targetAmount')} />
             <SelectField
               label="Валюта"
+              isRequired
               options={getCurrencies(form.currency)}
               {...bind('currency')}
             />
-            <Field label="Взнос в месяц" inputMode="decimal" {...bind('monthlyAmount')} />
+            <Field label="Взнос в месяц" isRequired inputMode="decimal" {...bind('monthlyAmount')} />
             <Field
               label="День месяца"
+              isRequired
               inputMode="numeric"
               hint={
                 isDayChanged

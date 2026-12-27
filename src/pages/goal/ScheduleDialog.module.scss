@@ -44,8 +44,14 @@
 }
 
 .total {
-  flex: 1 1 100%;
-  padding: 10px 14px;
+  display: flex;
+  // На телефоне занимает всё место рядом с «Добавить занятие», чтобы «Отмена» ушла на строку ниже
+  flex: 1 1 calc(100% - 210px);
+  flex-wrap: wrap;
+  align-content: center;
+  column-gap: 5px;
+  min-width: 0;
+  padding: 4px 12px;
   border-radius: var(--radius-control);
   background: var(--color-day-empty);
 
@@ -55,6 +61,6 @@
   }
 
   @include from-tablet {
-    flex: 1 1 auto;
+    flex-basis: 0;
   }
 }

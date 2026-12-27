@@ -83,22 +83,29 @@ button.cell {
 }
 
 .good,
-.contributed {
-  background: var(--goal-strong);
-  color: var(--color-on-goal);
+.contributed,
+.fine,
+.medium,
+.bad {
+  background: color-mix(in srgb, var(--goal-day) var(--strength), transparent);
+  color: var(--color-on-day);
 }
 
-// Между «отлично» и «средне»
+.good,
+.contributed {
+  --strength: var(--day-good);
+}
+
 .fine {
-  background: color-mix(in srgb, var(--goal-strong) 45%, var(--goal-medium));
+  --strength: var(--day-fine);
 }
 
 .medium {
-  background: var(--goal-medium);
+  --strength: var(--day-medium);
 }
 
 .bad {
-  background: var(--goal-light);
+  --strength: var(--day-bad);
 }
 
 .missed {
@@ -115,20 +122,8 @@ button.cell {
   border: 3px solid var(--color-today);
 }
 
-// Двойная рамка: в этот день несколько занятий
+// Внизу точки по числу занятий, число дня чуть выше
 .combined {
   position: relative;
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 1px;
-    border: 1.5px solid color-mix(in srgb, currentColor 45%, transparent);
-    border-radius: 5px;
-    pointer-events: none;
-  }
-
-  &.planned::after {
-    border-color: color-mix(in srgb, var(--goal-line) var(--day-line-strength), transparent);
-  }
+  padding-bottom: 6px;
 }

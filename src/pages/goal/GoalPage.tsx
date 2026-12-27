@@ -45,8 +45,10 @@ export function GoalPage() {
         <BackLink to={`/periods/${period.id}`}>Все цели</BackLink>
         <div className={styles.header}>
           <div className={styles.heading}>
-            <h1 title={goal.name}>{goal.name}</h1>
-            <PriorityBadge priority={goal.priority} />
+            <div className={styles.title}>
+              <h1 title={goal.name}>{goal.name}</h1>
+              <PriorityBadge priority={goal.priority} />
+            </div>
             {goal.description && <p className={styles.description}>{goal.description}</p>}
             <ul className={styles.schedule}>
               {describeSchedule(goal, today).map((line) => (
@@ -55,15 +57,15 @@ export function GoalPage() {
             </ul>
           </div>
           <div className={styles.actions}>
-            <div className={styles.legend}>
-              <LegendButton goal={goal} />
-            </div>
             <Button onClick={guardEdit(() => setDialog('goal'))}>Изменить цель</Button>
             {goal.kind === 'schedule' && (
               <Button variant="primary" onClick={guardEdit(() => setDialog('schedule'))}>
                 Расписание
               </Button>
             )}
+            <div className={styles.legend}>
+              <LegendButton goal={goal} />
+            </div>
           </div>
         </div>
       </div>

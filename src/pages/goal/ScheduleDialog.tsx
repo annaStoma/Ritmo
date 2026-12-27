@@ -120,6 +120,10 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
       onClose={onClose}
       footer={
         <>
+          <Button onClick={addSlot}>
+            <PlusIcon />
+            Добавить занятие
+          </Button>
           <p className={styles.total} role="status">
             <span>За весь срок</span>{' '}
             <strong>{plural(count, 'день', 'дня', 'дней')}</strong>
@@ -136,7 +140,6 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
           {slots.map(({ id, name = '', weekdays, time }, index) => (
             <li key={id}>
               <NameField
-                hint="Необязательно"
                 autoComplete="off"
                 placeholder={index === 0 ? 'Силовая' : 'Кардио'}
                 value={name}
@@ -168,12 +171,6 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
             </li>
           ))}
         </ul>
-        <div>
-          <Button onClick={addSlot}>
-            <PlusIcon />
-            Добавить занятие
-          </Button>
-        </div>
         {replaced.length > 0 && (
           <div className={styles.note}>
             <p>После сохранения это расписание перестанет действовать:</p>

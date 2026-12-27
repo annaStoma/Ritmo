@@ -9,19 +9,14 @@ export const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 /** «19:00» или «весь день» */
 export const formatTime = (time: string) => (time === ALL_DAY ? 'весь день' : time);
 
-/** «Силовая», а если занятий несколько и время у них разное: «Кардио 18:00, Силовая 19:00» */
-export function describeActivities({ name, time, activities }: PlannedItem): string {
-  if (!activities || activities.every((item) => item.time === time)) return name ?? '';
-  return activities
-    .map((item) => [item.name, formatTime(item.time)].filter(Boolean).join(' '))
-    .join(', ');
-}
-
-/** То же вместе со временем: «Силовая, 19:00» */
-export function describePlan(planned: PlannedItem): string {
-  const text = describeActivities(planned);
-  const hasTimes = text !== (planned.name ?? '');
-  return [text, !hasTimes && planned.time && formatTime(planned.time)].filter(Boolean).join(', ');
+/** «Силовая, 19:00», а если занятий несколько и время разное: «Кардио 18:00, Силовая 19:00» */
+export function describePlan({ name, time, activities }: PlannedItem): string {
+  if (activities?.some((item) => item.time !== time)) {
+    return activities
+      .map((item) => [item.name, formatTime(item.time)].filter(Boolean).join(' '))
+      .join(', ');
+  }
+  return [name, time && formatTime(time)].filter(Boolean).join(', ');
 }
 
 /** «пн, ср, пт в 19:00», «каждый день, весь день» */

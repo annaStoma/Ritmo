@@ -19,16 +19,11 @@
 
 // Чем ближе конец срока, тем обводка ярче. Сам цвет приходит из getDeadlineColor
 .active {
-  --glow: color-mix(in srgb, var(--deadline) calc(35% + 65% * var(--closeness)), transparent);
-
-  border-color: var(--glow);
-
-  &,
-  &:hover {
-    box-shadow:
-      var(--shadow-card),
-      0 0 calc(2px + 14px * var(--closeness)) var(--glow);
-  }
+  border-color: color-mix(
+    in srgb,
+    var(--deadline) calc(35% + 65% * var(--closeness)),
+    transparent
+  );
 }
 
 .ended {

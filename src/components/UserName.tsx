@@ -1,27 +1,30 @@
 import { useId, useState, type FormEvent } from 'react';
-import { Button } from '../../components/Button';
-import { Dialog } from '../../components/Dialog';
-import { DialogPresence } from '../../components/DialogPresence';
-import { Field } from '../../components/Field';
-import { EditIcon } from '../../components/icons';
-import { guardEdit } from '../../components/useSyncWarning';
-import { useAppStore } from '../../store/useAppStore';
+import { Button } from './Button';
+import { Dialog } from './Dialog';
+import { DialogPresence } from './DialogPresence';
+import { Field } from './Field';
+import { UserIcon } from './icons';
+import { guardEdit } from './useSyncWarning';
+import { useAppStore } from '../store/useAppStore';
 import styles from './UserName.module.scss';
 
-/** Приветствие по имени над списком сроков. Имя можно ввести, изменить или убрать. */
+/** Пользователь в шапке: кружок с первой буквой имени и приветствие. Нажатие открывает имя. */
 export function UserName() {
+  const isReady = useAppStore((state) => state.loadState.status === 'ready');
   const name = useAppStore((state) => state.data.userName);
   const [isOpen, setIsOpen] = useState(false);
+  if (!isReady) return null;
+
+  const [initial] = name ?? '';
   return (
     <div className={styles.user}>
-      {name && <p>Привет, {name}!</p>}
       <Button
         variant="quiet"
-        aria-label={name ? 'Изменить имя' : undefined}
+        aria-label={name ? `Привет, ${name}! Изменить имя` : 'Указать имя'}
         onClick={guardEdit(() => setIsOpen(true))}
       >
-        <EditIcon />
-        {!name && 'Указать имя'}
+        <span className={styles.avatar}>{initial?.toUpperCase() ?? <UserIcon />}</span>
+        {name && <span className={styles.greeting}>Привет, {name}!</span>}
       </Button>
       <DialogPresence>
         {isOpen && <UserNameDialog name={name ?? ''} onClose={() => setIsOpen(false)} />}

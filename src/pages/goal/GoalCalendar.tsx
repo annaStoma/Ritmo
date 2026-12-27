@@ -90,7 +90,7 @@ export function GoalCalendar({ goal, days, today, onSelect }: GoalCalendarProps)
                       isTabStop={date === tabStop}
                       state={day.state}
                       isToday={day.isToday}
-                      isCombined={Boolean(day.planned?.activities)}
+                      activityCount={day.planned?.activities?.length}
                       number={Number(date.slice(8))}
                       note={getCellNote(day)}
                       label={describeDay(goal, day)}

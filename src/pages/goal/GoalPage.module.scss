@@ -28,6 +28,14 @@
   }
 }
 
+// Метка важности справа от названия, по центру
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
 .description {
   color: var(--color-text-secondary);
   white-space: pre-line;
@@ -42,7 +50,7 @@
 
 // У кнопки без рамки свои поля, поэтому сдвигаем: так все три кнопки помещаются в ряд на телефоне
 .legend {
-  margin: 0 -6px 0 -12px;
+  margin: 0 -12px 0 -6px;
 }
 
 .actions {

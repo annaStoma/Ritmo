@@ -24,7 +24,7 @@ interface Summary {
 }
 
 function getScheduleSummary(days: Day[]): Summary {
-  const { regularity, progress, forecast, counted, done, unmarked, excused, scheduled, totalPlanned } =
+  const { progress, forecast, ahead, done, unmarked, excused, scheduled, totalPlanned } =
     getScheduleMetrics(days);
   return {
     total: {
@@ -34,19 +34,19 @@ function getScheduleSummary(days: Day[]): Summary {
     },
     metrics: [
       {
-        label: 'Сделано на сегодня',
-        value: regularity === null ? null : `${done} из ${counted}`,
-        note: 'из дней, которые уже прошли',
-      },
-      {
         label: 'Прогресс',
         value: progress === null ? null : formatPercent(progress),
         note: 'за весь срок, с учётом оценок',
       },
       {
+        label: 'Осталось',
+        value: plural(ahead, 'день', 'дня', 'дней'),
+        note: 'впереди до конца срока',
+      },
+      {
         label: 'Прогноз',
         value: forecast === null ? null : String(Math.round(forecast)),
-        note: `${outOf(totalPlanned)} к концу срока`,
+        note: `${outOf(totalPlanned)} к концу срока, если продолжать так же`,
       },
       ...(unmarked > 0
         ? [{ label: 'Не отмечено', value: String(unmarked), note: 'считаем несделанными' }]

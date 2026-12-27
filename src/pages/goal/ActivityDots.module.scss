@@ -1,0 +1,20 @@
+// Родителю нужен position: relative
+.dots {
+  position: absolute;
+  right: 0;
+  bottom: 3px;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  font-size: 9px;
+  line-height: 1;
+  pointer-events: none;
+
+  i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+}

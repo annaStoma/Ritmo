@@ -1,5 +1,7 @@
 import { Chip } from '@mantine/core';
 import { useId } from 'react';
+import { RequiredMark } from '../../components/RequiredMark';
+import { ActivityDots } from './ActivityDots';
 import { WEEKDAYS } from './scheduleText';
 import styles from './WeekdayPicker.module.scss';
 
@@ -29,27 +31,10 @@ export function WeekdayPicker({ value, others, error, onChange }: WeekdayPickerP
   const shared = value.filter((day) => others.has(day));
   return (
     <fieldset className={styles.group} aria-describedby={error ? errorId : undefined}>
-      <legend>Дни недели</legend>
-      <div className={styles.days}>
-        {WEEKDAYS.map((label, index) => {
-          const day = index + 1;
-          const isChecked = value.includes(day);
-          return (
-            <Chip
-              key={day}
-              aria-label={FULL_NAMES[index]}
-              aria-invalid={Boolean(error)}
-              checked={isChecked}
-              classNames={{ root: styles.chip, input: styles.input, label: `${styles.day} ${others.has(day) ? styles.busy : ''}`, iconWrapper: styles.icon }}
-              onChange={() =>
-                onChange(isChecked ? value.filter((item) => item !== day) : [...value, day].sort())
-              }
-            >
-              {label}
-            </Chip>
-          );
-        })}
-      </div>
+      <legend>
+        Дни недели
+        <RequiredMark />
+      </legend>
       <Chip
         className={styles.all}
         classNames={{ label: styles.allLabel }}
@@ -58,6 +43,28 @@ export function WeekdayPicker({ value, others, error, onChange }: WeekdayPickerP
       >
         Каждый день
       </Chip>
+      <div className={styles.days}>
+        {WEEKDAYS.map((label, index) => {
+          const day = index + 1;
+          const isChecked = value.includes(day);
+          const otherCount = others.get(day)?.length ?? 0;
+          return (
+            <Chip
+              key={day}
+              aria-label={FULL_NAMES[index]}
+              aria-invalid={Boolean(error)}
+              checked={isChecked}
+              classNames={{ root: styles.chip, input: styles.input, label: styles.day, iconWrapper: styles.icon }}
+              onChange={() =>
+                onChange(isChecked ? value.filter((item) => item !== day) : [...value, day].sort())
+              }
+            >
+              {label}
+              {otherCount > 0 && <ActivityDots count={otherCount + (isChecked ? 1 : 0)} />}
+            </Chip>
+          );
+        })}
+      </div>
       {shared.length > 0 && (
         <p className={styles.shared}>
           В один день с другими:{' '}

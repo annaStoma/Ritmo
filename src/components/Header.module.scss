@@ -29,13 +29,21 @@
   font-weight: 700;
   letter-spacing: -0.03em;
   text-decoration: none;
+
+  // На телефоне справа вход, облако, тема и пользователь: остаётся только значок
+  @media (max-width: 479.98px) {
+    span {
+      display: none;
+    }
+  }
 }
 
 .actions {
   display: flex;
   align-items: center;
-  // Значок темы стоит вровень с краем страницы
-  margin-right: -12px;
+  min-width: 0;
+  // Кружок пользователя стоит вровень с краем страницы
+  margin-right: -8px;
 
   @include from-tablet {
     gap: 4px;

@@ -2,12 +2,14 @@
 
 .group {
   @include option-group;
+
+  position: relative;
 }
 
 .days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
+  gap: 4px;
 }
 
 .chip {
@@ -20,30 +22,20 @@
 }
 
 .day {
+  position: relative;
   transition:
     background-color 160ms ease,
     color 160ms ease,
     transform 120ms ease;
   display: flex;
   justify-content: center;
-  height: var(--tap-size);
+  height: calc(var(--tap-size) - 6px);
   padding: 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
 
   &:active:not([data-disabled]) {
     transform: scale(0.95);
-  }
-}
-
-// День уже занят другим занятием: рамка, а если выбран и здесь, она становится двойной
-.busy {
-  border-color: var(--color-accent);
-
-  &[data-checked] {
-    box-shadow:
-      0 0 0 2px var(--color-card),
-      0 0 0 3.5px var(--color-accent);
   }
 }
 
@@ -59,13 +51,18 @@
   display: none;
 }
 
+// В одной строке с подписью «Дни недели»
 .all {
-  margin-top: 8px;
+  position: absolute;
+  // Отсчёт идёт от низа подписи: так браузер считает внутри fieldset
+  top: -32px;
+  right: 0;
 }
 
 .allLabel {
-  height: var(--tap-size);
-  font-size: 14px;
+  height: 28px;
+  padding: 0 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 

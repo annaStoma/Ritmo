@@ -7,6 +7,8 @@ interface FieldInfo {
   label: string;
   hint?: string;
   error?: string | null;
+  /** Красная звёздочка у подписи */
+  isRequired?: boolean;
 }
 
 interface ValueProps extends FieldInfo {
@@ -15,8 +17,9 @@ interface ValueProps extends FieldInfo {
 }
 
 /** Под полем либо ошибка, либо подсказка. */
-const getInfo = ({ label, hint, error }: FieldInfo) => ({
+const getInfo = ({ label, hint, error, isRequired = false }: FieldInfo) => ({
   label,
+  required: isRequired,
   error: error || undefined,
   description: error ? undefined : hint,
 });
@@ -36,6 +39,7 @@ export function Field({
   label,
   hint,
   error,
+  isRequired,
   inputRef,
   rightSection,
   onChange,
@@ -46,7 +50,7 @@ export function Field({
       {...props}
       {...(inputRef && { ref: inputRef })}
       rightSection={rightSection}
-      {...getInfo({ label, hint, error })}
+      {...getInfo({ label, hint, error, isRequired })}
       onChange={(event) => onChange(event.currentTarget.value)}
     />
   );
@@ -56,13 +60,14 @@ export function TextAreaField({
   label,
   hint,
   error,
+  isRequired,
   onChange,
   ...props
 }: ValueProps & { placeholder?: string }) {
   return (
     <Textarea
       {...props}
-      {...getInfo({ label, hint, error })}
+      {...getInfo({ label, hint, error, isRequired })}
       autosize
       minRows={2}
       maxRows={6}
@@ -75,6 +80,7 @@ export function SelectField({
   label,
   hint,
   error,
+  isRequired,
   options,
   onChange,
   ...props
@@ -82,7 +88,7 @@ export function SelectField({
   return (
     <Select
       {...props}
-      {...getInfo({ label, hint, error })}
+      {...getInfo({ label, hint, error, isRequired })}
       data={options}
       allowDeselect={false}
       onChange={(value) => value && onChange(value)}
@@ -98,6 +104,7 @@ export function DateField({
   label,
   hint,
   error,
+  isRequired,
   value,
   onChange,
   min,
@@ -112,7 +119,7 @@ export function DateField({
   const [isOpen, setIsOpen] = useState(false);
   return (
     <DateInput
-      {...getInfo({ label, hint, error })}
+      {...getInfo({ label, hint, error, isRequired })}
       value={value || null}
       valueFormat={DATE_FORMAT}
       dateParser={parseDateText}
@@ -129,13 +136,13 @@ export function DateField({
 }
 
 /** Значение в виде HH:mm, пустая строка, пока время не введено целиком. */
-export function TimeField({ label, hint, error, value, onChange }: ValueProps) {
+export function TimeField({ label, hint, error, isRequired, value, onChange }: ValueProps) {
   // Открытием управляем сами: встроенное не закрывает список по Esc
   const [isOpen, setIsOpen] = useState(false);
   const inputProps = getEscapeProps(isOpen);
   return (
     <TimePicker
-      {...getInfo({ label, hint, error })}
+      {...getInfo({ label, hint, error, isRequired })}
       value={value}
       withDropdown
       minutesStep={5}

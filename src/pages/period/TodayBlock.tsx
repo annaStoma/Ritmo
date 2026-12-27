@@ -5,8 +5,9 @@ import { useCurrentTime } from '../../components/useToday';
 import type { Session } from '../../domain/sessions';
 import type { ISODate } from '../../domain/types';
 import { GoalMark } from '../day/GoalMark';
+import { PlanList } from '../day/PlanList';
 import { STATE_NAMES } from '../goal/dayText';
-import { describeActivities, formatTime } from '../goal/scheduleText';
+import { formatTime } from '../goal/scheduleText';
 import styles from './TodayBlock.module.scss';
 
 /** Отдельно, чтобы раз в минуту перерисовывались только часы. */
@@ -43,18 +44,25 @@ export function TodayBlock({ sessions, today, onMark }: TodayBlockProps) {
             const title =
               goal.kind === 'savings'
                 ? formatMoney(day.entry?.amount ?? goal.monthlyAmount, goal.currency)
-                : day.planned
-                  ? describeActivities(day.planned)
-                  : name;
+                : name;
+            const { planned } = day;
+            // У нескольких занятий время своё, поэтому оно стоит рядом с каждым
+            const isCombined = Boolean(planned?.activities);
             const action = day.entry ? 'Изменить' : 'Отметить';
             return (
               <li key={goal.id}>
-                <span className={styles.time}>
-                  {goal.kind === 'savings' ? 'Взнос' : formatTime(time ?? '–')}
-                </span>
+                {!isCombined && (
+                  <span className={styles.time}>
+                    {goal.kind === 'savings' ? 'Взнос' : formatTime(time ?? '–')}
+                  </span>
+                )}
                 <div className={styles.session}>
-                  {title && <strong>{title}</strong>}
-                  <GoalMark goal={goal} isTitle={!title} />
+                  {planned && isCombined ? (
+                    <PlanList planned={planned} />
+                  ) : (
+                    title && <strong>{title}</strong>
+                  )}
+                  <GoalMark goal={goal} isTitle={!title && !isCombined} />
                   {day.entry && <span className={styles.state}>{STATE_NAMES[day.state]}</span>}
                 </div>
                 <Button

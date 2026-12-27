@@ -51,6 +51,14 @@
   }
 }
 
+// Метка важности справа от названия, по центру
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
 // Над ссылкой, которая занимает всю карточку
 .delete {
   position: absolute;

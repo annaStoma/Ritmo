@@ -12,7 +12,6 @@ import type { Period } from '../../domain/types';
 import { useAppStore } from '../../store/useAppStore';
 import { PeriodCard } from './PeriodCard';
 import { PeriodDialog } from './PeriodDialog';
-import { UserName } from './UserName';
 import styles from './PeriodsPage.module.scss';
 
 type OpenDialog = { type: 'create' } | { type: 'edit' | 'delete'; period: Period } | null;
@@ -43,7 +42,6 @@ export function PeriodsPage() {
   return (
     <div className={styles.page}>
       <PageTitle text="Сроки выполнения задач" />
-      <UserName />
       <div className={styles.header}>
         <h1>Сроки выполнения задач</h1>
         {periods.length > 0 && addButton}

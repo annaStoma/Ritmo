@@ -35,6 +35,7 @@ export function WhenField({ value, error, onChange }: WhenFieldProps) {
       {!isAllDay && (
         <TimeField
           label="Время"
+          isRequired
           value={value}
           error={error ?? null}
           onChange={(time) => {

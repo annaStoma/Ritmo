@@ -1,12 +1,13 @@
 import type { DayState } from '../../domain/days';
 import type { ISODate } from '../../domain/types';
+import { ActivityDots } from './ActivityDots';
 import styles from './DayCell.module.scss';
 
 interface DayCellLook {
   state: DayState;
   isToday?: boolean;
-  /** В этот день несколько занятий */
-  isCombined?: boolean;
+  /** Сколько занятий в этот день, если их несколько */
+  activityCount?: number | undefined;
   number: number;
   note?: string;
 }
@@ -21,8 +22,8 @@ interface DayButtonProps extends DayCellLook {
   onClick?: () => void;
 }
 
-const getClassName = ({ state, isToday, isCombined }: DayCellLook) =>
-  `${styles.cell} ${styles[state]} ${isToday ? styles.today : ''} ${isCombined ? styles.combined : ''}`;
+const getClassName = ({ state, isToday, activityCount }: DayCellLook) =>
+  `${styles.cell} ${styles[state]} ${isToday ? styles.today : ''} ${activityCount ? styles.combined : ''}`;
 
 /** Монета у суммы взноса, чтобы её не путали с датой. Общие значки в такой размер не читаются. */
 const CoinIcon = () => (
@@ -32,7 +33,7 @@ const CoinIcon = () => (
   </svg>
 );
 
-function CellContent({ state, number, note }: DayCellLook) {
+function CellContent({ state, number, note, activityCount }: DayCellLook) {
   return (
     <>
       <span className={styles.number}>{number}</span>
@@ -42,6 +43,7 @@ function CellContent({ state, number, note }: DayCellLook) {
           {note}
         </span>
       )}
+      {activityCount && <ActivityDots count={activityCount} />}
     </>
   );
 }

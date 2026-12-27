@@ -20,7 +20,7 @@ export function LegendButton({ goal }: { goal: Goal }) {
       withArrow
       trapFocus
       returnFocus
-      position="bottom-start"
+      position="bottom-end"
       arrowPosition="center"
       arrowSize={12}
       offset={8}

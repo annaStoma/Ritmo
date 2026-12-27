@@ -13,7 +13,6 @@ import { QUALITY_WEIGHTS } from '../../domain/metrics';
 import { getMissedInWeek, isMoveLocked, saveReplacement, validateMove } from '../../domain/moves';
 import type { Goal, ISODate, Quality } from '../../domain/types';
 import { useAppStore } from '../../store/useAppStore';
-import { describePlan } from '../goal/scheduleText';
 import styles from './DayDialog.module.scss';
 import {
   createDayForm,
@@ -27,6 +26,7 @@ import {
   type DayFormErrors,
 } from './dayForm';
 import { GoalMark } from './GoalMark';
+import { PlanList } from './PlanList';
 
 type Mark = Quality | 'missed';
 
@@ -58,17 +58,6 @@ const PLAN_CHANGES: { value: 'moved' | 'excused'; label: string }[] = [
   { value: 'excused', label: 'Не учитывать' },
 ];
 
-/** «Силовая, 19:00, перенесено с 29 марта» */
-function describeSession(goal: Goal, { planned }: Day): string {
-  const parts =
-    goal.kind === 'savings' ? [`Взнос ${formatMoney(goal.monthlyAmount, goal.currency)}`] : [];
-  const plan = planned && describePlan(planned);
-  if (plan) parts.push(plan);
-  if (planned?.movedFrom) parts.push(`перенесено с ${formatDate(planned.movedFrom, 'd MMMM')}`);
-  const text = parts.join(', ');
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 const UNPLANNED_TEXT: Record<Goal['kind'], string> = {
   schedule:
     'По плану в этот день ничего нет. Если отметите, день прибавится к сделанным.',
@@ -89,13 +78,17 @@ export function DayDialog({ goal, date, today, isGoalShown = false, onClose }: D
   const day = getGoalDays(goal, entries, today).find((item) => item.date === date);
   if (!day) return null;
 
-  const { entry } = day;
+  const { entry, planned } = day;
   const title = formatDate(date, 'EEEE, d MMMM');
-  const session = describeSession(goal, day);
-  const info = (isGoalShown || session) && (
+  const isSavings = goal.kind === 'savings';
+  const info = (isGoalShown || isSavings || planned) && (
     <div className={styles.info}>
       {isGoalShown && <GoalMark goal={goal} isTitle />}
-      {session && <p>{session}</p>}
+      {isSavings && <p>Взнос {formatMoney(goal.monthlyAmount, goal.currency)}</p>}
+      {planned && <PlanList planned={planned} />}
+      {planned?.movedFrom && (
+        <p className={styles.note}>Перенесено с {formatDate(planned.movedFrom, 'd MMMM')}</p>
+      )}
     </div>
   );
 
@@ -154,6 +147,8 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
   const planChanges = PLAN_CHANGES.filter(({ value }) => statuses.includes(value));
   const marks: Mark[] = statuses.includes('missed') ? ['missed', ...QUALITIES] : QUALITIES;
   const mark = form.status === 'missed' ? 'missed' : form.status === 'done' ? form.quality : null;
+  // Вместо отметки можно перенести день или не учитывать его
+  const isPlanChange = form.status === 'moved' || form.status === 'excused';
   const isUnplanned = !day.planned && !isFuture && entry?.status !== 'moved';
 
   const missed =
@@ -180,7 +175,7 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
   });
 
   const comment = (
-    <TextAreaField label="Комментарий" hint="Необязательно" {...bind('comment')} />
+    <TextAreaField label="Комментарий" {...bind('comment')} />
   );
 
   const handleSubmit = (event: FormEvent) => {
@@ -247,6 +242,7 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
             {goal.kind === 'schedule' ? (
               <OptionGroup
                 label="Как прошло"
+                isRequired={!isPlanChange}
                 options={marks.map((value) => ({
                   value,
                   label: MARK_NAMES[value],
@@ -261,6 +257,7 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
             ) : (
               <OptionGroup
                 label="Как прошло"
+                isRequired={!isPlanChange}
                 options={CONTRIBUTIONS.filter(({ value }) => statuses.includes(value))}
                 value={form.status === 'done' || form.status === 'missed' ? form.status : null}
                 error={errors.status}
@@ -285,6 +282,7 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
           <div>
             <OptionGroup
               label="По плану в этот день ничего нет. Это занятие"
+              isRequired
               options={[
                 { value: EXTRA, label: 'Дополнительное' },
                 ...missed.map((date) => ({ value: date, label: describeReplacement(date) })),
@@ -305,6 +303,7 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
         {goal.kind === 'savings' && form.status === 'done' && (
           <Field
             label={`Сумма взноса, ${goal.currency}`}
+            isRequired
             inputMode="decimal"
             autoComplete="off"
             {...bind('amount')}
@@ -316,8 +315,9 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
           <div className={isFuture ? styles.form : styles.plan}>
             <OptionGroup
               label="Изменить план на этот день"
+              isRequired={isFuture}
               options={planChanges}
-              value={form.status === 'moved' || form.status === 'excused' ? form.status : null}
+              value={isPlanChange ? form.status : null}
               error={isFuture ? errors.status : undefined}
               onChange={(status) => change({ status })}
             />
@@ -332,6 +332,7 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
               <>
                 <DateField
                   label="Новая дата"
+                  isRequired
                   min={goal.start}
                   max={goal.end}
                   isDisabled={(date) =>

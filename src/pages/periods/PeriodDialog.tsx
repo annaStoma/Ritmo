@@ -103,6 +103,7 @@ export function PeriodDialog({ period, today, onClose }: PeriodDialogProps) {
           onChange={(preset) => change({ preset })}
         />
         <NameField
+          isRequired
           value={form.name}
           error={isSubmitted ? nameError : null}
           onChange={(name) => {
@@ -113,12 +114,14 @@ export function PeriodDialog({ period, today, onClose }: PeriodDialogProps) {
         <div className={styles.dates}>
           <DateField
             label="Начало"
+            isRequired
             value={form.start}
             error={isSubmitted && datesError === 'badStart' ? 'Проверьте дату' : null}
             onChange={(start) => change({ start })}
           />
           <DateField
             label="Конец"
+            isRequired
             value={form.end}
             error={
               datesError === 'endBeforeStart'

@@ -1,0 +1,35 @@
+@use '../styles/mixins' as *;
+
+.user {
+  display: flex;
+  min-width: 0;
+
+  > button {
+    padding-inline: 8px;
+  }
+}
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+// На телефоне хватает кружка: рядом ещё вход, облако и тема
+.greeting {
+  display: none;
+
+  @include from-tablet {
+    display: block;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

@@ -1,5 +1,6 @@
 import { Chip, SegmentedControl } from '@mantine/core';
 import { useId, type ReactNode } from 'react';
+import { RequiredMark } from './RequiredMark';
 import styles from './OptionGroup.module.scss';
 
 /** Цвет варианта, когда он сам что-то говорит: от плохого к хорошему */
@@ -11,6 +12,8 @@ interface OptionGroupProps<T extends string> {
   /** null, пока ничего не выбрано */
   value: T | null;
   error?: string;
+  /** Красная звёздочка у подписи */
+  isRequired?: boolean;
   /** Переключатель одной полосой: для двух или трёх коротких вариантов, где выбор есть всегда */
   isSegmented?: boolean;
   onChange: (value: T) => void;
@@ -22,6 +25,7 @@ export function OptionGroup<T extends string>({
   options,
   value,
   error,
+  isRequired = false,
   isSegmented = false,
   onChange,
 }: OptionGroupProps<T>) {
@@ -34,7 +38,10 @@ export function OptionGroup<T extends string>({
       aria-invalid={Boolean(error)}
       aria-describedby={error ? errorId : undefined}
     >
-      <legend>{label}</legend>
+      <legend>
+        {label}
+        {isRequired && <RequiredMark />}
+      </legend>
       {isSegmented && value !== null ? (
         <SegmentedControl
           fullWidth

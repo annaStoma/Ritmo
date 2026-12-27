@@ -37,8 +37,8 @@ export function DayLegend({ kind }: { kind: Goal['kind'] }) {
           </li>
           {kind === 'schedule' && (
             <li>
-              <DayCell state="planned" isCombined number={5} />
-              Несколько занятий
+              <DayCell state="planned" activityCount={3} number={5} />
+              Точки: сколько занятий
             </li>
           )}
         </ul>

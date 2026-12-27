@@ -35,30 +35,30 @@
   --color-tone-green: #11663f;
   --color-on-tone: #ffffff;
 
-  // Цвет цели пастельный, текст на нём тёмный в обеих темах
-  --color-on-goal: #0f172a;
-
-  // strong: хорошо, medium: средне, light: плохо, line: контур, которому нужен контраст с фоном
+  // Цвет цели пастельный
+  // strong: метки и градиенты, line: контур, которому нужен контраст с фоном
   --goal-rose-strong: #fcc4cc;
-  --goal-rose-medium: #fddde2;
-  --goal-rose-light: #fef0f2;
   --goal-rose-line: #b5668a;
   --goal-blue-strong: #a3d3f9;
-  --goal-blue-medium: #cbe6fc;
-  --goal-blue-light: #e8f4fe;
   --goal-blue-line: #1f75b8;
   --goal-orange-strong: #ffb98a;
-  --goal-orange-medium: #ffd7bc;
-  --goal-orange-light: #ffeee1;
   --goal-orange-line: #c2500a;
   --goal-green-strong: #9de3c3;
-  --goal-green-medium: #c8f0de;
-  --goal-green-light: #e6f8f0;
   --goal-green-line: #178058;
   --goal-purple-strong: #cfb8f6;
-  --goal-purple-medium: #e2d5fa;
-  --goal-purple-light: #f2ecfd;
   --goal-purple-line: #7a4fc9;
+
+  // Цвет отмеченных дней один на обе темы, оценки отличаются его прозрачностью
+  --goal-rose-day: #c54868;
+  --goal-blue-day: #1479c1;
+  --goal-orange-day: #c46016;
+  --goal-green-day: #17895b;
+  --goal-purple-day: #7e55c7;
+  --day-good: 50%;
+  --day-fine: 35%;
+  --day-medium: 22%;
+  --day-bad: 10%;
+  --color-on-day: #0f172a;
 
   // Сколько цвета в градиенте карточки: у цели и у срока, где цвета смешаны
   --tint-strength: 50%;
@@ -150,26 +150,22 @@
   --color-tone-green: #8fd3b0;
   --color-on-tone: #0e1116;
 
+  --day-good: 62%;
+  --day-fine: 46%;
+  --day-medium: 30%;
+  --day-bad: 16%;
+  --color-on-day: #ffffff;
+
   // Приглушённые: на чёрном фоне светлые пастельные слишком выбиваются
   --goal-rose-strong: #ab7680;
-  --goal-rose-medium: #66424a;
-  --goal-rose-light: #38292d;
   --goal-rose-line: #b07a94;
   --goal-blue-strong: #628aa8;
-  --goal-blue-medium: #364f66;
-  --goal-blue-light: #232d37;
   --goal-blue-line: #6496bd;
   --goal-orange-strong: #ad7a58;
-  --goal-orange-medium: #6a4631;
-  --goal-orange-light: #3a2d22;
   --goal-orange-line: #c5804f;
   --goal-green-strong: #5f957d;
-  --goal-green-medium: #345346;
-  --goal-green-light: #22302a;
   --goal-green-line: #5fa283;
   --goal-purple-strong: #8b7cad;
-  --goal-purple-medium: #4d4366;
-  --goal-purple-light: #2d2939;
   --goal-purple-line: #957fc0;
 }
 

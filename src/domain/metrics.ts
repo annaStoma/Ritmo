@@ -14,6 +14,8 @@ export interface ScheduleMetrics {
   /** Прошедшие занятия, в том числе не отмеченные. Сегодняшнее входит, когда его отметили */
   counted: number;
   done: number;
+  /** Занятия, которые ещё впереди, вместе с неотмеченным сегодняшним */
+  ahead: number;
   /** null, если ни одно занятие ещё не прошло */
   regularity: number | null;
   /** За весь срок с учётом оценок. null, если занятий нет вообще */
@@ -72,6 +74,7 @@ export function getScheduleMetrics(days: Day[]): ScheduleMetrics {
   return {
     counted: counted.length,
     done,
+    ahead,
     regularity,
     progress: getProgress(planned),
     forecast: regularity === null ? null : done + regularity * ahead,

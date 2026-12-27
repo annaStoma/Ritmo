@@ -20,13 +20,15 @@ export function GoalCard({ goal, entries, today, onDelete }: GoalCardProps) {
   return (
     <li className={styles.card} style={getGoalColors(goal.color)}>
       <div className={styles.heading}>
-        <h3>
-          <span className={styles.mark} aria-hidden="true" />
-          <Link to={`/periods/${goal.periodId}/goals/${goal.id}`} title={goal.name}>
-            {goal.name}
-          </Link>
-        </h3>
-        <PriorityBadge priority={goal.priority} />
+        <div className={styles.title}>
+          <h3>
+            <span className={styles.mark} aria-hidden="true" />
+            <Link to={`/periods/${goal.periodId}/goals/${goal.id}`} title={goal.name}>
+              {goal.name}
+            </Link>
+          </h3>
+          <PriorityBadge priority={goal.priority} />
+        </div>
         {goal.description && <p>{goal.description}</p>}
       </div>
       <div className={styles.delete}>

@@ -80,3 +80,9 @@ export const BackIcon = () => (
     <path d="M16 10H4.5M9 5.2L4.2 10 9 14.8" />
   </Icon>
 );
+
+export const UserIcon = () => (
+  <Icon>
+    <path d="M10 9.6a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4.4 16.4a5.6 5.6 0 0 1 11.2 0" />
+  </Icon>
+);

@@ -96,6 +96,14 @@ describe('JSON с данными', () => {
     ]);
   });
 
+  it('хранит свой цвет задачи, а неправильный не принимает', () => {
+    const withColor = (color: string) =>
+      JSON.stringify({ ...data, goals: [{ ...makeScheduleGoal(), color }] });
+    expect(parseAppData(withColor('#14b8a6')).goals[0]?.color).toBe('#14b8a6');
+    expect(getError(withColor('#14b'))).toBe('Неверное значение в поле goals[0].color.');
+    expect(getError(withColor('red;}'))).toBe('Неверное значение в поле goals[0].color.');
+  });
+
   it('объясняет, что это не данные Ritmo', () => {
     expect(getError('{"version":1,')).toBe('Файл не похож на JSON.');
     expect(getError('null')).toBe('Это не данные Ritmo.');

@@ -9,8 +9,13 @@
 .dialog.dialog {
   @include floating;
 
-  // На телефоне окно во весь экран
-  border-radius: 0;
+  // Прокручивается только содержимое, иначе рядом две полосы прокрутки
+  overflow: hidden;
+
+  // На телефоне окно во весь экран, рамка ему не нужна
+  @media (max-width: 639.98px) {
+    border: 0;
+  }
 
   @include from-tablet {
     border-radius: var(--radius-dialog);
@@ -42,7 +47,8 @@
 
   @include from-tablet {
     height: auto;
-    max-height: calc(100dvh - 48px);
+    // Отступы окна от краёв экрана и его рамка
+    max-height: calc(100dvh - 50px);
     padding: 26px 28px 22px;
   }
 }

@@ -26,7 +26,8 @@
     translate: none;
   }
 
-  a {
+  a,
+  button {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -44,6 +45,21 @@
       gap: 6px;
       padding: 0;
       font-size: 12px;
+    }
+  }
+
+  button {
+    border: 0;
+    background: none;
+    cursor: pointer;
+
+    // На телефоне подписи не хватает места, остаётся значок
+    @media (max-width: 479.98px) {
+      padding: 0 13px;
+
+      > span:last-child {
+        display: none;
+      }
     }
   }
 
@@ -77,7 +93,8 @@
     }
 
     @media (hover: hover) {
-      a:not([aria-current]):hover > & {
+      a:not([aria-current]):hover > &,
+      button:hover > & {
         background: var(--color-track);
         color: var(--color-text);
       }

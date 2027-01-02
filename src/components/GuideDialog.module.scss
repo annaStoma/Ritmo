@@ -1,0 +1,217 @@
+@use '../styles/mixins' as *;
+
+.step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+}
+
+// Одной высоты на всех шагах, чтобы текст под картинкой не прыгал
+.picture {
+  display: grid;
+  place-items: center;
+  min-height: 230px;
+  padding: 18px;
+  border-radius: var(--radius-card);
+  background:
+    radial-gradient(80% 90% at 20% 110%, color-mix(in srgb, var(--color-primary) 38%, transparent), transparent),
+    radial-gradient(60% 80% at 100% 0%, color-mix(in srgb, var(--color-warm) 26%, transparent), transparent),
+    var(--color-day-empty);
+
+  > * {
+    animation: appear 260ms ease-out;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    translate: 16px 0;
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 330px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--color-card);
+  box-shadow: var(--shadow-lift);
+  font-size: 14px;
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li,
+  .lesson {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--goal-day);
+}
+
+.fact {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 500;
+
+  span {
+    font-weight: 400;
+    color: var(--color-text-secondary);
+  }
+}
+
+.time {
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--goal-day) 26%, var(--color-card));
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.days {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.marks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+
+  span {
+    padding: 7px 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tone) 30%, transparent);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .chosen {
+    background: var(--tone);
+    color: var(--color-on-tone);
+  }
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+
+  > span {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 10px;
+    background: var(--color-day-empty);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .done {
+    background: color-mix(in srgb, var(--goal-day) 18%, transparent);
+  }
+
+  i {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: flex;
+  }
+
+  svg {
+    width: 8px;
+    height: 7px;
+  }
+}
+
+.progress {
+  height: 8px;
+  border-radius: 8px;
+  background: var(--color-track);
+
+  span {
+    display: block;
+    width: 62%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--goal-day);
+  }
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--color-text-secondary);
+
+  h3 {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--color-text);
+  }
+}
+
+.count {
+  font-size: 13px;
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: auto;
+
+  span {
+    width: 8px;
+    height: 8px;
+    border-radius: 8px;
+    background: var(--color-track);
+    transition: width 200ms ease;
+  }
+
+  .active {
+    width: 24px;
+    background: var(--color-primary);
+  }
+}
+
+.skip {
+  margin-right: auto;
+  margin-left: -12px;
+}

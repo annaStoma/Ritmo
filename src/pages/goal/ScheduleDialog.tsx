@@ -223,7 +223,7 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
               <NameField
                 isRequired
                 autoComplete="off"
-                placeholder={groupIndex === 0 ? 'Силовая' : 'Кардио'}
+                placeholder="Укажите название"
                 value={group.name}
                 error={isSubmitted && isNameless(group) ? 'Введите название' : undefined}
                 onChange={(name) => changeGroup(group.id, { name })}
@@ -283,13 +283,13 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
                         <div className={styles.fields}>
                           {(!isSingle || isDefault) && (
                             <Checkbox
-                              label="Для всех остальных дат"
+                              label="Применить это расписание ко всем остальным датам"
                               description={
                                 !isDefault
-                                  ? 'Там, где у занятия нет другого срока. Без этого они останутся пустыми'
+                                  ? 'К тем, для которых вы не указали другие дни. Без галочки они останутся пустыми'
                                   : free.length > 0
                                     ? `Сейчас это ${free.map(formatDates).join(', ')}`
-                                    : 'Сейчас таких дат нет: все заняты другими сроками'
+                                    : 'Сейчас таких дат нет: для всех указаны другие дни'
                               }
                               checked={isDefault}
                               onChange={(event) =>
@@ -321,7 +321,7 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
                           )}
                           {!isDefault && !code && isPastEdit(goal, slot, range.start) && (
                             <p className={styles.note}>
-                              Выбраны прошедшие даты: в них расписание занятия тоже изменится.
+                              Выбраны прошедшие даты: в них расписание тоже изменится.
                               Отметки останутся.
                             </p>
                           )}

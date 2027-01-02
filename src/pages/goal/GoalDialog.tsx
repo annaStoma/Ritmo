@@ -11,12 +11,12 @@ import { saveGoal } from '../../domain/goals';
 import { validateTerm, type TermPreset } from '../../domain/term';
 import type { Goal, ISODate } from '../../domain/types';
 import { useAppStore } from '../../store/useAppStore';
+import { ColorField } from './ColorField';
 import { DatesField } from './DatesField';
 import { DeleteGoalDialog } from './DeleteGoalDialog';
 import styles from './GoalDialog.module.scss';
 import {
   changeGoalForm,
-  COLORS,
   countOutside,
   createGoalForm,
   editGoalForm,
@@ -60,22 +60,6 @@ const getCurrencies = (current: string) =>
     ? CURRENCIES
     : [{ value: current, label: current }, ...CURRENCIES];
 
-const PLACEHOLDERS: Record<Goal['kind'], { name: string; description: string }> = {
-  schedule: { name: 'Похудеть', description: 'Силовая и кардио' },
-  dates: { name: 'Стоматолог', description: 'Взять с собой снимок' },
-  savings: { name: 'Отпуск', description: 'Накопить на поездку к морю' },
-};
-
-const COLOR_OPTIONS = COLORS.map(({ value, label }) => ({
-  value,
-  label: (
-    <span className={styles.color}>
-      <span className={styles.swatch} style={{ background: `var(--goal-${value}-day)` }} />
-      {label}
-    </span>
-  ),
-}));
-
 interface GoalDialogProps {
   /** Нет, если цель новая */
   goal?: Goal;
@@ -110,7 +94,7 @@ export function GoalDialog({ goal, today, onClose, onCreated, onDeleted }: GoalD
     setErrors(rest);
   };
 
-  const bind = (key: Exclude<keyof GoalForm, 'priority' | 'preset' | 'dates'>) => ({
+  const bind = (key: Exclude<keyof GoalForm, 'priority' | 'preset' | 'dates' | 'color'>) => ({
     value: form[key],
     error: errors[key],
     onChange: (value: string) => change({ [key]: value }),
@@ -172,10 +156,10 @@ export function GoalDialog({ goal, today, onClose, onCreated, onDeleted }: GoalD
             onChange={(kind) => change({ kind })}
           />
         )}
-        <NameField isRequired placeholder={PLACEHOLDERS[form.kind].name} {...bind('name')} />
+        <NameField isRequired placeholder="Укажите название задачи" {...bind('name')} />
         <TextAreaField
           label="Описание"
-          placeholder={PLACEHOLDERS[form.kind].description}
+          placeholder="Добавьте подробности, если нужно"
           {...bind('description')}
         />
         {form.kind === 'dates' ? (
@@ -205,7 +189,7 @@ export function GoalDialog({ goal, today, onClose, onCreated, onDeleted }: GoalD
                 />
               </div>
               <p className={styles.length} role="status">
-                {termError ? '' : `Длина: ${plural(countDays(form), 'день', 'дня', 'дней')}`}
+                {termError ? '' : `Количество дней: ${countDays(form)}`}
               </p>
               {outsideCount > 0 && (
                 <p className={styles.outside} role="alert">
@@ -216,10 +200,9 @@ export function GoalDialog({ goal, today, onClose, onCreated, onDeleted }: GoalD
             </div>
           </>
         )}
-        <OptionGroup
-          label="Цвет"
-          options={COLOR_OPTIONS}
+        <ColorField
           value={form.color}
+          usedColors={goals.map(({ color }) => color)}
           onChange={(color) => change({ color })}
         />
         <OptionGroup

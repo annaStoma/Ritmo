@@ -59,7 +59,7 @@ function UserNameDialog({ name, onClose }: { name: string; onClose: () => void }
       <form id={formId} noValidate onSubmit={handleSubmit}>
         <Field
           label="Имя"
-          hint="Хранится вместе с целями. Чтобы убрать имя, оставьте поле пустым"
+          hint="Хранится вместе с задачами. Чтобы убрать имя, оставьте поле пустым"
           autoComplete="given-name"
           value={value}
           onChange={setValue}

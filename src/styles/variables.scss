@@ -63,16 +63,11 @@
   --color-on-tone: #131a26;
 
   // Цвет цели пастельный
-  // strong: метки и градиенты, line: контур, которому нужен контраст с фоном
-  --goal-rose-strong: #fcc4cc;
+  // line: контур, которому нужен контраст с фоном
   --goal-rose-line: #b5668a;
-  --goal-blue-strong: #a3d3f9;
   --goal-blue-line: #1f75b8;
-  --goal-orange-strong: #ffb98a;
   --goal-orange-line: #c2500a;
-  --goal-green-strong: #9de3c3;
   --goal-green-line: #178058;
-  --goal-purple-strong: #cfb8f6;
   --goal-purple-line: #7a4fc9;
 
   // Цвет отмеченных дней один на обе темы
@@ -92,12 +87,9 @@
   --heart-fine: #86c800;
   --heart-good: #008a4c;
 
-  // Сколько цвета в градиенте карточки: у цели и у срока, где цвета смешаны
-  --tint-strength: 50%;
   // Полосы и обводка от красного до зелёного: в светлой теме светлее, в тёмной приглушённее
   --status-lightness: 0.68;
   --status-chroma: 0.15;
-  --tint-soft: 32%;
 
   // Затемнение страницы под окном
   --scrim: rgb(18 26 38 / 50%);
@@ -133,10 +125,8 @@
 }
 
 :root[data-theme='dark'] {
-  --tint-strength: 25%;
   --status-lightness: 0.7;
   --status-chroma: 0.11;
-  --tint-soft: 22%;
 
   --scrim: rgb(6 8 16 / 65%);
 
@@ -192,14 +182,9 @@
   --heart-good: #2fe08a;
 
   // Приглушённые: на чёрном фоне светлые пастельные слишком выбиваются
-  --goal-rose-strong: #ab7680;
   --goal-rose-line: #b07a94;
-  --goal-blue-strong: #628aa8;
   --goal-blue-line: #6496bd;
-  --goal-orange-strong: #ad7a58;
   --goal-orange-line: #c5804f;
-  --goal-green-strong: #5f957d;
   --goal-green-line: #5fa283;
-  --goal-purple-strong: #8b7cad;
   --goal-purple-line: #957fc0;
 }

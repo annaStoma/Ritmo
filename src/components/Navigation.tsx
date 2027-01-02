@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router';
+import { GuideControl } from './GuideControl';
 import { TasksIcon, WeekIcon } from './icons';
 import styles from './Navigation.module.scss';
 
@@ -35,6 +36,7 @@ export function Navigation() {
           {label}
         </Link>
       ))}
+      <GuideControl iconClassName={styles.icon} />
     </nav>
   );
 }

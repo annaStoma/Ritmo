@@ -1,7 +1,11 @@
 /** День в местном времени, YYYY-MM-DD. Такие строки можно сравнивать через < и >. */
 export type ISODate = string;
 
-export type GoalColor = 'rose' | 'blue' | 'orange' | 'green' | 'purple';
+/** #rrggbb */
+export type CustomColor = `#${string}`;
+
+/** Готовый цвет или свой, который выбрал пользователь */
+export type GoalColor = 'rose' | 'blue' | 'orange' | 'green' | 'purple' | CustomColor;
 
 export type Priority = 'low' | 'medium' | 'high' | 'asap';
 

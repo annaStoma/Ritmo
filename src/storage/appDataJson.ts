@@ -24,6 +24,7 @@ function isDate(value: unknown): boolean {
 const string = test((value) => typeof value === 'string');
 const number = test((value) => Number.isFinite(value));
 const date = test(isDate);
+const customColor = (value: unknown) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 const time = test((value) => typeof value === 'string' && isValidTime(value));
 const integer = (min: number, max: number) =>
   test((value) => Number.isInteger(value) && Number(value) >= min && Number(value) <= max);
@@ -80,13 +81,15 @@ const rule = ordered(
 /** Цвета, которых больше нет, и чем их заменить */
 const OLD_COLORS: Record<string, GoalColor> = { pink: 'rose', yellow: 'orange' };
 
+const GOAL_COLORS: unknown[] = ['rose', 'blue', 'orange', 'green', 'purple', ...Object.keys(OLD_COLORS)];
+
 const goalFields = {
   id: string,
   name: string,
   // Только в старых данных: upgradeAppData переносит формулировку в описание
   title: optional(string),
   description: optional(string),
-  color: oneOf('rose', 'blue', 'orange', 'green', 'purple', ...Object.keys(OLD_COLORS)),
+  color: test((value) => customColor(value) || GOAL_COLORS.includes(value)),
   priority: optional(oneOf('low', 'medium', 'high', 'asap')),
   start: date,
   end: date,

@@ -10,22 +10,20 @@ import { useToday } from './useToday';
 
 /** Напоминает о прошедших днях без отметки. После «Позже» не показывается до следующего открытия. */
 export function UnmarkedBanner() {
-  const { periods, goals, entries } = useAppStore((state) => state.data);
+  const { goals, entries } = useAppStore((state) => state.data);
   const today = useToday();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [isPostponed, setIsPostponed] = useState(false);
-  const groups = useMemo(
-    () => countUnmarked(periods, goals, entries, today),
-    [periods, goals, entries, today],
+  const { goals: unmarkedGoals, count } = useMemo(
+    () => countUnmarked(goals, entries, today),
+    [goals, entries, today],
   );
 
-  // На странице срока эти дни и так собраны в блоке «Не забудьте отметить»
-  const visible = groups.filter(({ period }) => pathname !== `/periods/${period.id}`);
-  if (isPostponed || visible.length === 0) return null;
+  // В списке задач эти дни и так собраны в блоке «Не забудьте отметить»
+  if (isPostponed || count === 0 || pathname === '/') return null;
 
-  const count = visible.reduce((total, group) => total + group.count, 0);
-  const names = [...new Set(visible.flatMap((group) => group.goals.map((goal) => `«${goal.name}»`)))];
+  const names = unmarkedGoals.map((goal) => `«${goal.name}»`);
   return (
     <div className={styles.banner} role="status">
       <p>
@@ -43,17 +41,9 @@ export function UnmarkedBanner() {
         >
           Позже
         </Button>
-        {visible.map(({ period }) => (
-          <Button
-            key={period.id}
-            variant="primary"
-            onClick={() => void navigate(`/periods/${period.id}`)}
-          >
-            <span className={styles.name}>
-              Отметить{visible.length > 1 && `: ${period.name}`}
-            </span>
-          </Button>
-        ))}
+        <Button variant="primary" onClick={() => void navigate('/')}>
+          Отметить
+        </Button>
       </div>
     </div>
   );

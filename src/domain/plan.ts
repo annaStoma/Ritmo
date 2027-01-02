@@ -1,7 +1,9 @@
 import { getContributionDay } from './contributions';
 import { getWeekday, isInRange, listDates } from './dates';
+import { getMoves, type Move } from './entries';
 import { ALL_DAY } from './rules';
 import type {
+  DatesGoal,
   DayEntry,
   Goal,
   ISODate,
@@ -9,6 +11,7 @@ import type {
   SavingsGoal,
   ScheduleGoal,
   ScheduleRule,
+  TakenActivity,
 } from './types';
 
 export type Activity = PlannedActivity;
@@ -22,7 +25,7 @@ export interface PlannedItem {
   /** Если занятий в этот день несколько или часть из них перенесли. Отметка у каждого своя */
   activities?: Activity[];
   /** Занятия, которые с этого дня перенесли или решили не учитывать. В activities остальные */
-  taken?: Activity[];
+  taken?: TakenActivity[];
   /** День, с которого занятие перенесли */
   movedFrom?: ISODate;
 }
@@ -49,7 +52,10 @@ const getTimeOrder = (time: string) => (time === ALL_DAY ? '' : time);
 const sortByTime = (activities: Activity[]) =>
   [...activities].sort((a, b) => getTimeOrder(a.time).localeCompare(getTimeOrder(b.time)));
 
-function getScheduled(goal: ScheduleGoal, date: ISODate): Activity[] {
+function getScheduled(goal: ScheduleGoal | DatesGoal, date: ISODate): Activity[] {
+  if (goal.kind === 'dates') {
+    return goal.dates.filter((item) => item.date === date).map(({ time }) => ({ id: date, time }));
+  }
   const weekday = getWeekday(date);
   return sortByTime(
     getActiveRules(goal.rules, date)
@@ -83,27 +89,32 @@ export function createContentReader(
   goal: Goal,
   entries: DayEntry[],
 ): (date: ISODate) => DayContent | null {
-  const moveByTarget = new Map(
-    entries
-      .filter((entry) => entry.goalId === goal.id && entry.movedTo)
-      .map((entry) => [entry.movedTo?.date, entry]),
-  );
+  const movesByTarget = new Map<ISODate, (Move & { from: ISODate })[]>();
+  for (const entry of entries) {
+    if (entry.goalId !== goal.id) continue;
+    for (const move of getMoves(entry)) {
+      const others = movesByTarget.get(move.date) ?? [];
+      movesByTarget.set(move.date, [...others, { ...move, from: entry.date }]);
+    }
+  }
 
   // Занятие могли переносить несколько раз, поэтому идём до самого первого дня
   const read = (date: ISODate, seen: Set<ISODate>): DayContent | null => {
-    const scheduled = goal.kind === 'schedule' ? getScheduled(goal, date) : [];
-    const isPlanned = goal.kind === 'schedule' ? scheduled.length > 0 : hasContribution(goal, date);
-    const move = moveByTarget.get(date);
-    if (!move?.movedTo || seen.has(date) || !isInRange(date, goal)) {
+    const scheduled = goal.kind === 'savings' ? [] : getScheduled(goal, date);
+    const isPlanned = goal.kind === 'savings' ? hasContribution(goal, date) : scheduled.length > 0;
+    const [move, ...rest] = movesByTarget.get(date) ?? [];
+    if (!move || seen.has(date) || !isInRange(date, goal)) {
       return isPlanned ? { activities: scheduled } : null;
     }
-    const { time } = move.movedTo;
-    const source = move.taken ?? read(move.date, seen.add(date))?.activities ?? [];
-    const moved = source.map((activity) => ({ ...activity, time }));
+    seen.add(date);
+    const moved = [move, ...rest].flatMap(({ from, time, activity }) => {
+      const source = activity ? [activity] : (read(from, seen)?.activities ?? []);
+      return source.map(({ id, name }) => ({ id, name, time }));
+    });
     const ids = new Set(moved.map(({ id }) => id));
     // Сюда могли перенести то же занятие, которое потом добавили и на этот день
     const own = scheduled.map((item) => (ids.has(item.id) ? { ...item, id: `${item.id} ${date}` } : item));
-    return { activities: sortByTime([...moved, ...own]), movedFrom: move.date, time };
+    return { activities: sortByTime([...moved, ...own]), movedFrom: move.from, time: move.time };
   };
   return (date) => read(date, new Set());
 }
@@ -119,7 +130,7 @@ function toItem(
   goal: Goal,
   date: ISODate,
   { activities, movedFrom, time }: DayContent,
-  taken?: Activity[],
+  taken?: TakenActivity[],
 ): PlannedItem {
   const names = new Set(activities.flatMap(({ name }) => name ?? []));
   return {
@@ -146,8 +157,14 @@ export function buildPlan(goal: Goal, entries: DayEntry[]): Plan {
     const entry = entryByDate.get(date);
     if (!content || (isComplete && !entry)) continue;
     const activities = getRemaining(content.activities, entry);
-    if (entry?.taken && activities.length > 0) {
-      plan.set(date, toItem(goal, date, { ...content, activities }, entry.taken));
+    if (entry?.taken) {
+      // Всё перенесли или не учитывают: на дне остаётся только то, что не учитывают
+      const excused = entry.taken.filter(({ movedTo }) => !movedTo);
+      if (activities.length > 0) {
+        plan.set(date, toItem(goal, date, { ...content, activities }, entry.taken));
+      } else if (excused.length > 0) {
+        plan.set(date, toItem(goal, date, { ...content, activities: excused }));
+      }
     } else if (!entry?.movedTo) {
       plan.set(date, toItem(goal, date, content));
     }

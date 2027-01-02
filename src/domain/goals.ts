@@ -1,4 +1,5 @@
 import { isInRange, shiftDate, type DateRange } from './dates';
+import { getMoves } from './entries';
 import type { AppData, DayEntry, Goal, ISODate, ScheduleRule } from './types';
 
 /** Отметки целей, которые останутся за новыми датами, в том числе из-за переноса на такой день. */
@@ -11,7 +12,7 @@ export function getEntriesOutside(
     (entry) =>
       goalIds.has(entry.goalId) &&
       (!isInRange(entry.date, range) ||
-        (entry.movedTo && !isInRange(entry.movedTo.date, range))),
+        getMoves(entry).some((move) => !isInRange(move.date, range))),
   );
 }
 
@@ -47,7 +48,7 @@ function fitRules(
   });
 }
 
-/** Цель живёт столько же, сколько её период, поэтому берёт его даты. */
+/** Меняет срок задачи вместе с её правилами. */
 export function fitGoal(
   goal: Goal,
   { start, end }: DateRange,
@@ -56,7 +57,13 @@ export function fitGoal(
 ): Goal {
   if (goal.start === start && goal.end === end) return goal;
   const range = { start, end };
-  if (goal.kind === 'savings') return { ...goal, ...range };
+  if (goal.kind === 'savings') {
+    // Более раннее начало не должно добавить забытых взносов в прошлое
+    const isEarlier = start < goal.start && start < today;
+    const plannedFrom = goal.plannedFrom ?? (isEarlier ? min(goal.start, today) : undefined);
+    return { ...goal, ...range, ...(plannedFrom && { plannedFrom }) };
+  }
+  if (goal.kind === 'dates') return { ...goal, ...range };
   return { ...goal, ...range, rules: fitRules(goal.rules, goal, range, today, createId) };
 }
 

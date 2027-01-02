@@ -1,7 +1,7 @@
 import { getWeekday, listDates, shiftDate, type DateRange } from './dates';
 import { getGoalDays, type Day, type DayState } from './days';
 import { ALL_DAY } from './rules';
-import type { DayEntry, Goal, ISODate } from './types';
+import type { DayEntry, Goal, ISODate, Mark } from './types';
 
 /** Одно дело в плане недели: занятие или взнос. */
 export interface WeekItem {
@@ -35,6 +35,11 @@ function getItems(goal: Goal, day: Day, today: ISODate, now: string): WeekItem[]
   if (NO_PLAN.includes(day.state)) return [];
   const isPassed = (time: string | null) =>
     day.date < today || (day.date === today && time !== null && time !== ALL_DAY && time < now);
+  const getState = (time: string | null, mark: Mark | null): DayState => {
+    if (goal.kind === 'savings') return day.state;
+    if (goal.kind === 'dates' && mark && mark !== 'missed') return 'completed';
+    return mark ?? (isPassed(time) ? 'unmarked' : 'planned');
+  };
   return day.activities.map(({ name, time, mark }, index) => ({
     id: `${goal.id} ${index}`,
     goal,
@@ -42,7 +47,7 @@ function getItems(goal: Goal, day: Day, today: ISODate, now: string): WeekItem[]
     time: goal.kind === 'savings' ? null : time,
     name,
     isPassed: isPassed(time),
-    state: goal.kind === 'savings' ? day.state : (mark ?? (isPassed(time) ? 'unmarked' : 'planned')),
+    state: getState(time, mark),
   }));
 }
 
@@ -69,6 +74,19 @@ export function getWeek(
       .filter(({ day }) => day.date === weekDate)
       .sort((a, b) => getOrder(a).localeCompare(getOrder(b))),
   }));
+}
+
+/**
+ * Сегодняшние дела всех задач. Каждое занятие отдельно, даже если у задачи их несколько.
+ * now это время HH:mm, как в getWeek.
+ */
+export function getTodayItems(
+  goals: Goal[],
+  entries: DayEntry[],
+  today: ISODate,
+  now = '00:00',
+): WeekItem[] {
+  return getWeek(goals, entries, today, today, now).find(({ date }) => date === today)?.items ?? [];
 }
 
 export interface WeekSummary {

@@ -33,19 +33,9 @@ it('собирает неотмеченные дни, недавние свер�
   expect(list().unmarked).toEqual(['body 03-29', 'guitar 03-28', 'body 03-26']);
 });
 
-it('считает забытые дни по срокам', () => {
-  const makePeriod = (id: string) => ({ id, name: id, start, end: '2027-12-31' });
-  const other = { ...guitar, id: 'other', periodId: 'other' };
-  const entries = [makeEntry('2027-03-28', { goalId: 'other' })];
-  const groups = countUnmarked(
-    [makePeriod('period'), makePeriod('other')],
-    [savings, body, guitar, other],
-    entries,
-    '2027-03-31',
-  );
-  expect(groups.map(({ period, goals, count }) => [period.id, goals.map(({ id }) => id), count])).toEqual([
-    ['period', ['body', 'guitar'], 3],
-  ]);
+it('считает забытые дни и собирает их задачи', () => {
+  const { goals, count } = countUnmarked([savings, body, guitar], [], '2027-03-31');
+  expect([goals.map(({ id }) => id), count]).toEqual([['body', 'guitar'], 3]);
 });
 
 it('показывает название занятия', () => {

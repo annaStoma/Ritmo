@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
+import { makeScheduleGoal } from '../domain/testing';
 import type { AppData } from '../domain/types';
 import { CorruptedDataError, type DataStorage } from '../storage/DataStorage';
 import { createAppStore } from './createAppStore';
 
 const makeData = (name: string): AppData => ({
-  version: 1,
-  periods: [{ id: name, name, start: '2027-01-01', end: '2027-12-31' }],
-  goals: [],
+  version: 2,
+  goals: [makeScheduleGoal({ name })],
   entries: [],
 });
 
@@ -20,7 +20,7 @@ describe('стор', () => {
   it('без данных начинает с пустых и ничего не записывает', async () => {
     const { store, save } = setup();
     await store.getState().load();
-    expect(store.getState()).toMatchObject({ loadState: { status: 'ready' }, data: { periods: [] } });
+    expect(store.getState()).toMatchObject({ loadState: { status: 'ready' }, data: { goals: [] } });
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -38,7 +38,7 @@ describe('стор', () => {
     expect(store.getState().loadState).toEqual({ status: 'corrupted', message: 'Ошибка', raw: '{oops' });
 
     store.getState().update(() => makeData('2027'));
-    expect(store.getState().data.periods).toEqual([]);
+    expect(store.getState().data.goals).toEqual([]);
     expect(save).not.toHaveBeenCalled();
 
     store.getState().replaceData(makeData('импорт'));
@@ -100,7 +100,7 @@ describe('стор', () => {
       save: async (data) => {
         await new Promise((resolve) => setTimeout(resolve, delay));
         delay = 0;
-        saved.push(data.periods[0]?.name ?? '');
+        saved.push(data.goals[0]?.name ?? '');
       },
     });
     await store.getState().load();

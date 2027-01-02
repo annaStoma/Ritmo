@@ -9,6 +9,8 @@ interface DayCellLook {
   isToday?: boolean;
   /** День уже прошёл: его число серое */
   isPast?: boolean;
+  /** К этому дню перешли: он несколько раз мигает */
+  isShown?: boolean;
   /** Отметки занятий, если их в этот день несколько */
   marks?: (Mark | null)[] | undefined;
   number: number;
@@ -25,8 +27,8 @@ interface DayButtonProps extends DayCellLook {
   onClick?: () => void;
 }
 
-const getClassName = ({ state, isToday, isPast, marks }: DayCellLook) =>
-  `${styles.cell} ${styles[state]} ${isToday ? styles.today : ''} ${isPast ? styles.past : ''} ${marks ? styles.combined : ''}`;
+const getClassName = ({ state, isToday, isPast, isShown, marks }: DayCellLook) =>
+  `${styles.cell} ${styles[state]} ${isToday ? styles.today : ''} ${isPast ? styles.past : ''} ${isShown ? styles.shown : ''} ${marks ? styles.combined : ''}`;
 
 /** Монета у суммы взноса, чтобы её не путали с датой. Общие значки в такой размер не читаются. */
 const CoinIcon = () => (

@@ -1,3 +1,5 @@
+@use '../styles/mixins' as *;
+
 .button {
   height: var(--tap-size);
   padding: 0 18px;
@@ -28,4 +30,14 @@
 
 .secondary {
   background-color: var(--color-card);
+}
+
+.small {
+  height: 38px;
+  padding: 0 14px;
+
+  @include from-tablet {
+    height: 30px;
+    font-size: 13px;
+  }
 }

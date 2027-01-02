@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  makeDatesGoal,
   makeEntry,
   makeMove,
   makeRule,
@@ -13,13 +14,13 @@ import { CorruptedDataError } from './DataStorage';
 import { LocalStorageAdapter } from './LocalStorageAdapter';
 
 const data: AppData = {
-  version: 1,
+  version: 2,
   userName: 'Анна 🌿',
-  periods: [{ id: 'period', name: '2027 год', start: '2027-01-01', end: '2027-12-31' }],
   goals: [
     makeScheduleGoal({
       rules: [makeRule(), summerRule],
     }),
+    makeDatesGoal({ id: 'dates' }),
     makeSavingsGoal({
       id: 'savings',
       priority: 'asap',
@@ -68,6 +69,17 @@ describe('JSON с данными', () => {
     expect(names).toEqual([undefined, 'Лето']);
   });
 
+  it('убирает сроки, а задачи, их даты и отметки оставляет', () => {
+    const goals = data.goals.filter(({ kind }) => kind !== 'dates');
+    const old = {
+      ...data,
+      version: 1,
+      periods: [{ id: 'period', name: '2027 год', start: '2027-01-01', end: '2027-12-31' }],
+      goals: goals.map((goal) => ({ ...goal, periodId: 'period' })),
+    };
+    expect(parseAppData(JSON.stringify(old))).toEqual({ ...data, goals });
+  });
+
   it('переносит формулировку старой цели в описание и заменяет убранные цвета', () => {
     const { goals } = parseAppData(
       JSON.stringify({
@@ -88,27 +100,28 @@ describe('JSON с данными', () => {
     expect(getError('{"version":1,')).toBe('Файл не похож на JSON.');
     expect(getError('null')).toBe('Это не данные Ritmo.');
     expect(getError('[]')).toBe('Это не данные Ritmo.');
-    expect(getError(JSON.stringify({ ...data, version: 2 }))).toBe(
+    expect(getError(JSON.stringify({ ...data, version: 3 }))).toBe(
       'Эта версия данных не поддерживается.',
     );
   });
 
   it.each<[string, (copy: AppData) => void]>([
     ['goals', (copy) => Reflect.deleteProperty(copy, 'goals')],
-    ['periods[0].start', (copy) => Object.assign(copy.periods[0]!, { start: '2027-02-30' })],
-    ['periods[0].end', (copy) => Object.assign(copy.periods[0]!, { end: '2026-01-01' })],
+    ['goals[0].start', (copy) => Object.assign(copy.goals[0]!, { start: '2027-02-30' })],
+    ['goals[0].end', (copy) => Object.assign(copy.goals[0]!, { end: '2026-01-01' })],
     ['goals[0].kind', (copy) => Object.assign(copy.goals[0]!, { kind: 'other' })],
     ['goals[0].rules[0].weekdays[1]', (copy) => Object.assign(copy.goals[0]!, { rules: [makeRule({ weekdays: [1, 8] })] })],
     ['goals[0].rules[0].time', (copy) => Object.assign(copy.goals[0]!, { rules: [makeRule({ time: '25:00' })] })],
-    ['goals[1].priority', (copy) => Object.assign(copy.goals[1]!, { priority: 'urgent' })],
+    ['goals[2].priority', (copy) => Object.assign(copy.goals[2]!, { priority: 'urgent' })],
     [
-      'goals[1].previousDays[0].dayOfMonth',
+      'goals[2].previousDays[0].dayOfMonth',
       (copy) =>
-        Object.assign(copy.goals[1]!, {
+        Object.assign(copy.goals[2]!, {
           previousDays: [{ start: '2027-01-01', end: '2027-01-31', dayOfMonth: 0 }],
         }),
     ],
-    ['goals[1].dayOfMonth', (copy) => Object.assign(copy.goals[1]!, { dayOfMonth: 32 })],
+    ['goals[2].dayOfMonth', (copy) => Object.assign(copy.goals[2]!, { dayOfMonth: 32 })],
+    ['goals[1].dates[0].date', (copy) => Object.assign(copy.goals[1]!, { dates: [{ date: '2027-02-30', time: 'allDay' }] })],
     ['entries[0].quality', (copy) => Object.assign(copy.entries[0]!, { quality: 'great' })],
     ['entries[1].movedTo', (copy) => Reflect.deleteProperty(copy.entries[1]!, 'movedTo')],
   ])('находит ошибку в %s', (path, spoil) => {
@@ -120,7 +133,7 @@ describe('JSON с данными', () => {
 
 describe('LocalStorageAdapter', () => {
   function makeStorage(initial?: string) {
-    const items = new Map(initial === undefined ? [] : [['ritmo:data', initial]]);
+    const items = new Map(initial === undefined ? [] : [['ritmo:tasks', initial]]);
     const storage = {
       getItem: (key: string) => items.get(key) ?? null,
       setItem: (key: string, value: string) => void items.set(key, value),
@@ -135,10 +148,20 @@ describe('LocalStorageAdapter', () => {
     expect(await adapter.load()).toEqual(data);
   });
 
+  it('читает прежние данные и сохраняет новые отдельно, чтобы осталась копия', async () => {
+    const { adapter, items } = makeStorage();
+    const old = JSON.stringify({ ...data, version: 1, periods: [] });
+    items.set('ritmo:data', old);
+    expect(await adapter.load()).toEqual(data);
+    await adapter.save({ ...data, userName: 'Аня' });
+    expect(items.get('ritmo:data')).toBe(old);
+    expect((await adapter.load())?.userName).toBe('Аня');
+  });
+
   it('не трогает повреждённые данные', async () => {
     const { adapter, items } = makeStorage('{oops');
     await expect(adapter.load()).rejects.toBeInstanceOf(CorruptedDataError);
-    expect(items.get('ritmo:data')).toBe('{oops');
+    expect(items.get('ritmo:tasks')).toBe('{oops');
   });
 
   it('отклоняет промис, если хранилище запрещено', async () => {

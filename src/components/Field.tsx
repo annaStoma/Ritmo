@@ -76,18 +76,32 @@ export function TextAreaField({
   );
 }
 
+/** Пока список открыт, Esc закрывает только его, а не всё окно с формой. */
+const getEscapeProps = (isOpen: boolean) => ({ 'data-mantine-stop-propagation': isOpen });
+
 export function SelectField({
   label,
   hint,
   error,
   isRequired,
   options,
+  isSearchable = false,
   onChange,
   ...props
-}: ValueProps & { options: { value: string; label: string }[] }) {
+}: ValueProps & {
+  options: { value: string; label: string }[];
+  /** Для длинного списка: можно начать вводить название */
+  isSearchable?: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
   return (
     <Select
       {...props}
+      {...getEscapeProps(isOpen)}
+      onDropdownOpen={() => setIsOpen(true)}
+      onDropdownClose={() => setIsOpen(false)}
+      searchable={isSearchable}
+      nothingFoundMessage="Ничего не нашлось"
       {...getInfo({ label, hint, error, isRequired })}
       data={options}
       allowDeselect={false}
@@ -95,9 +109,6 @@ export function SelectField({
     />
   );
 }
-
-/** Пока список открыт, Esc закрывает только его, а не всё окно с формой. */
-const getEscapeProps = (isOpen: boolean) => ({ 'data-mantine-stop-propagation': isOpen });
 
 /** Дату можно выбрать в календаре или ввести: 31.03.2027. Значение в виде YYYY-MM-DD. */
 export function DateField({

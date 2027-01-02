@@ -5,10 +5,13 @@ import { formatDate } from '../../components/formatDate';
 import { getGoalColors } from '../../components/goalColors';
 import { BackIcon, ForwardIcon, HeartIcon } from '../../components/icons';
 import { PageTitle } from '../../components/PageTitle';
+import { guardEdit } from '../../components/useSyncWarning';
 import { useCurrentTime, useToday } from '../../components/useToday';
 import { getWeekday, shiftDate } from '../../domain/dates';
 import { getWeek, getWeekRange, getWeekSummary, type WeekItem } from '../../domain/week';
 import { useAppStore } from '../../store/useAppStore';
+import { DayDialog } from '../day/DayDialog';
+import { getStatusOptions } from '../day/dayForm';
 import { STATE_NAMES } from '../goal/dayText';
 import { formatDates } from '../goal/scheduleText';
 import { WeekItemDialog } from './WeekItemDialog';
@@ -16,10 +19,11 @@ import styles from './WeekPage.module.scss';
 import { getItemTime, getItemTitle, isRated } from './weekText';
 
 export function WeekPage() {
-  const { periods, goals, entries } = useAppStore((state) => state.data);
+  const { goals, entries } = useAppStore((state) => state.data);
   const today = useToday();
   const now = useCurrentTime();
   const [selected, setSelected] = useState<WeekItem | null>(null);
+  const [marking, setMarking] = useState<WeekItem | null>(null);
   const [isNext, setIsNext] = useState(false);
   const todayRef = useRef<HTMLElement>(null);
 
@@ -31,10 +35,10 @@ export function WeekPage() {
     }
   }, []);
 
+  const markingGoal = goals.find(({ id }) => id === marking?.goal.id);
   const date = isNext ? shiftDate(today, 7) : today;
   const week = getWeek(goals, entries, today, date, now);
   const { total, done, ahead } = getWeekSummary(week);
-  const period = selected && periods.find(({ id }) => id === selected.goal.periodId);
 
   return (
     <div className={styles.page}>
@@ -136,8 +140,31 @@ export function WeekPage() {
       </div>
 
       <DialogPresence>
-        {selected && period && (
-          <WeekItemDialog item={selected} period={period} onClose={() => setSelected(null)} />
+        {selected && (
+          <WeekItemDialog
+            item={selected}
+            today={today}
+            onMark={
+              getStatusOptions(selected.day, today).length > 0
+                ? guardEdit(() => {
+                    setMarking(selected);
+                    setSelected(null);
+                  })
+                : undefined
+            }
+            onClose={() => setSelected(null)}
+          />
+        )}
+      </DialogPresence>
+      <DialogPresence>
+        {marking && markingGoal && (
+          <DayDialog
+            isGoalShown
+            goal={markingGoal}
+            date={marking.day.date}
+            today={today}
+            onClose={() => setMarking(null)}
+          />
         )}
       </DialogPresence>
     </div>

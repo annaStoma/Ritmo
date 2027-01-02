@@ -15,7 +15,7 @@ it('находит отметки за новыми датами, включая
   expect(getEntriesOutside([inside, outside, move, other], new Set(['goal']), range)).toEqual([outside, move]);
 });
 
-it('цель берёт новые даты периода', () => {
+it('задача берёт новые даты', () => {
   const next = { start: '2027-02-01', end: '2028-01-31' };
   const savings = makeSavingsGoal();
   expect(fitGoal(savings, next, today, () => 'new')).toEqual({ ...savings, ...next });
@@ -72,8 +72,8 @@ it('сохраняет и удаляет цель вместе с отметка
   const goal = makeScheduleGoal();
   const other = makeScheduleGoal({ id: 'other' });
   const data: AppData = {
-    version: 1,
-    periods: [],
+    version: 2,
+
     goals: [goal],
     entries: [makeEntry('2027-01-01'), makeEntry('2027-01-01', { goalId: 'other' })],
   };
@@ -81,4 +81,13 @@ it('сохраняет и удаляет цель вместе с отметка
   expect(added.goals).toEqual([goal, other]);
   expect(saveGoal(added, { ...goal, name: 'Бег' }).goals).toEqual([{ ...goal, name: 'Бег' }, other]);
   expect(removeGoal(added, 'goal')).toEqual({ ...data, goals: [other], entries: [data.entries[1]] });
+});
+
+it('более раннее начало накоплений не добавляет забытых взносов', () => {
+  const goal = makeSavingsGoal({ start: '2027-03-01' });
+  const earlier = fitGoal(goal, year, today, () => 'new');
+  expect(earlier).toEqual({ ...goal, ...year, plannedFrom: '2027-03-01' });
+  expect(fitGoal(earlier, { ...year, end: '2028-06-30' }, today, () => 'new')).toMatchObject({
+    plannedFrom: '2027-03-01',
+  });
 });

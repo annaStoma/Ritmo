@@ -1,6 +1,6 @@
 import { getWeekday, isInRange, shiftDate } from './dates';
 import { getGoalDays } from './days';
-import { saveEntry } from './entries';
+import { getMoves, saveEntry } from './entries';
 import { buildPlan } from './plan';
 import type { AppData, DayEntry, Goal, ISODate } from './types';
 
@@ -40,10 +40,8 @@ export function getOtherPlans(
 
 /** Перенос нельзя изменить или удалить, пока на новом дне стоит отметка. */
 export function isMoveLocked(entry: DayEntry, entries: DayEntry[]): boolean {
-  const target = entry.movedTo?.date;
-  return (
-    target !== undefined &&
-    entries.some((other) => other.goalId === entry.goalId && other.date === target)
+  return getMoves(entry).some(({ date }) =>
+    entries.some((other) => other.goalId === entry.goalId && other.date === date),
   );
 }
 
@@ -75,13 +73,15 @@ export function saveReplacement(
   const planned = buildPlan(goal, data.entries).get(missed);
   if (!planned?.time) return saveEntry(data, entry);
   const previous = data.entries.find((item) => item.goalId === goal.id && item.date === missed);
+  const comments = [previous?.comment, ...(previous?.activities ?? []).map(({ comment }) => comment)];
+  const comment = comments.filter(Boolean).join('\n');
   const move: DayEntry = {
     id: previous?.id ?? createId(),
     goalId: goal.id,
     date: missed,
     status: 'moved',
     movedTo: { date: entry.date, time: planned.time },
-    ...(previous?.comment && { comment: previous.comment }),
+    ...(comment && { comment }),
   };
   return saveEntry(saveEntry(data, move), entry);
 }

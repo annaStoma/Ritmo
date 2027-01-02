@@ -1,4 +1,11 @@
-import type { DayEntry, ISODate, SavingsGoal, ScheduleGoal, ScheduleRule } from './types';
+import type {
+  DatesGoal,
+  DayEntry,
+  ISODate,
+  SavingsGoal,
+  ScheduleGoal,
+  ScheduleRule,
+} from './types';
 
 /** Заготовки для тестов. */
 export function makeRule(patch: Partial<ScheduleRule> = {}): ScheduleRule {
@@ -25,7 +32,6 @@ export const summerRule = makeRule({
 export function makeScheduleGoal(patch: Partial<ScheduleGoal> = {}): ScheduleGoal {
   return {
     id: 'goal',
-    periodId: 'period',
     kind: 'schedule',
     name: 'Тело',
     color: 'orange',
@@ -39,7 +45,6 @@ export function makeScheduleGoal(patch: Partial<ScheduleGoal> = {}): ScheduleGoa
 export function makeSavingsGoal(patch: Partial<SavingsGoal> = {}): SavingsGoal {
   return {
     id: 'goal',
-    periodId: 'period',
     kind: 'savings',
     name: 'Подушка',
     color: 'green',
@@ -59,4 +64,20 @@ export function makeEntry(date: ISODate, patch: Partial<DayEntry> = {}): DayEntr
 
 export function makeMove(date: ISODate, to: ISODate, time = '10:00'): DayEntry {
   return makeEntry(date, { status: 'moved', movedTo: { date: to, time } });
+}
+
+export function makeDatesGoal(patch: Partial<DatesGoal> = {}): DatesGoal {
+  return {
+    id: 'goal',
+    kind: 'dates',
+    name: 'Ботокс',
+    color: 'purple',
+    start: '2027-01-01',
+    end: '2027-12-31',
+    dates: [
+      { date: '2027-02-10', time: 'allDay' },
+      { date: '2027-08-12', time: '14:00' },
+    ],
+    ...patch,
+  };
 }

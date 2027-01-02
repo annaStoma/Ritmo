@@ -1,23 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { parseNumber } from '../../components/formatNumber';
-import { makeEntry, makeRule, makeSavingsGoal, makeScheduleGoal, summerRule } from '../../domain/testing';
+import {
+  makeDatesGoal,
+  makeEntry,
+  makeMove,
+  makeRule,
+  makeSavingsGoal,
+  makeScheduleGoal,
+  summerRule,
+} from '../../domain/testing';
 import type { DayEntry, Goal } from '../../domain/types';
-import { COLORS, createGoalForm, editGoalForm, parseGoalForm, type GoalForm } from './goalForm';
+import { changeGoalForm, COLORS, createGoalForm, editGoalForm, parseGoalForm, type GoalForm } from './goalForm';
 
-const period = { id: 'period', name: '2027 год', start: '2027-01-01', end: '2027-12-31' };
+const today = '2027-03-31';
 
 const parse = (form: GoalForm, goal?: Goal, entries: DayEntry[] = []) =>
-  parseGoalForm(form, { id: 'goal', period, goal, entries, today: '2027-03-31', createId: () => 'new' });
+  parseGoalForm(form, { id: 'goal', goal, entries, today, createId: () => 'new' });
 
 describe('форма цели', () => {
   it('новая цель берёт свободный цвет', () => {
-    expect(createGoalForm(['rose', 'orange'])).toMatchObject({ color: 'blue', kind: 'schedule' });
-    expect(createGoalForm(COLORS.map(({ value }) => value)).color).toBe('rose');
+    expect(createGoalForm(['rose', 'orange'], today)).toMatchObject({ color: 'blue', kind: 'schedule' });
+    expect(createGoalForm(COLORS.map(({ value }) => value), today).color).toBe('rose');
   });
 
-  it('новая цель берёт даты периода', () => {
-    const form = { ...createGoalForm([]), name: 'Тело' };
-    expect(parse(form).goal).toMatchObject({ start: period.start, end: period.end, rules: [] });
+  it('новая задача на весь год', () => {
+    const form = { ...createGoalForm([], today), name: 'Тело' };
+    expect(parse(form).goal).toMatchObject({ start: '2027-01-01', end: '2027-12-31', rules: [] });
   });
 
   it('без изменений сохраняет цель как была', () => {
@@ -29,7 +37,7 @@ describe('форма цели', () => {
   });
 
   it('у новой цели важность средняя, а у старой её нет, пока не выбрали', () => {
-    expect(createGoalForm([]).priority).toBe('medium');
+    expect(createGoalForm([], today).priority).toBe('medium');
     const old = makeScheduleGoal();
     expect(editGoalForm(old).priority).toBeNull();
     expect(parse({ ...editGoalForm(old), priority: 'high' }, old).goal?.priority).toBe('high');
@@ -48,13 +56,32 @@ describe('форма цели', () => {
     });
   });
 
-  it('старую цель со своими датами продлевает на весь период', () => {
-    const goal = makeScheduleGoal({ end: '2027-06-30', rules: [makeRule({ to: '2027-06-30' })] });
-    expect(parse(editGoalForm(goal), goal).goal).toEqual(makeScheduleGoal());
+  it('конец считается от начала, пока не выбрали свои даты', () => {
+    const year = createGoalForm([], today);
+    const half = changeGoalForm(year, { preset: 'halfYear' });
+    expect(half).toMatchObject({ start: '2027-01-01', end: '2027-06-30' });
+    expect(changeGoalForm(half, { start: '2027-03-01' }).end).toBe('2027-08-31');
+    const custom = changeGoalForm(half, { end: '2027-07-15' });
+    expect(custom.preset).toBe('custom');
+    expect(changeGoalForm(custom, { start: '2027-03-01' }).end).toBe('2027-07-15');
+  });
+
+  it('новые даты меняют и расписание, но не оставляют отметок за сроком', () => {
+    const goal = makeScheduleGoal();
+    const form = changeGoalForm(editGoalForm(goal), { end: '2027-11-30' });
+    expect(parse(form, goal).goal).toEqual({
+      ...goal,
+      end: '2027-11-30',
+      rules: [makeRule({ to: '2027-11-30' })],
+    });
+    expect(parse(form, goal, [makeEntry('2027-12-01')]).errors).toEqual({
+      end: 'За этими датами есть отметки',
+    });
+    expect(parse(changeGoalForm(form, { end: '2026-12-01' }), goal).errors?.end).toBe('Конец раньше начала');
   });
 
   it('показывает все ошибки сразу', () => {
-    const form = createGoalForm([]);
+    const form = createGoalForm([], today);
     expect(Object.keys(parse(form).errors ?? {})).toEqual(['name']);
     expect(Object.keys(parse({ ...form, kind: 'savings', dayOfMonth: '32' }).errors ?? {})).toEqual([
       'name',
@@ -62,6 +89,47 @@ describe('форма цели', () => {
       'monthlyAmount',
       'dayOfMonth',
     ]);
+  });
+});
+
+describe('форма дела по датам', () => {
+  const make = (...dates: [string, string?][]): GoalForm => ({
+    ...createGoalForm([], today),
+    kind: 'dates',
+    name: 'Ботокс',
+    dates: dates.map(([date, time = ''], index) => ({ id: String(index), date, time })),
+  });
+
+  it('сохраняет даты по порядку, а срок это их годы', () => {
+    expect(parse(make(['2028-02-10', '14:00'], ['2027-08-12'])).goal).toMatchObject({
+      start: '2027-01-01',
+      end: '2028-12-31',
+      dates: [
+        { date: '2027-08-12', time: 'allDay' },
+        { date: '2028-02-10', time: '14:00' },
+      ],
+    });
+  });
+
+  it('без изменений остаётся как было', () => {
+    const goal = makeDatesGoal();
+    expect(parse(editGoalForm(goal), goal)).toEqual({ goal, errors: null });
+  });
+
+  it('находит пустые, повторные и занятые переносом даты', () => {
+    expect(parse(make([''])).errors?.dates).toBe('Проверьте даты');
+    expect(parse(make(['2027-08-12'], ['2027-08-12'])).errors?.dates).toBe('Даты повторяются');
+    const goal = makeDatesGoal();
+    const move = makeMove('2027-08-12', '2027-09-02');
+    const form = editGoalForm(goal);
+    const busy = { ...form, dates: [...form.dates, { id: 'new', date: '2027-09-02', time: '' }] };
+    expect(parse(busy, goal, [move]).errors?.dates).toContain('2 сентября');
+  });
+
+  it('срок не теряет отмеченные дни', () => {
+    const goal = makeDatesGoal({ end: '2028-12-31' });
+    const entries = [makeEntry('2028-01-05')];
+    expect(parse(editGoalForm(goal), goal, entries).goal?.end).toBe('2028-12-31');
   });
 });
 

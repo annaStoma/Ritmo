@@ -22,7 +22,7 @@ export interface AppState {
   save: () => Promise<void>;
 }
 
-export const EMPTY_DATA: AppData = { version: 1, periods: [], goals: [], entries: [] };
+export const EMPTY_DATA: AppData = { version: 2, goals: [], entries: [] };
 
 export function createAppStore(storage: DataStorage) {
   // Сохраняем по очереди, чтобы медленный старый запрос не затёр новые данные

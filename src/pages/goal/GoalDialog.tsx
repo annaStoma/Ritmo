@@ -2,16 +2,22 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button';
 import { createId } from '../../components/createId';
 import { Dialog } from '../../components/Dialog';
-import { Field, SelectField, TextAreaField } from '../../components/Field';
+import { DateField, Field, SelectField, TextAreaField } from '../../components/Field';
 import { NameField } from '../../components/NameField';
 import { OptionGroup } from '../../components/OptionGroup';
+import { plural } from '../../components/plural';
+import { countDays } from '../../domain/dates';
 import { saveGoal } from '../../domain/goals';
-import type { Goal, ISODate, Period } from '../../domain/types';
+import { validateTerm, type TermPreset } from '../../domain/term';
+import type { Goal, ISODate } from '../../domain/types';
 import { useAppStore } from '../../store/useAppStore';
+import { DatesField } from './DatesField';
 import { DeleteGoalDialog } from './DeleteGoalDialog';
 import styles from './GoalDialog.module.scss';
 import {
+  changeGoalForm,
   COLORS,
+  countOutside,
   createGoalForm,
   editGoalForm,
   parseGoalForm,
@@ -22,7 +28,15 @@ import { PRIORITY_OPTIONS } from './priorities';
 
 const KINDS: { value: Goal['kind']; label: string }[] = [
   { value: 'schedule', label: 'По расписанию' },
-  { value: 'savings', label: 'Накопить сумму' },
+  { value: 'dates', label: 'По датам' },
+  { value: 'savings', label: 'Накопить' },
+];
+
+const PRESETS: { value: TermPreset; label: string }[] = [
+  { value: 'year', label: 'Год' },
+  { value: 'halfYear', label: 'Полгода' },
+  { value: 'quarter', label: '3 месяца' },
+  { value: 'custom', label: 'Свои даты' },
 ];
 
 const CURRENCIES = [
@@ -47,7 +61,8 @@ const getCurrencies = (current: string) =>
     : [{ value: current, label: current }, ...CURRENCIES];
 
 const PLACEHOLDERS: Record<Goal['kind'], { name: string; description: string }> = {
-  schedule: { name: 'Тело', description: 'Похудеть и подкачаться' },
+  schedule: { name: 'Похудеть', description: 'Силовая и кардио' },
+  dates: { name: 'Стоматолог', description: 'Взять с собой снимок' },
   savings: { name: 'Отпуск', description: 'Накопить на поездку к морю' },
 };
 
@@ -62,7 +77,6 @@ const COLOR_OPTIONS = COLORS.map(({ value, label }) => ({
 }));
 
 interface GoalDialogProps {
-  period: Period;
   /** Нет, если цель новая */
   goal?: Goal;
   today: ISODate;
@@ -71,30 +85,32 @@ interface GoalDialogProps {
   onDeleted?: () => void;
 }
 
-export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted }: GoalDialogProps) {
+export function GoalDialog({ goal, today, onClose, onCreated, onDeleted }: GoalDialogProps) {
   const { goals, entries } = useAppStore((state) => state.data);
   const update = useAppStore((state) => state.update);
   const formId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [form, setForm] = useState<GoalForm>(() => {
     if (goal) return editGoalForm(goal);
-    const siblings = goals.filter((item) => item.periodId === period.id);
-    return createGoalForm(siblings.map((item) => item.color));
+    return createGoalForm(goals.map(({ color }) => color), today);
   });
   const [errors, setErrors] = useState<GoalFormErrors>({});
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const termError = validateTerm(form);
+  const outsideCount = goal && !termError ? countOutside(goal, entries, form) : 0;
   const isDayChanged = goal?.kind === 'savings' && form.dayOfMonth !== String(goal.dayOfMonth);
 
   const change = (patch: Partial<GoalForm>) => {
-    setForm({ ...form, ...patch });
+    setForm(changeGoalForm(form, patch));
     // Ошибка поля исчезает, как только его начали исправлять
     const rest = { ...errors };
     for (const key of Object.keys(patch) as (keyof GoalForm)[]) delete rest[key];
+    if (patch.preset || patch.start !== undefined) delete rest.end;
     setErrors(rest);
   };
 
-  const bind = (key: Exclude<keyof GoalForm, 'priority'>) => ({
+  const bind = (key: Exclude<keyof GoalForm, 'priority' | 'preset' | 'dates'>) => ({
     value: form[key],
     error: errors[key],
     onChange: (value: string) => change({ [key]: value }),
@@ -104,7 +120,6 @@ export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted 
     event.preventDefault();
     const result = parseGoalForm(form, {
       id: goal?.id ?? createId(),
-      period,
       goal,
       entries,
       today,
@@ -128,7 +143,7 @@ export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted 
 
   return (
     <Dialog
-      title={goal ? 'Изменить цель' : 'Новая цель'}
+      title={goal ? 'Изменить задачу' : 'Новая задача'}
       size="wide"
       onClose={onClose}
       footer={
@@ -142,7 +157,7 @@ export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted 
           )}
           <Button onClick={onClose}>Отмена</Button>
           <Button variant="primary" type="submit" form={formId}>
-            {goal ? 'Сохранить' : 'Создать цель'}
+            {goal ? 'Сохранить' : 'Создать задачу'}
           </Button>
         </>
       }
@@ -163,6 +178,44 @@ export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted 
           placeholder={PLACEHOLDERS[form.kind].description}
           {...bind('description')}
         />
+        {form.kind === 'dates' ? (
+          <DatesField
+            rows={form.dates}
+            goal={goal}
+            entries={entries}
+            error={errors.dates}
+            onChange={(dates) => change({ dates })}
+          />
+        ) : (
+          <>
+            <OptionGroup
+              label="Длительность"
+              options={PRESETS}
+              value={form.preset}
+              onChange={(preset) => change({ preset })}
+            />
+            <div>
+              <div className={styles.dates}>
+                <DateField label="Начало" isRequired {...bind('start')} />
+                <DateField
+                  label="Конец"
+                  isRequired
+                  {...bind('end')}
+                  error={termError === 'endBeforeStart' ? 'Конец раньше начала' : errors.end}
+                />
+              </div>
+              <p className={styles.length} role="status">
+                {termError ? '' : `Длина: ${plural(countDays(form), 'день', 'дня', 'дней')}`}
+              </p>
+              {outsideCount > 0 && (
+                <p className={styles.outside} role="alert">
+                  За этими датами {plural(outsideCount, 'отметка', 'отметки', 'отметок')}. Сначала удалите
+                  их или верните даты.
+                </p>
+              )}
+            </div>
+          </>
+        )}
         <OptionGroup
           label="Цвет"
           options={COLOR_OPTIONS}
@@ -178,7 +231,7 @@ export function GoalDialog({ period, goal, today, onClose, onCreated, onDeleted 
 
         {form.kind === 'savings' && (
           <div className={styles.four}>
-            <Field label="Сумма цели" isRequired inputMode="decimal" {...bind('targetAmount')} />
+            <Field label="Сумма задачи" isRequired inputMode="decimal" {...bind('targetAmount')} />
             <SelectField
               label="Валюта"
               isRequired

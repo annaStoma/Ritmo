@@ -9,6 +9,8 @@ export type DayState =
   | 'unmarked'
   | Quality
   | 'contributed'
+  /** Дело по дате сделано: оценок у таких дел нет */
+  | 'completed'
   | 'missed'
   | 'moved'
   | 'excused';
@@ -66,6 +68,7 @@ function getState(goal: Goal, day: Omit<Day, 'state'>, today: ISODate): DayState
   const { entry, planned, date, activities } = day;
   if (entry) {
     if (entry.status === 'done' && goal.kind === 'savings') return 'contributed';
+    if (entry.status === 'done' && goal.kind === 'dates') return 'completed';
     // Если перенесли или не учитывают не всё, день остаётся в плане с остальными занятиями
     if (entry.status !== 'done' && !entry.activities && !planned?.taken) return entry.status;
     const marks = activities.flatMap(({ mark }) => mark ?? []);

@@ -13,6 +13,7 @@ export const STATE_NAMES: Record<DayState, string> = {
   medium: 'Средне',
   bad: 'Плохо',
   contributed: 'Взнос сделан',
+  completed: 'Сделано',
   missed: 'Не было',
   moved: 'Перенесено',
   excused: 'Не учитывать',
@@ -29,7 +30,7 @@ export function formatShortAmount(amount: number): string {
 export function getCellNote(day: Day): string {
   if (day.state === 'unmarked') return '?';
   if (day.state === 'contributed') return formatShortAmount(day.entry?.amount ?? 0);
-  return '';
+  return day.state === 'completed' ? '✓' : '';
 }
 
 /** «среда, 31 марта, хорошо, вне плана, сегодня» */
@@ -55,10 +56,9 @@ export function describeDay(goal: Goal, day: Day): string {
   } else if (entry?.movedTo && !planned) {
     parts.push(`на ${formatDate(entry.movedTo.date, 'd MMMM')}`);
   }
-  if (planned?.taken) {
-    const names = planned.taken.map(({ name }) => name ?? 'Без названия').join(', ');
-    const where = entry?.movedTo ? `перенесено на ${formatDate(entry.movedTo.date, 'd MMMM')}` : 'не учитывать';
-    parts.push(`${names}: ${where}`);
+  for (const { name = 'Без названия', movedTo } of entry?.taken ?? []) {
+    const where = movedTo ? `перенесено на ${formatDate(movedTo.date, 'd MMMM')}` : 'не учитывать';
+    parts.push(`${name}: ${where}`);
   }
   if (day.isToday) parts.push('сегодня');
   return parts.join(', ');

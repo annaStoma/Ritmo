@@ -1,0 +1,84 @@
+@forward '../../styles/mixins';
+@use '../../styles/mixins' as *;
+
+/// Карточка со списком занятий: «Сегодня» и «Не забудьте отметить».
+@mixin block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px 8px;
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: var(--shadow-card);
+
+  h2 {
+    font-size: 16px;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // Строка шире текста, чтобы подсветка под курсором не прижималась к нему
+  li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 -10px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    transition:
+      background-color 180ms ease,
+      box-shadow 180ms ease;
+
+    // Линия отдельно: у рамки со скруглением она загибалась бы вниз
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 10px;
+      left: 10px;
+      height: 1px;
+      background: var(--color-line);
+    }
+
+    // Цвет задачи мягко заливает строку, а слева появляется полоска
+    @media (hover: hover) {
+      &:hover {
+        background: color-mix(in srgb, var(--goal-day) 13%, transparent);
+        box-shadow: inset 3px 0 0 var(--goal-day);
+      }
+    }
+  }
+}
+
+/// Задача и занятие: на широком экране в одну строку, на телефоне друг под другом.
+@mixin session {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  @include from-tablet {
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 0 10px;
+  }
+}
+
+@mixin session-name {
+  // Вровень с названием задачи, правее её квадратика
+  padding-left: 17px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+
+  @include from-tablet {
+    padding-left: 0;
+  }
+}

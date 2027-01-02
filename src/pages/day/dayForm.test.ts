@@ -3,7 +3,7 @@ import { getGoalDays } from '../../domain/days';
 import { ALL_DAY } from '../../domain/rules';
 import { makeEntry, makeMove, makeRule, makeSavingsGoal, makeScheduleGoal } from '../../domain/testing';
 import type { DayEntry, Goal } from '../../domain/types';
-import { createDayForm, describeOtherPlans, describeReplacement, getRatedActivities, getStatusOptions, parseDayForm, type DayForm } from './dayForm';
+import { createDayForm, describeOtherPlans, describeReplacement, getRatedActivities, getStatusOptions, parseDayForm, type DayForm, type ItemForm } from './dayForm';
 
 const today = '2027-03-31';
 const goal = makeScheduleGoal();
@@ -99,7 +99,7 @@ describe('сохранение', () => {
     expect(move('2027-04-01')).toMatchObject({ entry: { movedTo: { date: '2027-04-01', time: '09:30' } } });
     expect(move('').errors).toEqual({ moveDate: 'Выберите дату' });
     expect(move('2027-04-02').errors?.moveDate).toContain('уже занят');
-    expect(move('2028-01-01').errors?.moveDate).toContain('срока цели');
+    expect(move('2028-01-01').errors?.moveDate).toContain('срока задачи');
     expect(move('2027-04-01', '').errors).toEqual({ moveTime: 'Введите время' });
   });
 
@@ -143,10 +143,11 @@ describe('несколько занятий в день', () => {
       makeRule({ id: 'cardio', name: 'Кардио' }),
     ],
   });
-  const parse = (marks: DayForm['marks'], missed: string[] = []) => {
+  const parse = (choices: Record<string, ItemForm['choice']>, missed: string[] = []) => {
     const day = getDay(today, [], both);
     const activities = getRatedActivities(both, [], day, today);
-    const form = { ...createDayForm(both, day, today), status: 'done' as const, marks, replaces: 'extra' };
+    const form = { ...createDayForm(both, day, today, activities), replaces: 'extra' };
+    for (const [id, choice] of Object.entries(choices)) form.items[id] = { ...form.items[id]!, choice };
     return parseDayForm(form, { goal: both, date: today, entries: [], id: 'id', activities, missed });
   };
 

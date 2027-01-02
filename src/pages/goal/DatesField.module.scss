@@ -1,0 +1,44 @@
+@use '../../styles/mixins' as *;
+
+.dates {
+  @include option-group;
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 40px;
+  align-items: end;
+  gap: 8px;
+}
+
+.marked {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  background: var(--color-day-empty);
+
+  strong {
+    font-weight: 600;
+  }
+
+  span {
+    color: var(--color-text-secondary);
+  }
+}
+
+.hint {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.error {
+  font-size: 14px;
+  color: var(--color-error);
+}

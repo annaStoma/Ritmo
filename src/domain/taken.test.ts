@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createDayForm, getRatedActivities, parseDayForm, type DayForm } from '../pages/day/dayForm';
+import {
+  createDayForm,
+  getRatedActivities,
+  isItemLocked,
+  parseDayForm,
+  type ItemForm,
+} from '../pages/day/dayForm';
 import { parseAppData, serializeAppData } from '../storage/appDataJson';
 import { getGoalDays } from './days';
 import { markDays, saveEntry } from './entries';
@@ -20,121 +26,135 @@ const goal = makeScheduleGoal({
   ],
 });
 
-function save(entries: DayEntry[], patch: Partial<DayForm>, now = today): DayEntry[] {
+type Items = Record<string, Partial<ItemForm>>;
+
+function save(entries: DayEntry[], items: Items, now = today): DayEntry[] {
   const day = getGoalDays(goal, entries, now).find(({ date }) => date === today);
   if (!day) throw new Error('Нет дня');
   const activities = getRatedActivities(goal, entries, day, now);
-  const form = { ...createDayForm(goal, day, now), ...patch };
+  const form = createDayForm(goal, day, now, activities);
+  for (const [id, patch] of Object.entries(items)) form.items[id] = { ...form.items[id]!, ...patch };
   const result = parseDayForm(form, { goal, date: today, entries, id: 'e', activities });
   if (result.errors) throw new Error(JSON.stringify(result.errors));
-  return saveEntry({ version: 1, periods: [], goals: [goal], entries }, result.entry).entries;
+  return saveEntry({ version: 2, goals: [goal], entries }, result.entry).entries;
 }
 const getDay = (entries: DayEntry[], date: string, now = today) =>
   getGoalDays(goal, entries, now).find((day) => day.date === date);
 const getMarks = (entries: DayEntry[], date: string) =>
   getDay(entries, date)?.activities.map(({ name, mark }) => [name, mark]);
 
-describe('часть занятий дня уже отмечена', () => {
-  const done = save([], { status: 'done', marks: { call: 'good' } });
-  const moved = save(done, { status: 'moved', moveDate: tomorrow, moveTime: '12:00' });
+const toTomorrow = { choice: 'moved', moveDate: tomorrow } as const;
+const count = (entries: DayEntry[], now = today) =>
+  getScheduleMetrics(getGoalDays(goal, entries, now));
+const planned = count([]).totalPlanned;
 
-  it('переносятся только остальные, отметка не пропадает', () => {
+describe('у каждого занятия дня своя отметка', () => {
+  const done = save([], { call: { choice: 'good' } });
+  const moved = save(done, { reading: toTomorrow });
+
+  it('одно отмечено, второе перенесено', () => {
     expect(getMarks(moved, today)).toEqual([['Созвон', 'good']]);
     expect(getDay(moved, today)?.state).toBe('good');
     expect(getMarks(moved, tomorrow)).toEqual([['Чтение', null]]);
-    const count = (entries: DayEntry[]) => getScheduleMetrics(getGoalDays(goal, entries, today));
-    expect(count(moved)).toMatchObject({ done: 1, totalPlanned: count(done).totalPlanned });
-  });
-
-  it('не учитывать тоже можно только остальные', () => {
-    const entries = save(done, { status: 'excused' });
-    expect(getMarks(entries, today)).toEqual([['Созвон', 'good']]);
-    expect(getScheduleMetrics(getGoalDays(goal, entries, today))).toMatchObject({
-      done: 1,
-      excused: 1,
-      scheduled: 8,
-      totalPlanned: 7,
+    expect(count(moved)).toMatchObject({ done: 1, totalPlanned: planned });
+    expect(count([...moved, makeEntry(tomorrow, { quality: 'good' })], tomorrow)).toMatchObject({
+      done: 2,
+      totalPlanned: planned,
     });
   });
 
-  it('оценку можно изменить, а перенос остаётся', () => {
-    const entries = save(moved, { marks: { call: 'bad' } });
+  it('можно перенести одно, а второе оставить в плане', () => {
+    const entries = save([], { reading: toTomorrow });
+    expect(getMarks(entries, today)).toEqual([['Созвон', null]]);
+    expect(getDay(entries, today)?.state).toBe('planned');
+    expect(getDay(entries, tomorrow)?.planned?.time).toBe('20:15');
+  });
+
+  it('можно перенести на разные дни или на один', () => {
+    const apart = save([], { call: toTomorrow, reading: { choice: 'moved', moveDate: '2027-04-05' } });
+    expect(getMarks(apart, tomorrow)).toEqual([['Созвон', null]]);
+    expect(getMarks(apart, '2027-04-05')).toEqual([['Чтение', null]]);
+    expect(getDay(apart, today)?.state).toBe('moved');
+    const together = save([], { call: toTomorrow, reading: toTomorrow });
+    expect(getMarks(together, tomorrow)).toEqual([['Созвон', null], ['Чтение', null]]);
+    for (const entries of [apart, together]) expect(count(entries).totalPlanned).toBe(planned);
+  });
+
+  it('одно перенести, второе не учитывать', () => {
+    const entries = save([], { call: toTomorrow, reading: { choice: 'excused' } });
+    expect(getDay(entries, today)?.state).toBe('excused');
+    expect(getMarks(entries, tomorrow)).toEqual([['Созвон', null]]);
+    expect(count(entries)).toMatchObject({ excused: 1, scheduled: planned, totalPlanned: planned - 1 });
+  });
+
+  it('не учитывать можно только одно', () => {
+    const entries = save(done, { reading: { choice: 'excused' } });
+    expect(getMarks(entries, today)).toEqual([['Созвон', 'good']]);
+    expect(count(entries)).toMatchObject({ done: 1, excused: 1, totalPlanned: planned - 1 });
+  });
+
+  it('комментарий свой у каждого, в том числе у перенесённого', () => {
+    const entries = save([], {
+      call: { choice: 'fine', comment: ' Времена ' },
+      reading: { ...toTomorrow, comment: 'Не было сил' },
+    });
+    expect(entries[0]?.activities?.[0]?.comment).toBe('Времена');
+    expect(entries[0]?.taken?.[0]?.comment).toBe('Не было сил');
+    // Повторное сохранение без правок ничего не меняет
+    expect(save(entries, {})).toEqual(entries);
+  });
+
+  it('одно занятие меняется или сбрасывается, второе остаётся', () => {
+    const entries = save(moved, { call: { choice: 'bad' } });
     expect(getMarks(entries, today)).toEqual([['Созвон', 'bad']]);
     expect(getMarks(entries, tomorrow)).toEqual([['Чтение', null]]);
-  });
-
-  it('перенос можно вернуть в план или отметить занятие на прежнем дне', () => {
-    const back = save(moved, { status: 'done' });
+    const back = save(moved, { reading: { choice: null } });
     expect(getMarks(back, today)).toEqual([['Созвон', 'good'], ['Чтение', null]]);
     expect(getDay(back, tomorrow)?.state).toBe('none');
-    const all = save(moved, { status: 'moved', marks: { call: 'good', reading: 'fine' } });
-    expect(all[0]?.movedTo).toBeUndefined();
-    expect(getMarks(all, today)).toEqual([['Созвон', 'good'], ['Чтение', 'fine']]);
   });
 
-  it('перенос нельзя менять, когда новый день отмечен', () => {
+  it('заблокировано только то занятие, чей новый день уже отмечен', () => {
     const entries = [...moved, makeEntry(tomorrow, { quality: 'good' })];
+    const day = getDay(entries, today)!;
+    expect(isItemLocked(day, entries, 'reading')).toBe(true);
+    expect(isItemLocked(day, entries, 'call')).toBe(false);
     expect(moved[0] && isMoveLocked(moved[0], entries)).toBe(true);
+    expect(getMarks(save(entries, { call: { choice: 'bad' } }), today)).toEqual([['Созвон', 'bad']]);
   });
 
-  it('сохраняется и читается без потерь', () => {
-    const data: AppData = { version: 1, periods: [], goals: [goal], entries: moved };
+  it('работает и для будущего дня, а без даты перенос не сохранить', () => {
+    expect(getMarks(save([], { call: toTomorrow }, '2027-04-02'), tomorrow)).toEqual([['Созвон', null]]);
+    expect(() => save([], { call: { choice: 'moved' } })).toThrow('Выберите дату');
+    expect(() => save([], {})).toThrow('Выберите один из вариантов');
+  });
+
+  it('весь перенесённый раньше день раскладывается по занятиям', () => {
+    const whole = makeEntry(today, { id: 'e', status: 'moved', movedTo: { date: tomorrow, time: '12:00' } });
+    const entries = save([whole], { call: { choice: 'good' } });
+    expect(getMarks(entries, today)).toEqual([['Созвон', 'good']]);
+    expect(getMarks(entries, tomorrow)).toEqual([['Чтение', null]]);
+    expect(getDay(entries, tomorrow)?.planned?.time).toBe('12:00');
+  });
+
+  it('сохраняется без потерь, а прежний общий перенос читается', () => {
+    const data: AppData = { version: 2, goals: [goal], entries: moved };
     expect(parseAppData(serializeAppData(data))).toEqual(data);
-  });
-});
-
-describe('ни одно занятие ещё не отмечено', () => {
-  const choice = { status: 'moved', moveDate: tomorrow, moveTime: '20:15' } as const;
-  const moved = save([], { ...choice, taken: ['reading'] });
-
-  it('переносится только выбранное, второе остаётся в плане', () => {
-    expect(getMarks(moved, today)).toEqual([['Созвон', null]]);
-    expect(getDay(moved, today)?.state).toBe('planned');
-    expect(getMarks(moved, tomorrow)).toEqual([['Чтение', null]]);
-  });
-
-  it('оба занятия входят в прогресс, где бы их ни сделали', () => {
-    const before = getScheduleMetrics(getGoalDays(goal, [], today));
-    const marked = save(moved, { marks: { call: 'good' } });
-    const all = [...marked, makeEntry(tomorrow, { quality: 'good' })];
-    const count = (entries: DayEntry[]) =>
-      getScheduleMetrics(getGoalDays(goal, entries, tomorrow));
-    expect(count(moved).totalPlanned).toBe(before.totalPlanned);
-    expect(count(marked)).toMatchObject({ done: 1, totalPlanned: before.totalPlanned });
-    expect(count(all)).toMatchObject({ done: 2, totalPlanned: before.totalPlanned });
-    expect(count(all).progress).toBeCloseTo(2 / before.totalPlanned);
-  });
-
-  it('выбранное можно изменить, а весь день переносится как раньше', () => {
-    const other = save(moved, { taken: ['call'] });
-    expect(getMarks(other, today)).toEqual([['Чтение', null]]);
-    const whole = save([], choice);
-    expect(whole[0]?.taken).toBeUndefined();
-    expect(getDay(whole, today)?.state).toBe('moved');
-    expect(getMarks(whole, tomorrow)).toHaveLength(2);
-  });
-
-  it('работает и для будущего дня', () => {
-    const entries = save([], { ...choice, taken: ['call'] }, '2027-04-02');
-    expect(getMarks(entries, tomorrow)).toEqual([['Созвон', null]]);
-  });
-
-  it('не учитывать можно одно занятие, но хотя бы одно нужно выбрать', () => {
-    const entries = save([], { status: 'excused', taken: ['call'] });
-    expect(getMarks(entries, today)).toEqual([['Чтение', null]]);
-    expect(() => save([], { ...choice, taken: [] })).toThrow('Выберите хотя бы одно занятие');
+    const { movedTo, ...activity } = moved[0]!.taken![0]!;
+    const old = { ...data, entries: [{ ...moved[0], movedTo, taken: [activity] }] };
+    expect(parseAppData(JSON.stringify(old))).toEqual(data);
   });
 });
 
 it('«Не было» для нескольких дней получает и занятие, оставшееся после переноса', () => {
   const entry = makeEntry(today, {
     status: 'moved',
-    movedTo: { date: tomorrow, time: '12:00' },
-    taken: [{ id: 'call', name: 'Созвон', time: '18:00' }],
+    taken: [
+      { id: 'call', name: 'Созвон', time: '18:00', movedTo: { date: tomorrow, time: '12:00' } },
+    ],
   });
   expect(getDay([entry], today, '2027-04-05')?.state).toBe('unmarked');
   const pending = [{ id: 'reading', name: 'Чтение', time: '20:15' }];
-  const data: AppData = { version: 1, periods: [], goals: [goal], entries: [entry] };
+  const data: AppData = { version: 2, goals: [goal], entries: [entry] };
   const { entries } = markDays(data, [{ goalId: 'goal', date: today, pending }], 'missed', () => 'n');
   expect(getMarks(entries, today)).toEqual([['Чтение', 'missed']]);
   expect(getMarks(entries, tomorrow)).toEqual([['Созвон', null]]);

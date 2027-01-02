@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { formatDate } from '../../components/formatDate';
+import { OptionGroup } from '../../components/OptionGroup';
 import { getWeekday, isInRange } from '../../domain/dates';
 import type { Day } from '../../domain/days';
-import { getMonths, type Month } from '../../domain/months';
+import { getMonths, getYears, type Month } from '../../domain/months';
 import type { Goal, ISODate } from '../../domain/types';
 import { getStatusOptions } from '../day/dayForm';
 import { clampDate, getDateByKey } from './calendarKeys';
@@ -11,7 +12,8 @@ import { describeDay, getCellNote } from './dayText';
 import styles from './GoalCalendar.module.scss';
 import { WEEKDAYS } from './scheduleText';
 
-function getSummary({ isFuture, done, planned }: Month): string {
+function getSummary({ isFuture, isOutside, done, planned }: Month): string {
+  if (isOutside) return '';
   if (planned === 0) return 'Нет плана';
   return isFuture ? `План: ${planned}` : `${done} из ${planned}`;
 }
@@ -25,23 +27,37 @@ interface GoalCalendarProps {
   goal: Goal;
   days: Day[];
   today: ISODate;
+  /** День, к которому нужно прокрутить и который нужно подсветить */
+  shownDate?: ISODate | undefined;
   onSelect: (date: ISODate) => void;
 }
 
-export function GoalCalendar({ goal, days, today, onSelect }: GoalCalendarProps) {
-  const currentRef = useRef<HTMLElement>(null);
-  const [focusedDate, setFocusedDate] = useState(today);
-  // После переключения на другую цель прежний день может быть вне её срока
-  const tabStop = isInRange(focusedDate, goal) ? focusedDate : clampDate(today, goal);
+export function GoalCalendar({ goal, days, today, shownDate, onSelect }: GoalCalendarProps) {
+  const [focusedDate, setFocusedDate] = useState(shownDate ?? today);
+  const years = getYears(goal);
+  const [chosenYear, setChosenYear] = useState(shownDate?.slice(0, 4) ?? null);
+  const monthsRef = useRef<HTMLDivElement>(null);
 
-  // Только при открытии страницы: при переключении целей прокрутка сбивала бы с толку
   useEffect(() => {
-    const month = currentRef.current;
-    if (!month) return;
-    const { top, bottom } = month.getBoundingClientRect();
-    const visible = Math.min(bottom, window.innerHeight) - Math.max(top, 0);
-    if (visible < (bottom - top) / 2) month.scrollIntoView({ block: 'nearest' });
-  }, []);
+    if (!shownDate) return;
+    monthsRef.current
+      ?.querySelector(`[data-date="${shownDate}"]`)
+      ?.scrollIntoView({ block: 'center' });
+  }, [shownDate]);
+
+  // Срок могли изменить, и выбранного года в нём уже нет
+  const year =
+    chosenYear && years.includes(chosenYear) ? chosenYear : clampDate(today, goal).slice(0, 4);
+  /** Дни задачи в этом году: по ним ходят стрелками */
+  const range = {
+    start: clampDate(`${year}-01-01`, goal),
+    end: clampDate(`${year}-12-31`, goal),
+  };
+  const months = getMonths(days, today, year, goal.kind === 'dates');
+  /** Дни, на которые можно перейти: в бледных месяцах их нет */
+  const dates = months.flatMap(({ cells }) => cells.flatMap(({ date, day }) => (day ? [date] : [])));
+  const wanted = isInRange(focusedDate, range) ? focusedDate : clampDate(today, range);
+  const tabStop = dates.find((date) => date >= wanted) ?? dates.at(-1);
 
   const getDate = (event: FocusEvent | KeyboardEvent) =>
     event.target instanceof HTMLElement ? event.target.dataset.date : undefined;
@@ -55,21 +71,47 @@ export function GoalCalendar({ goal, days, today, onSelect }: GoalCalendarProps)
     // Alt и стрелка это «Назад» в браузере
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const date = getDate(event);
-    const target = date && getDateByKey(event.key, date, goal);
-    if (!target) return;
+    const wantedDate = date && getDateByKey(event.key, date, range);
+    if (!wantedDate) return;
+    // Через бледные месяцы переходим к ближайшему дню в ту же сторону
+    const target =
+      (wantedDate < date
+        ? dates.findLast((item) => item <= wantedDate)
+        : dates.find((item) => item >= wantedDate)) ?? date;
     event.preventDefault();
     event.currentTarget.querySelector<HTMLElement>(`[data-date="${target}"]`)?.focus();
   };
 
   return (
     <section className={styles.calendar} aria-labelledby="calendar-title">
-      <h2 id="calendar-title">Календарь</h2>
-      <div className={styles.months} onFocus={handleFocus} onKeyDown={handleKeyDown}>
-        {getMonths(days, today).map((month) => (
+      <div className={styles.top}>
+        <h2 id="calendar-title">Календарь</h2>
+        {years.length > 1 && (
+          <div className={styles.years}>
+            <OptionGroup
+              isSegmented
+              isLabelHidden
+              label="Год"
+              options={years.map((value) => ({ value, label: value }))}
+              value={year}
+              onChange={setChosenYear}
+            />
+          </div>
+        )}
+      </div>
+      <div ref={monthsRef} className={styles.months} onFocus={handleFocus} onKeyDown={handleKeyDown}>
+        {months.map((month) => (
           <section
             key={month.id}
-            ref={month.isCurrent ? currentRef : undefined}
-            className={month.isCurrent ? `${styles.month} ${styles.current}` : styles.month}
+            className={[
+              styles.month,
+              month.isCurrent && styles.current,
+              month.isOutside && styles.empty,
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            // В этом месяце задачи нет, он только показывает её место в году
+            aria-hidden={month.isOutside}
             aria-label={`${getMonthName(month.id)}${month.isCurrent ? ', текущий месяц' : ''}`}
           >
             <div className={styles.header}>
@@ -90,6 +132,7 @@ export function GoalCalendar({ goal, days, today, onSelect }: GoalCalendarProps)
                       isTabStop={date === tabStop}
                       state={day.state}
                       isToday={day.isToday}
+                      isShown={date === shownDate}
                       isPast={date < today}
                       marks={
                         day.activities.length > 1 ? day.activities.map(({ mark }) => mark) : undefined

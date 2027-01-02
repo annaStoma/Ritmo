@@ -7,8 +7,7 @@ import { LoginCancelledError } from './googleAuth';
 import { AccessExpiredError, OfflineError, type RemoteStorage } from './googleDrive';
 
 const START: AppData = {
-  version: 1,
-  periods: [{ id: 'period', name: '2027', start: '2027-01-01', end: '2027-12-31' }],
+  version: 2,
   goals: [makeScheduleGoal()],
   entries: [],
 };
@@ -257,12 +256,12 @@ describe('защита данных', () => {
     await device.sync.getState().disconnect();
     await vi.advanceTimersByTimeAsync(5000);
     expect(device.status()).toBe('off');
-    expect(device.app.getState().data.periods).toEqual([]);
+    expect(device.app.getState().data.goals).toEqual([]);
     expect(drive.getData()).toEqual(START);
 
     device.account.drive = other;
     await device.connect();
-    expect(other.getData()?.periods).toEqual([]);
+    expect(other.getData()?.goals).toEqual([]);
   });
 
   it('после «Начать заново» данные возвращаются с Диска', async () => {
@@ -270,7 +269,7 @@ describe('защита данных', () => {
     const device = await makeDevice(drive, START);
     await device.connect();
     device.sync.getState().forgetLast();
-    device.app.getState().replaceData({ ...START, periods: [], goals: [] });
+    device.app.getState().replaceData({ ...START, goals: [] });
     await vi.advanceTimersByTimeAsync(2000);
     expect(device.app.getState().data).toEqual(START);
     expect(drive.getData()).toEqual(START);

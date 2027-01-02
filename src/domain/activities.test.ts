@@ -41,7 +41,7 @@ describe('несколько занятий в день', () => {
   it('пропущенное занятие не считается сделанным', () => {
     const days = getDays([mark(monday, 'good', 'missed')]);
     expect(getScheduleMetrics(days)).toMatchObject({ done: 1, counted: 2, regularity: 0.5 });
-    expect(getMonths(days, tuesday)[0]).toMatchObject({ done: 1, planned: 4 });
+    expect(getMonths(days, tuesday, tuesday.slice(0, 4)).find(({ isCurrent }) => isCurrent)).toMatchObject({ done: 1, planned: 4 });
   });
 
   it('показатели есть у каждого занятия', () => {
@@ -72,7 +72,7 @@ describe('несколько занятий в день', () => {
   });
 
   it('групповая отметка дополняет день и не меняет готовую оценку', () => {
-    const data = { version: 1 as const, periods: [], goals: [goal], entries: [mark(monday, 'good', null)] };
+    const data = { version: 2 as const, goals: [goal], entries: [mark(monday, 'good', null)] };
     const pending = [{ id: 'cardio', name: 'Кардио', time: '19:00' }];
     const day = { goalId: 'goal', date: monday, pending };
     expect(markDays(data, [day], 'missed', () => 'new').entries).toEqual([mark(monday, 'good', 'missed')]);

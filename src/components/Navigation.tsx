@@ -4,9 +4,9 @@ import styles from './Navigation.module.scss';
 const SECTIONS = [
   {
     to: '/',
-    label: 'Сроки выполнения задач',
-    // Страницы срока и цели тоже в этом разделе
-    isActive: (path: string) => path === '/' || path.startsWith('/periods/'),
+    label: 'Задачи',
+    // Страница задачи тоже в этом разделе
+    isActive: (path: string) => path === '/' || path.startsWith('/tasks/'),
   },
   { to: '/week', label: 'Планы на неделю', isActive: (path: string) => path === '/week' },
 ];

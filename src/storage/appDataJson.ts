@@ -1,6 +1,6 @@
 import { fromISODate, toISODate } from '../domain/dates';
 import { isValidTime } from '../domain/rules';
-import type { AppData, Goal, GoalColor, ScheduleRule } from '../domain/types';
+import type { AppData, DayEntry, Goal, GoalColor, ScheduleRule } from '../domain/types';
 import { CorruptedDataError } from './DataStorage';
 
 /** Бросает ошибку с путём до неверного поля, например goals[0].start. */
@@ -62,8 +62,6 @@ const ordered =
     if ((record[start] ?? '') > (record[end] ?? '')) throw new CheckError(`${path}.${end}`);
   };
 
-const period = ordered(object({ id: string, name: string, start: date, end: date }), 'start', 'end');
-
 const rule = ordered(
   object({
     id: string,
@@ -84,7 +82,6 @@ const OLD_COLORS: Record<string, GoalColor> = { pink: 'rose', yellow: 'orange' }
 
 const goalFields = {
   id: string,
-  periodId: string,
   name: string,
   // Только в старых данных: upgradeAppData переносит формулировку в описание
   title: optional(string),
@@ -116,15 +113,24 @@ const savingsGoal = object({
   previousDays: optional(array(previousDay)),
 });
 
+const datesGoal = object({ ...goalFields, dates: array(object({ date, time })) });
+
+const GOAL_CHECKS: Record<Goal['kind'], Check> = {
+  schedule: scheduleGoal,
+  savings: savingsGoal,
+  dates: datesGoal,
+};
+
 const goal = ordered(
   (value, path) => {
-    object({ kind: oneOf('schedule', 'savings') })(value, path);
-    const { kind } = value as { kind: string };
-    (kind === 'schedule' ? scheduleGoal : savingsGoal)(value, path);
+    object({ kind: oneOf(...Object.keys(GOAL_CHECKS)) })(value, path);
+    GOAL_CHECKS[(value as Goal).kind](value, path);
   },
   'start',
   'end',
 );
+
+const moveTarget = object({ date, time });
 
 const entryFields = object({
   id: string,
@@ -139,25 +145,36 @@ const entryFields = object({
         name: optional(string),
         time,
         mark: oneOf('missed', 'bad', 'medium', 'fine', 'good'),
+        comment: optional(string),
       }),
     ),
   ),
   amount: optional(number),
-  movedTo: optional(object({ date, time })),
-  taken: optional(array(object({ id: string, name: optional(string), time }))),
+  movedTo: optional(moveTarget),
+  taken: optional(
+    array(
+      object({
+        id: string,
+        name: optional(string),
+        time,
+        movedTo: optional(moveTarget),
+        comment: optional(string),
+      }),
+    ),
+  ),
   comment: optional(string),
 });
 
 const entry: Check = (value, path) => {
   entryFields(value, path);
-  const { status, movedTo } = value as { status: string; movedTo?: unknown };
-  if (status === 'moved' && !movedTo) throw new CheckError(`${path}.movedTo`);
+  const item = value as DayEntry;
+  const isMoved = item.movedTo ?? item.taken?.some(({ movedTo }) => movedTo);
+  if (item.status === 'moved' && !isMoved) throw new CheckError(`${path}.movedTo`);
 };
 
-// Лишние поля не мешают: в старых данных есть минуты и измерения
+// Лишние поля не мешают: в старых данных есть сроки, минуты и измерения
 const appData = object({
   userName: optional(string),
-  periods: array(period),
   goals: array(goal),
   entries: array(entry),
 });
@@ -168,19 +185,39 @@ const OLD_RULE_NAMES = ['Основное', 'Другие даты'];
 const upgradeRule = (rule: ScheduleRule): ScheduleRule =>
   OLD_RULE_NAMES.includes(rule.name ?? '') ? { ...rule, name: undefined } : rule;
 
-function upgradeGoal({ title, ...goal }: Goal & { title?: string }): Goal {
+type OldGoal = Goal & { title?: string; periodId?: string };
+
+function upgradeGoal({ title, ...goal }: OldGoal): Goal {
   const description = [title === goal.name ? '' : title, goal.description].filter(Boolean).join('\n');
-  return {
+  const upgraded: OldGoal = {
     ...goal,
     ...(goal.kind === 'schedule' && { rules: goal.rules.map(upgradeRule) }),
     ...(description && { description }),
     color: OLD_COLORS[goal.color] ?? goal.color,
   };
+  delete upgraded.periodId;
+  return upgraded;
 }
 
-/** Приводит данные прошлых версий к нынешнему виду. */
-export function upgradeAppData(data: AppData): AppData {
-  return { ...data, goals: data.goals.map(upgradeGoal) };
+/** Раньше перенос был один на все занятия дня, а теперь он свой у каждого. */
+function upgradeEntry(entry: DayEntry): DayEntry {
+  const { movedTo, taken, ...rest } = entry;
+  if (!movedTo || !taken) return entry;
+  return { ...rest, taken: taken.map((activity) => ({ movedTo, ...activity })) };
+}
+
+/**
+ * Приводит данные прошлых версий к нынешнему виду. В версии 1 цели лежали в сроках (periods),
+ * но даты были и у самих целей, поэтому сроки можно просто убрать.
+ */
+export function upgradeAppData(data: Omit<AppData, 'version'>): AppData {
+  const { userName, goals, entries } = data;
+  return {
+    version: 2,
+    ...(userName !== undefined && { userName }),
+    goals: goals.map(upgradeGoal),
+    entries: entries.map(upgradeEntry),
+  };
 }
 
 export function parseAppData(raw: string): AppData {
@@ -193,7 +230,7 @@ export function parseAppData(raw: string): AppData {
   if (!isRecord(value) || !('version' in value)) {
     throw new CorruptedDataError('Это не данные Ritmo.', raw);
   }
-  if (value.version !== 1) {
+  if (value.version !== 1 && value.version !== 2) {
     throw new CorruptedDataError('Эта версия данных не поддерживается.', raw);
   }
   try {

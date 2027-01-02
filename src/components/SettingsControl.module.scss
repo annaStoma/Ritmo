@@ -1,0 +1,15 @@
+.zone {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  p {
+    font-size: 14px;
+    color: var(--color-text-secondary);
+  }
+
+  strong {
+    font-weight: 600;
+    color: var(--color-text);
+  }
+}

@@ -12,12 +12,12 @@ export interface Indicator {
   value: number | null;
 }
 
-/** Два главных показателя для карточек: у расписания доли, у накоплений взносы и сумма. */
+/** Главные показатели для карточек: у расписания доли, у накоплений взносы и сумма. */
 export function getIndicators(
   goal: Goal,
   entries: DayEntry[],
   today: ISODate,
-): [Indicator, Indicator] {
+): Indicator[] {
   const days = getGoalDays(goal, entries, today);
   if (goal.kind === 'savings') {
     const { saved, contributionsDone, contributionsNeeded } = getSavingsMetrics(goal, days);
@@ -35,12 +35,14 @@ export function getIndicators(
     ];
   }
   const { done, totalPlanned, progress } = getScheduleMetrics(days);
+  const total = {
+    label: 'Сделано',
+    text: totalPlanned === 0 ? NO_DATA : `${done} из ${totalPlanned}`,
+    value: totalPlanned === 0 ? null : done / totalPlanned,
+  };
+  if (goal.kind === 'dates') return [total];
   return [
-    {
-      label: 'Сделано',
-      text: totalPlanned === 0 ? NO_DATA : `${done} из ${totalPlanned}`,
-      value: totalPlanned === 0 ? null : done / totalPlanned,
-    },
+    total,
     {
       label: 'Прогресс',
       text: progress === null ? NO_DATA : formatPercent(progress),

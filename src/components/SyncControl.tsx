@@ -2,7 +2,7 @@ import { format } from 'date-fns';
 import { ru } from 'date-fns/locale/ru';
 import { useState } from 'react';
 import type { SyncStatus } from '../sync/createSync';
-import { isSyncAvailable, useSync } from '../sync/useSync';
+import { IS_TRIAL, isSyncAvailable, useSync } from '../sync/useSync';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { DialogPresence } from './DialogPresence';
@@ -25,6 +25,7 @@ export function SyncControl() {
   const { status, connect } = useSync();
   const warning = useSyncWarning();
   const [isOpen, setIsOpen] = useState(false);
+  if (IS_TRIAL) return <span className={styles.trial}>Тестовая версия</span>;
   if (!isSyncAvailable) return null;
 
   if (status === 'off') {

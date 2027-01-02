@@ -2,48 +2,57 @@ import { useNavigate } from 'react-router';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { formatDate, formatRange } from '../../components/formatDate';
-import type { Period } from '../../domain/types';
+import type { ISODate } from '../../domain/types';
 import type { WeekItem } from '../../domain/week';
 import { STATE_NAMES } from '../goal/dayText';
 import { getItemTime, getItemTitle } from './weekText';
 import styles from './WeekItemDialog.module.scss';
 
+function getAction({ day, state }: WeekItem, today: ISODate): string {
+  if (state !== 'planned' && state !== 'unmarked') return 'Изменить отметку';
+  return day.date <= today ? 'Отметить' : 'Перенести';
+}
+
 interface WeekItemDialogProps {
   item: WeekItem;
-  period: Period;
+  today: ISODate;
+  /** Нет, если день нельзя ни отметить, ни перенести */
+  onMark?: (() => void) | undefined;
   onClose: () => void;
 }
 
-/** К какому сроку относится дело и переход туда. */
-export function WeekItemDialog({ item, period, onClose }: WeekItemDialogProps) {
+/** Подробности дела и переход к его задаче. */
+export function WeekItemDialog({ item, today, onMark, onClose }: WeekItemDialogProps) {
   const navigate = useNavigate();
   const { goal, day, state } = item;
   const title = getItemTitle(item);
   const time = getItemTime(item).toLowerCase();
-  const periodPath = `/periods/${period.id}`;
   return (
     <Dialog
       title={goal.name}
       onClose={onClose}
       footer={
         <>
-          <Button onClick={() => void navigate(`${periodPath}/goals/${goal.id}`)}>
-            Открыть цель
+          <Button
+            onClick={() => void navigate(`/tasks/${goal.id}`, { state: { date: day.date } })}
+          >
+            Открыть задачу
           </Button>
-          <Button variant="primary" onClick={() => void navigate(periodPath)}>
-            Перейти к сроку
-          </Button>
+          {onMark && (
+            <Button variant="primary" onClick={onMark}>
+              {getAction(item, today)}
+            </Button>
+          )}
         </>
       }
     >
       <dl className={styles.details}>
-        <div>
-          <dt>Срок</dt>
-          <dd>
-            <strong>{period.name}</strong>
-            <span>{formatRange(period)}</span>
-          </dd>
-        </div>
+        {goal.kind !== 'dates' && (
+          <div>
+            <dt>Срок задачи</dt>
+            <dd>{formatRange(goal)}</dd>
+          </div>
+        )}
         <div>
           <dt>Когда</dt>
           <dd>

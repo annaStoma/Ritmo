@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { BackLink } from '../../components/BackLink';
 import { Button } from '../../components/Button';
 import { DialogPresence } from '../../components/DialogPresence';
+import { formatRange } from '../../components/formatDate';
 import { getGoalColors } from '../../components/goalColors';
 import { PageTitle } from '../../components/PageTitle';
 import { guardEdit } from '../../components/useSyncWarning';
@@ -19,20 +20,21 @@ import { LegendButton } from './LegendButton';
 import styles from './GoalPage.module.scss';
 import { PriorityBadge } from './PriorityBadge';
 import { ScheduleDialog } from './ScheduleDialog';
-import { describeSchedule } from './scheduleText';
+import { getScheduleLines } from './scheduleText';
 
 export function GoalPage() {
-  const { periodId, goalId } = useParams();
-  const { periods, goals, entries } = useAppStore((state) => state.data);
+  const { goalId } = useParams();
+  const { goals, entries } = useAppStore((state) => state.data);
   const navigate = useNavigate();
+  // День, к которому перешли из планов на неделю
+  const { state } = useLocation() as { state: { date?: ISODate } | null };
   const today = useToday();
   const [dialog, setDialog] = useState<'goal' | 'schedule' | null>(null);
   const [markingDate, setMarkingDate] = useState<ISODate | null>(null);
   const close = () => setDialog(null);
 
-  const period = periods.find((item) => item.id === periodId);
-  const goal = goals.find((item) => item.id === goalId && item.periodId === periodId);
-  if (!period || !goal) return <NotFoundPage title="Цель не найдена" />;
+  const goal = goals.find((item) => item.id === goalId);
+  if (!goal) return <NotFoundPage title="Задача не найдена" />;
 
   const days = getGoalDays(goal, entries, today);
 
@@ -40,22 +42,29 @@ export function GoalPage() {
     <div className={styles.page} style={getGoalColors(goal.color)}>
       <PageTitle text={goal.name} />
       <div>
-        <BackLink to={`/periods/${period.id}`}>Все цели</BackLink>
+        <BackLink to="/">Все задачи</BackLink>
         <div className={styles.header}>
           <div className={styles.heading}>
             <div className={styles.title}>
               <h1 title={goal.name}>{goal.name}</h1>
               <PriorityBadge priority={goal.priority} />
             </div>
-            {goal.description && <p className={styles.description}>{goal.description}</p>}
-            <ul className={styles.schedule}>
-              {describeSchedule(goal, today).map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
+            {goal.kind !== 'dates' && <p>{formatRange(goal)}</p>}
           </div>
+          {goal.description && <p className={styles.description}>{goal.description}</p>}
+          <ul className={styles.schedule}>
+            {getScheduleLines(goal, today, entries).map(({ mark, title, text }, index) => (
+              <li key={index}>
+                {mark && <span className={styles.time}>{mark}</span>}
+                <div>
+                  {title && <strong>{title}</strong>}
+                  {text && <span>{text}</span>}
+                </div>
+              </li>
+            ))}
+          </ul>
           <div className={styles.actions}>
-            <Button onClick={guardEdit(() => setDialog('goal'))}>Изменить цель</Button>
+            <Button onClick={guardEdit(() => setDialog('goal'))}>Изменить задачу</Button>
             {goal.kind === 'schedule' && (
               <Button variant="primary" onClick={guardEdit(() => setDialog('schedule'))}>
                 Расписание
@@ -69,16 +78,21 @@ export function GoalPage() {
       </div>
 
       <GoalMetrics goal={goal} days={days} today={today} />
-      <GoalCalendar goal={goal} days={days} today={today} onSelect={guardEdit(setMarkingDate)} />
+      <GoalCalendar
+        goal={goal}
+        days={days}
+        today={today}
+        shownDate={state?.date}
+        onSelect={guardEdit(setMarkingDate)}
+      />
 
       <DialogPresence>
         {dialog === 'goal' && (
           <GoalDialog
-            period={period}
             goal={goal}
             today={today}
             onClose={close}
-            onDeleted={() => void navigate(`/periods/${period.id}`, { replace: true })}
+            onDeleted={() => void navigate('/', { replace: true })}
           />
         )}
       </DialogPresence>

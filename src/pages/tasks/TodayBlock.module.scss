@@ -1,0 +1,133 @@
+@use 'blocks' as *;
+
+.block {
+  @include block;
+
+  flex: 1 1 440px;
+
+  // На телефоне время стоит над названием, чтобы название помещалось целиком
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+
+    @include from-tablet {
+      display: flex;
+      gap: 12px;
+    }
+  }
+
+  // Нажимается вся строка, поэтому кнопка растянута на неё
+  button {
+    position: static;
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    min-width: 92px;
+    overflow: visible;
+
+    // Сжатая кнопка перестала бы занимать всю строку, и нажатие пропало бы
+    &:active:not(:disabled) {
+      transform: none;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+    }
+  }
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+
+  p {
+    font-size: 14px;
+    color: var(--color-text-secondary);
+  }
+}
+
+.clock {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.empty {
+  padding: 10px 0 12px;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-text-secondary);
+}
+
+.time {
+  flex: none;
+  width: 76px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+// Время уже прошло, как в планах на неделю
+.passed {
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+// На телефоне отметка под названием, а на широком экране отдельной колонкой
+.info {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  @include from-tablet {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+}
+
+.session {
+  @include session;
+
+  flex: none;
+
+  @include from-tablet {
+    flex: 1 1 0;
+  }
+}
+
+.name {
+  @include session-name;
+}
+
+.state {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding-left: 17px;
+  font-size: 14px;
+
+  span {
+    display: flex;
+  }
+
+  svg {
+    width: 12px;
+    height: 11px;
+  }
+
+  @include from-tablet {
+    width: 84px;
+    padding-left: 0;
+  }
+}

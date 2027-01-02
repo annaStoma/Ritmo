@@ -16,7 +16,7 @@ export function DeleteGoalDialog({ goal, onClose, onDeleted }: DeleteGoalDialogP
   const entryCount = entries.filter((entry) => entry.goalId === goal.id).length;
   return (
     <ConfirmDialog
-      title={`Удалить цель «${goal.name}»?`}
+      title={`Удалить задачу «${goal.name}»?`}
       confirmLabel="Удалить"
       onConfirm={() => {
         update((data) => removeGoal(data, goal.id));

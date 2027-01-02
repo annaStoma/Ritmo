@@ -2,13 +2,12 @@ import { expect, it } from 'vitest';
 import { ALL_DAY } from './rules';
 import { makeEntry, makeMove, makeRule, makeSavingsGoal, makeScheduleGoal } from './testing';
 import type { DayEntry } from './types';
-import { getWeek, getWeekRange, getWeekSummary } from './week';
+import { getTodayItems, getWeek, getWeekRange, getWeekSummary } from './week';
 
 const today = '2027-03-31'; // среда
 const body = makeScheduleGoal({ id: 'body' });
 const english = makeScheduleGoal({
   id: 'english',
-  periodId: 'other',
   start: '2027-03-01',
   end: '2027-04-02',
   rules: [makeRule({ weekdays: [1, 2, 3, 4, 5, 6, 7], time: '08:00' })],
@@ -105,4 +104,30 @@ it('сегодняшнее занятие ждёт отметки, как тол
   expect(getToday('18:01')).toEqual([allDay, ['Созвон', 'unmarked', true]]);
   const ahead = (now: string) => getWeekSummary(getWeek([goal], [], today, today, now)).ahead;
   expect(ahead('18:00') - ahead('18:01')).toBe(1);
+});
+
+it('сегодня каждое занятие стоит отдельно и со своей отметкой', () => {
+  const lessons = makeScheduleGoal({
+    id: 'lessons',
+    rules: [
+      makeRule({ id: 'read', name: 'Чтение', time: '20:15', weekdays: [3] }),
+      makeRule({ id: 'call', name: 'Созвон', time: '07:00', weekdays: [3] }),
+    ],
+  });
+  const entry = makeEntry(today, {
+    goalId: 'lessons',
+    activities: [{ id: 'call', name: 'Созвон', time: '07:00', mark: 'medium' }],
+  });
+  const items = getTodayItems([body, lessons], [entry], today);
+  expect(items.map(({ goal, name, state }) => [goal.id, name, state])).toEqual([
+    ['lessons', 'Созвон', 'medium'],
+    ['body', undefined, 'planned'],
+    ['lessons', 'Чтение', 'planned'],
+  ]);
+  const later = getTodayItems([body, lessons], [entry], today, '19:30');
+  expect(later.map(({ state, isPassed }) => [state, isPassed])).toEqual([
+    ['medium', true],
+    ['unmarked', true],
+    ['planned', false],
+  ]);
 });

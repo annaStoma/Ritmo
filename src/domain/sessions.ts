@@ -1,6 +1,6 @@
 import { getGoalDays, isPartlyMarked, type Day, type DayState } from './days';
 import { ALL_DAY } from './rules';
-import type { DayEntry, Goal, ISODate, Period } from './types';
+import type { DayEntry, Goal, ISODate } from './types';
 
 /** Занятие или взнос вместе с целью. */
 export interface Session {
@@ -48,27 +48,13 @@ export function getSessions(
   };
 }
 
-export interface UnmarkedGroup {
-  period: Period;
-  /** Цели, у которых есть неотмеченные дни */
-  goals: Goal[];
-  count: number;
-}
-
-/** Прошедшие дни без отметки по срокам. Сроков, где отмечено всё, в списке нет. */
+/** Прошедшие дни без отметки: сколько их и у каких задач. */
 export function countUnmarked(
-  periods: Period[],
   goals: Goal[],
   entries: DayEntry[],
   today: ISODate,
-): UnmarkedGroup[] {
-  return periods.flatMap((period) => {
-    const periodGoals = goals.filter((goal) => goal.periodId === period.id);
-    const { unmarked } = getSessions(periodGoals, entries, today);
-    if (unmarked.length === 0) return [];
-    const ids = new Set(unmarked.map(({ goal }) => goal.id));
-    return [
-      { period, goals: periodGoals.filter((goal) => ids.has(goal.id)), count: unmarked.length },
-    ];
-  });
+): { goals: Goal[]; count: number } {
+  const { unmarked } = getSessions(goals, entries, today);
+  const ids = new Set(unmarked.map(({ goal }) => goal.id));
+  return { goals: goals.filter((goal) => ids.has(goal.id)), count: unmarked.length };
 }

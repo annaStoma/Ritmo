@@ -42,10 +42,11 @@ export const CloudIcon = () => (
   </Icon>
 );
 
-export const ThemeIcon = () => (
+export const SettingsIcon = () => (
   <Icon>
-    <circle cx="10" cy="10" r="6.8" />
-    <path d="M10 3.2a6.8 6.8 0 0 1 0 13.6z" fill="currentColor" />
+    <path d="M3 6h7M14 6h3M3 14h3M10 14h7" />
+    <circle cx="12" cy="6" r="2" />
+    <circle cx="8" cy="14" r="2" />
   </Icon>
 );
 

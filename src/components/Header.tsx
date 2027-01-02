@@ -2,8 +2,8 @@ import { Link } from 'react-router';
 import styles from './Header.module.scss';
 import { Logo } from './Logo';
 import { Navigation } from './Navigation';
+import { SettingsControl } from './SettingsControl';
 import { SyncControl } from './SyncControl';
-import { ThemeControl } from './ThemeControl';
 import { UserName } from './UserName';
 
 export function Header() {
@@ -17,7 +17,7 @@ export function Header() {
         <Navigation />
         <div className={styles.actions}>
           <SyncControl />
-          <ThemeControl />
+          <SettingsControl />
           <UserName />
         </div>
       </div>

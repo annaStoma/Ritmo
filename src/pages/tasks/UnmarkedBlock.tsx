@@ -4,6 +4,7 @@ import { Button } from '../../components/Button';
 import { createId } from '../../components/createId';
 import { formatDate } from '../../components/formatDate';
 import { formatMoney } from '../../components/formatNumber';
+import { getGoalColors } from '../../components/goalColors';
 import { guardEdit } from '../../components/useSyncWarning';
 import { markDays } from '../../domain/entries';
 import type { Session } from '../../domain/sessions';
@@ -83,10 +84,11 @@ export function UnmarkedBlock({ sessions, onMark, onMarked }: UnmarkedBlockProps
           Выбрано: {selected.length}
           {hasPartlyMarked && '. «Не учитывать» нельзя: часть занятий уже отмечена или перенесена'}
         </span>
-        <Button disabled={selected.length === 0} onClick={() => markSelected('missed')}>
+        <Button isSmall disabled={selected.length === 0} onClick={() => markSelected('missed')}>
           Не было
         </Button>
         <Button
+          isSmall
           disabled={selected.length === 0 || hasPartlyMarked}
           onClick={() => markSelected('excused')}
         >
@@ -98,7 +100,7 @@ export function UnmarkedBlock({ sessions, onMark, onMarked }: UnmarkedBlockProps
           const key = getKey(session);
           const title = getTitle(session);
           return (
-            <li key={key}>
+            <li key={key} style={getGoalColors(session.goal.color)}>
               <label className={styles.row}>
                 <Checkbox
                   className={styles.check}
@@ -107,11 +109,13 @@ export function UnmarkedBlock({ sessions, onMark, onMarked }: UnmarkedBlockProps
                 />
                 <span className={styles.date}>{formatDate(session.day.date, 'd MMMM, EEEEEE')}</span>
                 <span className={styles.session}>
-                  {title && <strong>{title}</strong>}
-                  <GoalMark goal={session.goal} isTitle={!title} />
+                  <GoalMark goal={session.goal} isTitle />
+                  {title && <span className={styles.name}>{title}</span>}
                 </span>
               </label>
               <Button
+                isSmall
+                variant="accent"
                 aria-label={`Отметить: ${[session.goal.name, session.name, formatDate(session.day.date, 'd MMMM')].filter(Boolean).join(', ')}`}
                 onClick={() => onMark(session)}
               >

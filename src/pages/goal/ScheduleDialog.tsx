@@ -121,6 +121,8 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
   const hasError = (slot: Slot) =>
     slot.weekdays.length === 0 || !isValidTime(slot.time) || getDatesError(slot) !== null;
 
+  const isNameless = ({ name }: SlotGroup) => !name.trim();
+
   /** Переходит к занятию или к его сроку. */
   const focusItem = (id: string, field = 'input:not(:disabled)') =>
     setTimeout(() => {
@@ -174,8 +176,8 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     const wrong = groups.flatMap((group) => group.slots).filter(hasError);
-    if (wrong.length > 0) {
-      if (!wrong.some(({ id }) => id === openId)) setOpenId(wrong[0]?.id ?? null);
+    if (wrong.length > 0 || groups.some(isNameless)) {
+      if (wrong.length > 0 && !wrong.some(({ id }) => id === openId)) setOpenId(wrong[0]?.id ?? null);
       setIsSubmitted(true);
       setTimeout(() =>
         listRef.current
@@ -219,9 +221,11 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
           {groups.map((group, groupIndex) => (
             <li key={group.id} data-item={group.id}>
               <NameField
+                isRequired
                 autoComplete="off"
                 placeholder={groupIndex === 0 ? 'Силовая' : 'Кардио'}
                 value={group.name}
+                error={isSubmitted && isNameless(group) ? 'Введите название' : undefined}
                 onChange={(name) => changeGroup(group.id, { name })}
               />
               <div className={styles.slots}>

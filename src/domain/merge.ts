@@ -33,21 +33,17 @@ const getId = (item: { id: string }) => item.id;
 // Один и тот же день могли отметить на двух устройствах, и id у отметок будут разные
 const getEntryKey = ({ goalId, date }: DayEntry) => `${goalId} ${date}`;
 
-const EMPTY: AppData = { version: 1, periods: [], goals: [], entries: [] };
+const EMPTY: AppData = { version: 2, goals: [], entries: [] };
 
 /** base: данные при прошлой синхронизации, null, если её ещё не было. */
 export function mergeData(base: AppData | null, local: AppData, remote: AppData): AppData {
   const before = base ?? EMPTY;
-  const periods = mergeList(before.periods, local.periods, remote.periods, getId);
-  const periodIds = new Set(periods.map(getId));
-  // Период могли удалить на одном устройстве, а на другом добавить в него цель
-  const goals = mergeList(before.goals, local.goals, remote.goals, getId).filter((goal) =>
-    periodIds.has(goal.periodId),
-  );
+  const goals = mergeList(before.goals, local.goals, remote.goals, getId);
+  // Задачу могли удалить на одном устройстве, а на другом отметить в ней день
   const goalIds = new Set(goals.map(getId));
   const entries = mergeList(before.entries, local.entries, remote.entries, getEntryKey).filter(
     (entry) => goalIds.has(entry.goalId),
   );
   const userName = local.userName === before.userName ? remote.userName : local.userName;
-  return { version: 1, ...(userName !== undefined && { userName }), periods, goals, entries };
+  return { version: 2, ...(userName !== undefined && { userName }), goals, entries };
 }

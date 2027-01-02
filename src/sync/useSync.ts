@@ -3,7 +3,16 @@ import { createSync } from './createSync';
 import { loadGoogle, requestToken } from './googleAuth';
 import { googleDrive } from './googleDrive';
 
-const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+/**
+ * Пробная версия с задачами вместо сроков. Синхронизация выключена: формат данных новый, и на
+ * сайте, который открыт на других устройствах, файл с Диска перестал бы читаться.
+ * Перед публикацией выбрать для новых данных другой файл на Диске и убрать этот флаг.
+ */
+export const IS_TRIAL: boolean = true;
+
+const CLIENT_ID = IS_TRIAL
+  ? undefined
+  : (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined);
 
 /** false, пока в .env нет Client ID */
 export const isSyncAvailable = Boolean(CLIENT_ID);
@@ -15,14 +24,20 @@ export const useSync = createSync({
   // Обращаемся к localStorage только в момент вызова: он может быть запрещён
   storage: {
     getItem: (key) => {
+      // Прежняя связь с Диском остаётся нетронутой
+      if (IS_TRIAL) return null;
       try {
         return localStorage.getItem(key);
       } catch {
         return null;
       }
     },
-    setItem: (key, value) => localStorage.setItem(key, value),
-    removeItem: (key) => localStorage.removeItem(key),
+    setItem: (key, value) => {
+      if (!IS_TRIAL) localStorage.setItem(key, value);
+    },
+    removeItem: (key) => {
+      if (!IS_TRIAL) localStorage.removeItem(key);
+    },
   },
   runExclusive: (run) =>
     'locks' in navigator ? navigator.locks.request('ritmo-sync', run) : run(),

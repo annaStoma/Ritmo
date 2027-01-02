@@ -8,7 +8,7 @@ export function NotFoundPage({ title = 'Страница не найдена' }:
       <PageTitle text={title} />
       <h1>{title}</h1>
       <Link to="/" className={styles.link}>
-        Вернуться к срокам
+        Вернуться к задачам
       </Link>
     </>
   );

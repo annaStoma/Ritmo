@@ -1,3 +1,4 @@
+import { formatDate } from '../../components/formatDate';
 import { formatMoney, formatPercent } from '../../components/formatNumber';
 import { plural } from '../../components/plural';
 import { ProgressBar } from '../../components/ProgressBar';
@@ -75,6 +76,31 @@ function getScheduleSummary(days: Day[]): Summary {
   };
 }
 
+function getDatesSummary(days: Day[]): Summary {
+  const { done, totalPlanned, unmarked } = getScheduleMetrics(days);
+  const next = days.find(({ state }) => state === 'planned');
+  return {
+    total: {
+      label: 'Сделано',
+      text: `${done} из ${totalPlanned}`,
+      value: totalPlanned === 0 ? 0 : done / totalPlanned,
+    },
+    metrics: [
+      {
+        label: 'Следующая дата',
+        value: next ? formatDate(next.date, 'd MMMM') : null,
+        noData: 'Больше дат нет',
+      },
+      ...(unmarked > 0 ? [{ label: 'Не отмечено', value: String(unmarked) }] : []),
+    ],
+  };
+}
+
+function getSummary(goal: Goal, days: Day[]): Summary {
+  if (goal.kind === 'savings') return getSavingsSummary(goal, days);
+  return goal.kind === 'dates' ? getDatesSummary(days) : getScheduleSummary(days);
+}
+
 function getSavingsSummary(goal: SavingsGoal, days: Day[]): Summary {
   const metrics = getSavingsMetrics(goal, days);
   const money = (value: number) => formatMoney(value, goal.currency);
@@ -86,7 +112,7 @@ function getSavingsSummary(goal: SavingsGoal, days: Day[]): Summary {
       value: share,
     },
     metrics: [
-      { label: 'Прогресс', value: formatPercent(share), note: 'от суммы цели' },
+      { label: 'Прогресс', value: formatPercent(share), note: 'от суммы задачи' },
       { label: 'Осталось', value: money(metrics.remaining) },
       {
         label: 'Взносы',
@@ -104,8 +130,7 @@ interface GoalMetricsProps {
 }
 
 export function GoalMetrics({ goal, days, today }: GoalMetricsProps) {
-  const { total, metrics } =
-    goal.kind === 'savings' ? getSavingsSummary(goal, days) : getScheduleSummary(days);
+  const { total, metrics } = getSummary(goal, days);
   const activities = goal.kind === 'schedule' ? getActivityMetrics(days) : [];
   const summary = getGoalSummary(goal, days, today);
   return (
@@ -143,16 +168,20 @@ export function GoalMetrics({ goal, days, today }: GoalMetricsProps) {
           <h2>По занятиям</h2>
           <ul>
             {activities.map(({ name = 'Без названия', done, total: count, progress }) => {
-              const text = `${done} из ${count}, прогресс ${formatPercent(progress)}`;
+              const share = formatPercent(progress);
               return (
-                <li key={name} className={styles.total}>
+                <li key={name}>
+                  <h3>{name}</h3>
                   <p>
-                    <span>{name}</span> <strong>{text}</strong>
+                    <span>
+                      Сделано {done} из {count}
+                    </span>{' '}
+                    <span>Прогресс {share}</span>
                   </p>
                   <ProgressBar
                     label={name}
                     value={progress}
-                    valueText={text}
+                    valueText={`${done} из ${count}, прогресс ${share}`}
                     color={getProgressColor(progress)}
                   />
                 </li>

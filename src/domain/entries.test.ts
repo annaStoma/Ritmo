@@ -5,7 +5,7 @@ import type { AppData } from './types';
 
 const first = makeEntry('2027-03-01');
 const other = makeEntry('2027-03-01', { id: 'other', goalId: 'other' });
-const data: AppData = { version: 1, periods: [], goals: [], entries: [first, other] };
+const data: AppData = { version: 2, goals: [], entries: [first, other] };
 
 it('заменяет отметку того же дня и не трогает другую цель', () => {
   const missed = makeEntry('2027-03-01', { id: 'new', status: 'missed' });

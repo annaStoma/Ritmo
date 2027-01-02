@@ -57,16 +57,16 @@
   --goal-purple-strong: #cfb8f6;
   --goal-purple-line: #7a4fc9;
 
-  // Цвет отмеченных дней один на обе темы, оценки отличаются его прозрачностью
+  // Цвет отмеченных дней один на обе темы
   --goal-rose-day: #ff3d71;
   --goal-blue-day: #1e96ff;
   --goal-orange-day: #ff7a1a;
   --goal-green-day: #12b76a;
   --goal-purple-day: #9b5cff;
-  --day-good: 52%;
-  --day-fine: 37%;
-  --day-medium: 24%;
-  --day-bad: 12%;
+  // Сколько его в фоне: у дел без оценок и у дней с оценкой. Там фон бледный и одинаковый,
+  // чтобы сердечко было хорошо видно
+  --day-done: 52%;
+  --day-rated: 12%;
   --color-on-day: #0f172a;
   // Сердечко оценки в углу дня
   --heart-bad: #f0304a;
@@ -148,10 +148,8 @@
   --color-priority-high: #e6b88f;
   --color-priority-asap: #f2adae;
 
-  --day-good: 46%;
-  --day-fine: 34%;
-  --day-medium: 23%;
-  --day-bad: 13%;
+  --day-done: 46%;
+  --day-rated: 13%;
   --color-on-day: #ffffff;
   --heart-bad: #ff4d5e;
   --heart-medium: #ffa033;

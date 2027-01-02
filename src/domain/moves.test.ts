@@ -66,7 +66,7 @@ describe('занятие вместо пропущенного', () => {
   });
 
   it('переносит план с пропуска, и он больше не считается', () => {
-    const data = { version: 1 as const, periods: [], goals: [goal], entries: [monday, wednesday] };
+    const data = { version: 2 as const, goals: [goal], entries: [monday, wednesday] };
     const saved = saveReplacement(data, goal, '2027-03-24', thursday, () => 'new');
     const days = getGoalDays(goal, saved.entries, today);
     const getState = (date: string) => days.find((day) => day.date === date)?.state;

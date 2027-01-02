@@ -1,26 +1,18 @@
 /** День в местном времени, YYYY-MM-DD. Такие строки можно сравнивать через < и >. */
 export type ISODate = string;
 
-export interface Period {
-  id: string;
-  name: string;
-  start: ISODate;
-  end: ISODate;
-}
-
 export type GoalColor = 'rose' | 'blue' | 'orange' | 'green' | 'purple';
 
 export type Priority = 'low' | 'medium' | 'high' | 'asap';
 
 interface GoalBase {
   id: string;
-  periodId: string;
   name: string;
   description?: string;
   color: GoalColor;
   /** Нет у целей, созданных до появления важности */
   priority?: Priority;
-  /** Даты всегда те же, что у периода */
+  /** Срок задачи, считая оба дня */
   start: ISODate;
   end: ISODate;
 }
@@ -69,7 +61,21 @@ export interface SavingsGoal extends GoalBase {
   previousDays?: PreviousDay[];
 }
 
-export type Goal = ScheduleGoal | SavingsGoal;
+/** День, на который записано дело */
+export interface PlannedDate {
+  date: ISODate;
+  /** HH:mm или ALL_DAY */
+  time: string;
+}
+
+/** Дело на один или несколько выбранных дней, например «Ботокс» два раза в год */
+export interface DatesGoal extends GoalBase {
+  kind: 'dates';
+  /** По порядку, без повторов. Срок такой задачи это целые годы, в которые попадают даты */
+  dates: PlannedDate[];
+}
+
+export type Goal = ScheduleGoal | SavingsGoal | DatesGoal;
 
 /**
  * good это «Отлично», fine это «Хорошо». Раньше good было лучшей из трёх оценок и называлось
@@ -91,6 +97,19 @@ export interface PlannedActivity {
 /** Отметка одного из нескольких занятий дня */
 export interface ActivityMark extends PlannedActivity {
   mark: Mark;
+  comment?: string;
+}
+
+export interface MoveTarget {
+  date: ISODate;
+  time: string;
+}
+
+/** Занятие, которое перенесли или не учитывают отдельно от остальных занятий дня */
+export interface TakenActivity extends PlannedActivity {
+  /** Нет, если занятие не учитывают */
+  movedTo?: MoveTarget;
+  comment?: string;
 }
 
 export type EntryStatus = 'done' | 'missed' | 'moved' | 'excused';
@@ -109,20 +128,21 @@ export interface DayEntry {
   activities?: ActivityMark[];
   /** Для накоплений */
   amount?: number;
-  movedTo?: { date: ISODate; time: string };
+  /** Перенос всего дня. Если есть taken, переносы стоят там */
+  movedTo?: MoveTarget;
   /**
-   * Занятия, которых касается перенос или «Не учитывать», если это не весь день. Остальные
-   * занятия дня в плане остаются. Если есть movedTo, эти перенесли, иначе их не учитывают
+   * Если занятий в этот день несколько: какие из них перенесли или не учитывают.
+   * Остальные занятия дня в плане остаются
    */
-  taken?: PlannedActivity[];
+  taken?: TakenActivity[];
+  /** Ко всему дню. Если занятий несколько, комментарий свой у каждого */
   comment?: string;
 }
 
 export interface AppData {
-  version: 1;
+  version: 2;
   /** Нет, пока имя не вводили и не взяли из Google. Пустая строка, если его убрали */
   userName?: string;
-  periods: Period[];
   goals: Goal[];
   entries: DayEntry[];
 }

@@ -2,7 +2,9 @@ import type { AppData } from '../domain/types';
 import { parseAppData } from './appDataJson';
 import type { DataStorage } from './DataStorage';
 
-const KEY = 'ritmo:data';
+const KEY = 'ritmo:tasks';
+/** Данные до того, как сроки убрали. Только читаем: это копия на случай, если понадобится вернуться */
+const OLD_KEY = 'ritmo:data';
 
 export class LocalStorageAdapter implements DataStorage {
   private readonly getStorage: () => Storage;
@@ -15,7 +17,8 @@ export class LocalStorageAdapter implements DataStorage {
   // async превращает ошибки localStorage в отклонённый промис, как у будущего облака
   // eslint-disable-next-line @typescript-eslint/require-await
   async load(): Promise<AppData | null> {
-    const raw = this.getStorage().getItem(KEY);
+    const storage = this.getStorage();
+    const raw = storage.getItem(KEY) ?? storage.getItem(OLD_KEY);
     return raw === null ? null : parseAppData(raw);
   }
 

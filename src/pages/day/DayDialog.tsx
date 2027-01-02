@@ -1,54 +1,48 @@
-import { Checkbox } from '@mantine/core';
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '../../components/Button';
 import { createId } from '../../components/createId';
 import { Dialog } from '../../components/Dialog';
-import { DateField, Field, TextAreaField } from '../../components/Field';
+import { Field, TextAreaField } from '../../components/Field';
 import { formatDate } from '../../components/formatDate';
 import { formatMoney, formatPercent } from '../../components/formatNumber';
 import { OptionGroup, type OptionTone } from '../../components/OptionGroup';
-import { WhenField } from '../../components/WhenField';
 import { getGoalDays, type Day } from '../../domain/days';
 import { removeEntry, saveEntry } from '../../domain/entries';
 import { getAverageWeight } from '../../domain/marks';
-import { getMissedInWeek, isMoveLocked, saveReplacement, validateMove } from '../../domain/moves';
-import type { Goal, ISODate, Mark, Quality } from '../../domain/types';
+import { getMissedInWeek, isMoveLocked, saveReplacement } from '../../domain/moves';
+import type { Activity } from '../../domain/plan';
+import type { Goal, ISODate, Mark } from '../../domain/types';
 import { useAppStore } from '../../store/useAppStore';
 import { STATE_NAMES } from '../goal/dayText';
-import { formatTime } from '../goal/scheduleText';
 import styles from './DayDialog.module.scss';
+import { ActivityFields } from './ActivityFields';
 import {
   createDayForm,
-  describeOtherPlans,
   describeReplacement,
   EXTRA,
+  getItemForm,
   getMoveError,
   getRatedActivities,
   getStatusOptions,
-  getTaken,
+  isItemLocked,
   parseDayForm,
   type DayForm,
   type DayFormErrors,
+  type ItemForm,
 } from './dayForm';
 import { GoalMark } from './GoalMark';
+import { ALL_MARKS, getMarkOptions, QUALITIES } from './marks';
+import { MoveFields } from './MoveFields';
 import { PlanList } from './PlanList';
 
-const MARK_TONES: Record<Mark, OptionTone> = {
-  missed: 'gray',
-  bad: 'red',
-  medium: 'orange',
-  fine: 'lime',
-  good: 'green',
-};
-
-const QUALITIES: Quality[] = ['bad', 'medium', 'fine', 'good'];
-
-const getMarkOptions = (marks: Mark[]) =>
-  marks.map((value) => ({ value, label: STATE_NAMES[value], tone: MARK_TONES[value] }));
-
-const CONTRIBUTIONS: { value: 'done' | 'missed'; label: string; tone: OptionTone }[] = [
-  { value: 'missed', label: 'Не было', tone: 'gray' },
-  { value: 'done', label: 'Взнос сделан', tone: 'green' },
+/** У взносов и дел по датам оценок нет */
+const getSimpleOptions = (goal: Goal): { value: 'done' | 'missed'; label: string; tone: OptionTone }[] => [
+  { value: 'missed', label: goal.kind === 'dates' ? 'Не сделано' : 'Не было', tone: 'gray' },
+  {
+    value: 'done',
+    label: STATE_NAMES[goal.kind === 'dates' ? 'completed' : 'contributed'],
+    tone: 'green',
+  },
 ];
 
 const PLAN_CHANGES: { value: 'done' | 'moved' | 'excused'; label: string }[] = [
@@ -56,12 +50,10 @@ const PLAN_CHANGES: { value: 'done' | 'moved' | 'excused'; label: string }[] = [
   { value: 'excused', label: 'Не учитывать' },
 ];
 
-/** Когда часть занятий отмечена, с остальными можно ничего не делать */
-const KEEP_PLAN = { value: 'done' as const, label: 'Оставить в плане' };
-
 const UNPLANNED_TEXT: Record<Goal['kind'], string> = {
   schedule:
     'По плану в этот день ничего нет. Если отметите, день прибавится к сделанным.',
+  dates: 'На этот день ничего не записано. Если отметите, день прибавится к сделанным.',
   savings: 'По плану в этот день взноса нет. Сумма добавится к накоплениям.',
 };
 
@@ -83,7 +75,8 @@ export function DayDialog({ goal, date, today, isGoalShown = false, onClose }: D
   const title = formatDate(date, 'EEEE, d MMMM');
   const isSavings = goal.kind === 'savings';
   // Если занятий несколько, их названия и время уже стоят у оценок
-  const isPlanShown = planned && (date > today || !planned.activities);
+  const isRatedApart = getRatedActivities(goal, entries, day, today).length > 0;
+  const isPlanShown = planned && !isRatedApart;
   const info = (isGoalShown || isSavings || isPlanShown || planned?.movedFrom) && (
     <div className={styles.info}>
       {isGoalShown && <GoalMark goal={goal} isTitle />}
@@ -95,9 +88,7 @@ export function DayDialog({ goal, date, today, isGoalShown = false, onClose }: D
     </div>
   );
 
-  // Если на дне осталось неотмеченное занятие, отметить его всё равно можно
-  const isOpen = day.activities.some(({ mark }) => mark === null);
-  if (entry?.movedTo && !isOpen && isMoveLocked(entry, entries)) {
+  if (!isRatedApart && entry?.movedTo && isMoveLocked(entry, entries)) {
     return (
       <Dialog
         title={title.charAt(0).toUpperCase() + title.slice(1)}
@@ -137,11 +128,13 @@ interface DayFormDialogProps {
 }
 
 function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDialogProps) {
-  const { goals, entries } = useAppStore((state) => state.data);
+  const entries = useAppStore((state) => state.data.entries);
   const update = useAppStore((state) => state.update);
   const formId = useId();
   const formRef = useRef<HTMLFormElement>(null);
-  const [form, setForm] = useState(() => createDayForm(goal, day, today));
+  const [form, setForm] = useState(() =>
+    createDayForm(goal, day, today, getRatedActivities(goal, entries, day, today)),
+  );
   const [errors, setErrors] = useState<DayFormErrors>({});
 
   const { entry } = day;
@@ -149,7 +142,7 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
   const isDeletable = entry?.status === 'done' || entry?.status === 'missed';
   const statuses = getStatusOptions(day, today);
   const isFuture = !statuses.includes('done') && !statuses.includes('missed');
-  const marks: Mark[] = statuses.includes('missed') ? ['missed', ...QUALITIES] : QUALITIES;
+  const marks: Mark[] = statuses.includes('missed') ? ALL_MARKS : QUALITIES;
   const mark = form.status === 'missed' ? 'missed' : form.status === 'done' ? form.quality : null;
   // Вместо отметки можно перенести день или не учитывать его
   const isPlanChange = form.status === 'moved' || form.status === 'excused';
@@ -159,34 +152,25 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
     isUnplanned && goal.kind === 'schedule' ? getMissedInWeek(goal, entries, day.date, today) : [];
   const replaced = missed.find((date) => date === form.replaces);
 
-  const dayActivities = getRatedActivities(goal, entries, day, today, replaced);
-  const activities = isFuture ? [] : dayActivities;
+  const activities = getRatedActivities(goal, entries, day, today, replaced);
   const isRatedApart = activities.length > 0;
+  const isLocked = ({ id }: Activity) => isItemLocked(day, entries, id);
+  const choices = activities.map((activity) => getItemForm(form, activity).choice);
   const chosen: Mark[] = isRatedApart
-    ? activities.flatMap(({ id }) => form.marks[id] ?? [])
+    ? choices.flatMap((choice) => (choice && choice !== 'moved' && choice !== 'excused' ? [choice] : []))
     : mark
       ? [mark]
       : [];
-  const { open, taken, isWholeDay } = getTaken(form, dayActivities, entry?.taken);
-  // Часть занятий отмечена: перенести или не учитывать можно только остальные
-  const isPartial = chosen.length > 0 && open.length > 0 && dayActivities.length > 0;
-  const planChanges =
-    isRatedApart && chosen.length === activities.length
-      ? []
-      : PLAN_CHANGES.filter(({ value }) => statuses.includes(value));
+  const planChanges = isRatedApart ? [] : PLAN_CHANGES.filter(({ value }) => statuses.includes(value));
 
   const getMarkHint = () => {
-    if (chosen.length === 0) {
-      return isRatedApart
-        ? 'Оценки влияют на прогресс цели. Отметить можно не все занятия сразу'
-        : 'Оценка влияет на прогресс цели';
+    if (chosen.length > 0) {
+      const share = formatPercent(getAverageWeight(chosen));
+      return chosen.length > 1 ? `В среднем за день в прогресс пойдёт ${share}` : `В прогресс пойдёт ${share}`;
     }
-    if (isPlanChange) return `Отмечено ${chosen.length} из ${activities.length}`;
-    if (chosen.length < activities.length) {
-      return `Отмечено ${chosen.length} из ${activities.length}. Остальное можно отметить позже`;
-    }
-    const share = formatPercent(getAverageWeight(chosen));
-    return isRatedApart ? `В среднем за день в прогресс пойдёт ${share}` : `В прогресс пойдёт ${share}`;
+    return isRatedApart
+      ? 'Оценки влияют на прогресс задачи. Отметить можно не все занятия сразу'
+      : 'Оценка влияет на прогресс задачи';
   };
 
   const change = (patch: Partial<DayForm>) => {
@@ -202,7 +186,18 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
     setErrors(rest);
   };
 
-  const bind = (key: 'amount' | 'moveDate' | 'moveTime' | 'comment') => ({
+  const changeItem = (activity: Activity, patch: Partial<ItemForm>) => {
+    const { id } = activity;
+    const item = { ...getItemForm(form, activity), ...patch };
+    setForm({ ...form, items: { ...form.items, [id]: item } });
+    // Занят ли день, видно сразу, а исправленные ошибки исчезают
+    const moveError = patch.moveDate && getMoveError(goal, entries, day.date, patch.moveDate);
+    const rest = { ...errors };
+    delete rest.status;
+    setErrors({ ...rest, items: { ...errors.items, [id]: moveError ? { moveDate: moveError } : {} } });
+  };
+
+  const bind = (key: 'amount' | 'comment') => ({
     value: form[key],
     error: errors[key],
     onChange: (value: string) => change({ [key]: value }),
@@ -214,13 +209,19 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
+    // Сбросили все занятия: отметки больше нет
+    if (entry && isRatedApart && choices.every((choice) => choice === null)) {
+      update((data) => removeEntry(data, entry.id));
+      onClose();
+      return;
+    }
     const result = parseDayForm(form, {
       goal,
       date: day.date,
       entries,
       id: entry?.id ?? createId(),
       missed,
-      activities: dayActivities,
+      activities,
     });
     if (result.errors) {
       setErrors(result.errors);
@@ -246,7 +247,7 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
       onClose={onClose}
       footer={
         <>
-          {entry && (
+          {entry && !activities.some(isLocked) && (
             <div className={styles.delete}>
               <Button
                 variant={isDeletable ? 'quietDanger' : 'quiet'}
@@ -255,7 +256,7 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
                   onClose();
                 }}
               >
-                {isDeletable ? 'Удалить отметку' : 'Вернуть в план'}
+                {!isDeletable ? 'Вернуть в план' : isRatedApart ? 'Удалить все отметки' : 'Удалить отметку'}
               </Button>
             </div>
           )}
@@ -268,36 +269,42 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
     >
       {children}
       <form ref={formRef} id={formId} className={styles.form} noValidate onSubmit={handleSubmit}>
-        {isFuture ? (
+        {isFuture && (
           <p className={styles.note}>
             Отметить, как прошло, можно будет в этот день. Пока можно изменить план.
           </p>
-        ) : (
-          <div>
-            {isRatedApart ? (
-              <div className={styles.form}>
-                {activities.map(({ id, name, time }, index) => (
-                  <OptionGroup
-                    key={id}
-                    label={`${name ?? 'Без названия'}, ${formatTime(time)}`}
-                    options={getMarkOptions(['missed', ...QUALITIES])}
-                    value={form.marks[id] ?? null}
-                    error={index === 0 ? errors.status : undefined}
-                    onChange={(value) => {
-                      const next = { ...form.marks, [id]: value };
-                      // Перенос остаётся, пока есть что переносить
-                      const isKept =
-                        isPlanChange &&
-                        getTaken({ ...form, marks: next }, activities, entry?.taken).taken.length > 0;
-                      change({
-                        marks: next,
-                        ...(!isKept && { status: 'done', taken: null }),
-                      });
-                    }}
+        )}
+        {isRatedApart && (
+          <>
+            {activities.map((activity, index) => {
+              const item = getItemForm(form, activity);
+              const itemErrors = errors.items?.[activity.id] ?? {};
+              return (
+                <ActivityFields
+                  key={activity.id}
+                  activity={activity}
+                  value={item}
+                  errors={index === 0 && errors.status ? { ...itemErrors, choice: errors.status } : itemErrors}
+                  statuses={isUnplanned ? ['done', 'missed'] : statuses}
+                  isLocked={isLocked(activity)}
+                  onChange={(patch) => changeItem(activity, patch)}
+                >
+                  <MoveFields
+                    goal={goal}
+                    date={day.date}
+                    value={item}
+                    errors={itemErrors}
+                    onChange={(patch) => changeItem(activity, patch)}
                   />
-                ))}
-              </div>
-            ) : goal.kind === 'schedule' ? (
+                </ActivityFields>
+              );
+            })}
+            {!isFuture && <p className={styles.hint}>{getMarkHint()}</p>}
+          </>
+        )}
+        {!isFuture && !isRatedApart && (
+          <div>
+            {goal.kind === 'schedule' ? (
               <OptionGroup
                 label="Как прошло"
                 isRequired={!isPlanChange}
@@ -312,7 +319,7 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
               <OptionGroup
                 label="Как прошло"
                 isRequired={!isPlanChange}
-                options={CONTRIBUTIONS.filter(({ value }) => statuses.includes(value))}
+                options={getSimpleOptions(goal).filter(({ value }) => statuses.includes(value))}
                 value={form.status === 'done' || form.status === 'missed' ? form.status : null}
                 error={errors.status}
                 onChange={(status) => change({ status })}
@@ -322,9 +329,7 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
               <p className={styles.hint}>{UNPLANNED_TEXT[goal.kind]}</p>
             ) : (
               goal.kind === 'schedule' &&
-              !errors.status && (
-                <p className={styles.hint}>{getMarkHint()}</p>
-              )
+              !errors.status && <p className={styles.hint}>{getMarkHint()}</p>
             )}
           </div>
         )}
@@ -359,85 +364,43 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
             {...bind('amount')}
           />
         )}
-        {!isFuture && comment}
+        {!isFuture && !isRatedApart && comment}
 
         {planChanges.length > 0 && (
           <div className={isFuture ? styles.form : styles.plan}>
             <OptionGroup
-              label={
-                isPartial
-                  ? `Остальное: ${open.map(({ name, time }) => name ?? formatTime(time)).join(', ')}`
-                  : 'Изменить план на этот день'
-              }
+              label="Изменить план на этот день"
               isRequired={isFuture}
-              options={isPartial && !isFuture ? [KEEP_PLAN, ...planChanges] : planChanges}
-              value={isPlanChange || isPartial ? form.status : null}
+              options={planChanges}
+              value={isPlanChange ? form.status : null}
               error={isFuture ? errors.status : undefined}
-              onChange={(status) => {
-                // По умолчанию у переноса время того занятия, которое переносят
-                const isNewMove = status === 'moved' && !entry?.movedTo;
-                const time = isNewMove ? taken[0]?.time : undefined;
-                change({ status, ...(time && { moveTime: time }) });
-              }}
+              onChange={(status) => change({ status })}
             />
-            {isPlanChange && open.length > 1 && (
-              <Checkbox.Group
-                label={form.status === 'moved' ? 'Что перенести' : 'Что не учитывать'}
-                value={taken.map(({ id }) => id)}
-                error={errors.taken}
-                onChange={(ids) => {
-                  const [first] = open.filter(({ id }) => ids.includes(id));
-                  // Время подставляем, пока его не поменяли
-                  const isDefaultTime = !entry?.movedTo && form.moveTime === taken[0]?.time;
-                  change({
-                    taken: ids,
-                    ...(isDefaultTime && first && { moveTime: first.time }),
-                  });
-                }}
-              >
-                <div className={styles.choices}>
-                  {open.map(({ id, name, time }) => (
-                    <Checkbox
-                      key={id}
-                      value={id}
-                      label={`${name ?? 'Без названия'}, ${formatTime(time)}`}
-                    />
-                  ))}
-                </div>
-                {!isWholeDay && taken.length > 0 && (
-                  <p className={styles.hint}>Остальное останется в плане на этот день</p>
-                )}
-              </Checkbox.Group>
-            )}
             {form.status === 'excused' && (
               <p className={styles.note}>
                 {goal.kind === 'savings'
                   ? 'Взнос в этот день не ждём.'
-                  : `${isWholeDay ? 'День' : 'Это'} не повлияет ни на прогресс, ни на прогноз.`}
+                  : goal.kind === 'dates'
+                    ? 'Это дело больше не нужно, и в подсчёт оно не войдёт.'
+                    : 'День не повлияет ни на прогресс, ни на прогноз.'}
               </p>
             )}
             {form.status === 'moved' && (
-              <>
-                <DateField
-                  label="Новая дата"
-                  isRequired
-                  min={goal.start}
-                  max={goal.end}
-                  isDisabled={(date) =>
-                    date === day.date || validateMove(goal, entries, day.date, date) !== null
-                  }
-                  hint={
-                    describeOtherPlans(goals, entries, goal.id, form) ??
-                    'Только свободные дни в пределах срока цели'
-                  }
-                  {...bind('moveDate')}
-                />
-                {goal.kind === 'schedule' && <WhenField {...bind('moveTime')} />}
-              </>
+              <MoveFields
+                goal={goal}
+                date={day.date}
+                value={form}
+                errors={{ moveDate: errors.moveDate, moveTime: errors.moveTime }}
+                onChange={change}
+              />
             )}
           </div>
         )}
-        {isFuture && comment}
+        {isFuture && !isRatedApart && comment}
+        {/* Раньше комментарий был один на все занятия дня */}
+        {isRatedApart && entry?.comment && (
+          <TextAreaField label="Комментарий ко всему дню" {...bind('comment')} />
+        )}
       </form>
     </Dialog>
   );

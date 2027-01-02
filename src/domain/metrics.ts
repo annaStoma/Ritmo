@@ -83,7 +83,7 @@ export function getScheduleMetrics(days: Day[]): ScheduleMetrics {
   const scheduled = days.filter((day) => day.planned);
   // В остальных днях не учитывают только часть занятий
   const excusedApart = sum(
-    days.map(({ planned, entry }) => (entry?.movedTo ? 0 : (planned?.taken?.length ?? 0))),
+    days.map(({ planned }) => planned?.taken?.filter(({ movedTo }) => !movedTo).length ?? 0),
   );
 
   return {

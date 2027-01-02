@@ -1,7 +1,7 @@
 import { shiftDate } from './dates';
 import { createContentReader, getRemaining, type Activity } from './plan';
 import { getEditStart, saveSchedule, ungroupSlots, type SlotGroup } from './rules';
-import type { ActivityMark, DayEntry, ISODate, ScheduleGoal } from './types';
+import type { ActivityMark, DayEntry, ISODate, ScheduleGoal, TakenActivity } from './types';
 
 const isMarked = ({ status }: DayEntry) => status === 'done' || status === 'missed';
 
@@ -40,18 +40,20 @@ function pinTaken(before: ScheduleGoal, after: ScheduleGoal, entries: DayEntry[]
   const readBefore = createContentReader(before, entries);
   const readAfter = createContentReader(after, entries);
   return entries.map((entry) => {
+    const { movedTo, ...rest } = entry;
     const isWholeDay = entry.status === 'moved' || entry.status === 'excused';
     if (entry.goalId !== before.id || (!entry.taken && !isWholeDay)) return entry;
     const previous = readBefore(entry.date)?.activities ?? [];
     const next = readAfter(entry.date)?.activities ?? [];
     if (hasSame(previous, next)) return entry;
-    const source = entry.taken ?? previous;
+    const source: TakenActivity[] =
+      entry.taken ?? previous.map((activity) => ({ ...activity, ...(movedTo && { movedTo }) }));
     const matches = matchActivities(next, source);
-    const taken = source.map((activity, index): Activity => {
+    const taken = source.map((activity, index): TakenActivity => {
       const { id, name, time } = matches[index] ?? activity;
-      return { id, name, time };
+      return { ...activity, id, name, time };
     });
-    return { ...entry, taken };
+    return { ...rest, taken };
   });
 }
 

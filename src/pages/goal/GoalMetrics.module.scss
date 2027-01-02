@@ -80,22 +80,51 @@
 }
 
 .activities {
-  padding-top: 16px;
+  padding-top: 18px;
   border-top: 1px solid var(--color-line);
 
   h2 {
     margin: 0 0 12px;
-    font-size: 14px;
-    font-weight: 600;
   }
 
+  // Не больше трёх в ряд, а когда места мало, переносятся ниже
   ul {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(max(240px, (100% - 2 * 12px) / 3), 100%), 1fr)
+    );
+    gap: 12px;
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 12px 14px 14px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    overflow-wrap: anywhere;
+  }
+
+  // Название главное, цифры под ним тише. Отступ снизу ставит полоски ряда на один уровень
+  h3 {
+    margin-bottom: auto;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 12px;
+    font-size: 13px;
+    color: var(--color-text-secondary);
   }
 }
 

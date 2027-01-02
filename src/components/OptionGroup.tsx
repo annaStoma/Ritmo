@@ -16,6 +16,8 @@ interface OptionGroupProps<T extends string> {
   isRequired?: boolean;
   /** Переключатель одной полосой: для двух или трёх коротких вариантов, где выбор есть всегда */
   isSegmented?: boolean;
+  /** Подпись только для программ чтения с экрана */
+  isLabelHidden?: boolean;
   onChange: (value: T) => void;
 }
 
@@ -27,6 +29,7 @@ export function OptionGroup<T extends string>({
   error,
   isRequired = false,
   isSegmented = false,
+  isLabelHidden = false,
   onChange,
 }: OptionGroupProps<T>) {
   const name = useId();
@@ -38,7 +41,7 @@ export function OptionGroup<T extends string>({
       aria-invalid={Boolean(error)}
       aria-describedby={error ? errorId : undefined}
     >
-      <legend>
+      <legend className={isLabelHidden ? styles.hidden : undefined}>
         {label}
         {isRequired && <RequiredMark />}
       </legend>

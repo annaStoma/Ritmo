@@ -7,12 +7,14 @@ import styles from './DayLegend.module.scss';
 const NOTES: Partial<Record<DayState, string>> = {
   unmarked: '?',
   contributed: '500',
+  completed: '✓',
 };
 
 const PLAN_STATES: DayState[] = ['none', 'planned', 'unmarked'];
 
 const MARKS: Record<Goal['kind'], { title: string; states: DayState[] }> = {
   schedule: { title: 'Как прошло', states: ['missed', 'bad', 'medium', 'fine', 'good'] },
+  dates: { title: 'Как прошло', states: ['missed', 'completed'] },
   savings: { title: 'Взносы', states: ['missed', 'contributed'] },
 };
 

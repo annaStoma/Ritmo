@@ -83,30 +83,19 @@ button.cell {
   }
 }
 
-.good,
 .contributed,
-.fine,
-.medium,
-.bad {
-  background: color-mix(in srgb, var(--goal-day) var(--strength), transparent);
+.completed {
+  background: color-mix(in srgb, var(--goal-day) var(--day-done), transparent);
   color: var(--color-on-day);
 }
 
+// Оценку показывает только цвет сердечка, фон у всех один
 .good,
-.contributed {
-  --strength: var(--day-good);
-}
-
-.fine {
-  --strength: var(--day-fine);
-}
-
-.medium {
-  --strength: var(--day-medium);
-}
-
+.fine,
+.medium,
 .bad {
-  --strength: var(--day-bad);
+  background: color-mix(in srgb, var(--goal-day) var(--day-rated), transparent);
+  color: var(--color-on-day);
 }
 
 .hearts {
@@ -182,7 +171,7 @@ button.cell {
   color: var(--color-day-past);
 }
 
-.past:is(.good, .contributed, .fine, .medium, .bad) .number {
+.past:is(.good, .contributed, .completed, .fine, .medium, .bad) .number {
   color: var(--color-day-past-filled);
 }
 
@@ -198,5 +187,21 @@ button.cell {
   // Пустые точки и так говорят, что отметки нет, а вместе с «?» в клетке тесно
   .note {
     display: none;
+  }
+}
+
+// Три заметные вспышки. Задержка, чтобы страница успела прокрутиться
+.shown {
+  z-index: 1;
+  animation: pulse 900ms ease-in-out 450ms 3;
+}
+
+@keyframes pulse {
+  50% {
+    background-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-card));
+    box-shadow:
+      0 0 0 4px var(--color-accent),
+      0 0 0 12px color-mix(in srgb, var(--color-accent) 28%, transparent);
+    scale: 1.12;
   }
 }

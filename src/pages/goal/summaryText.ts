@@ -1,8 +1,9 @@
 import { formatMoney } from '../../components/formatNumber';
 import { plural } from '../../components/plural';
 import type { Day } from '../../domain/days';
+import { getMoves } from '../../domain/entries';
 import { getSavingsMetrics, getScheduleMetrics } from '../../domain/metrics';
-import { getPeriodProgress } from '../../domain/periods';
+import { getTermProgress } from '../../domain/term';
 import type { Goal, ISODate, Mark, SavingsGoal } from '../../domain/types';
 
 /** Итог словами: как идут дела и из чего это видно. */
@@ -18,7 +19,7 @@ const sessions = (count: number) => plural(count, 'занятие', 'занят�
 const contributions = (count: number) => plural(count, 'взнос', 'взноса', 'взносов');
 
 function describeTime(goal: Goal, today: ISODate): string {
-  const { phase, passed, total } = getPeriodProgress(goal, today);
+  const { phase, passed, total } = getTermProgress(goal, today);
   const days = plural(total, 'дня', 'дней', 'дней');
   if (phase === 'future') return 'Срок ещё не начался.';
   return phase === 'ended' ? 'Срок закончился.' : `Прошло ${passed} из ${days}.`;
@@ -58,7 +59,7 @@ function getScheduleSummary(goal: Goal, days: Day[], today: ISODate): GoalSummar
   const isEarly = !isOver && counted < MIN_FOR_PACE;
   const earlyTitle = done > 0 ? 'Начало положено' : 'Можно начать со следующего занятия';
   const marks = describeMarks(days);
-  const moves = days.filter(({ entry }) => entry?.movedTo).length;
+  const moves = days.flatMap(({ entry }) => (entry ? getMoves(entry) : [])).length;
   const details = [
     `${time} Сделано ${done} из ${counted} прошедших занятий${marks && `: ${marks}`}.`,
     moves > 0 && `Переносов: ${moves}.`,
@@ -98,8 +99,9 @@ function getSavingsSummary(goal: SavingsGoal, days: Day[], today: ISODate): Goal
   };
 }
 
-/** null, если расписания ещё нет. */
+/** null, если расписания ещё нет. Делам по датам хватает списка дат и счёта сделанного. */
 export function getGoalSummary(goal: Goal, days: Day[], today: ISODate): GoalSummary | null {
+  if (goal.kind === 'dates') return null;
   return goal.kind === 'savings'
     ? getSavingsSummary(goal, days, today)
     : getScheduleSummary(goal, days, today);

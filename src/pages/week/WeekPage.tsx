@@ -5,7 +5,7 @@ import { formatDate } from '../../components/formatDate';
 import { getGoalColors } from '../../components/goalColors';
 import { BackIcon, ForwardIcon, HeartIcon } from '../../components/icons';
 import { PageTitle } from '../../components/PageTitle';
-import { useToday } from '../../components/useToday';
+import { useCurrentTime, useToday } from '../../components/useToday';
 import { getWeekday, shiftDate } from '../../domain/dates';
 import { getWeek, getWeekRange, getWeekSummary, type WeekItem } from '../../domain/week';
 import { useAppStore } from '../../store/useAppStore';
@@ -18,6 +18,7 @@ import { getItemTime, getItemTitle, isRated } from './weekText';
 export function WeekPage() {
   const { periods, goals, entries } = useAppStore((state) => state.data);
   const today = useToday();
+  const now = useCurrentTime();
   const [selected, setSelected] = useState<WeekItem | null>(null);
   const [isNext, setIsNext] = useState(false);
   const todayRef = useRef<HTMLElement>(null);
@@ -31,7 +32,7 @@ export function WeekPage() {
   }, []);
 
   const date = isNext ? shiftDate(today, 7) : today;
-  const week = getWeek(goals, entries, today, date);
+  const week = getWeek(goals, entries, today, date, now);
   const { total, done, ahead } = getWeekSummary(week);
   const period = selected && periods.find(({ id }) => id === selected.goal.periodId);
 
@@ -100,7 +101,7 @@ export function WeekPage() {
               ) : (
                 <ul>
                   {items.map((item) => {
-                    const { id, goal, state } = item;
+                    const { id, goal, state, isPassed } = item;
                     const title = getItemTitle(item);
                     return (
                       <li key={id}>
@@ -110,7 +111,7 @@ export function WeekPage() {
                           style={getGoalColors(goal.color)}
                           onClick={() => setSelected(item)}
                         >
-                          <span className={styles.time}>{getItemTime(item)}</span>
+                          <span className={`${styles.time} ${isPassed ? styles.passed : ''}`}>{getItemTime(item)}</span>
                           <strong>{goal.name}</strong>
                           {title && <span>{title}</span>}
                           {state !== 'planned' && (

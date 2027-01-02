@@ -153,6 +153,11 @@
   }
 }
 
+.passed {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
 .state {
   display: flex;
   align-items: center;

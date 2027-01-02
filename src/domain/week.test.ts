@@ -88,3 +88,21 @@ it('показывает и следующую неделю', () => {
   ]);
   expect(getWeekSummary(next)).toEqual({ total: 3, done: 0, ahead: 3 });
 });
+
+it('сегодняшнее занятие ждёт отметки, как только прошло его время', () => {
+  const goal = makeScheduleGoal({
+    rules: [
+      makeRule({ id: 'a', name: 'Созвон', weekdays: [1, 2, 3, 4, 5, 6, 7], time: '18:00' }),
+      makeRule({ id: 'b', name: 'Чтение', weekdays: [1, 2, 3, 4, 5, 6, 7], time: 'allDay' }),
+    ],
+  });
+  const getToday = (now: string) =>
+    getWeek([goal], [], today, today, now)
+      .find(({ date }) => date === today)
+      ?.items.map(({ name, state, isPassed }) => [name, state, isPassed]);
+  const allDay = ['Чтение', 'planned', false];
+  expect(getToday('18:00')).toEqual([allDay, ['Созвон', 'planned', false]]);
+  expect(getToday('18:01')).toEqual([allDay, ['Созвон', 'unmarked', true]]);
+  const ahead = (now: string) => getWeekSummary(getWeek([goal], [], today, today, now)).ahead;
+  expect(ahead('18:00') - ahead('18:01')).toBe(1);
+});

@@ -5,7 +5,7 @@
 
   position: fixed;
   right: var(--page-padding);
-  bottom: var(--page-padding);
+  bottom: calc(var(--page-padding) + var(--bottom-bar));
   // Под шапкой, уведомлением и окнами
   z-index: 90;
   display: grid;

@@ -8,40 +8,40 @@ import {
 
 /** Серые тона тёмной темы: те же, что у фона и карточек в variables.scss */
 const dark: MantineColorsTuple = [
-  '#e9ecf2',
-  '#c8ced8',
-  '#aab2c0',
-  '#8e97a6',
-  '#3e4653',
-  '#2f3540',
-  '#22272f',
-  '#181c23',
-  '#0e1116',
-  '#080a0d',
+  '#eef2f7',
+  '#ccd5e0',
+  '#a7b2c2',
+  '#8b97a8',
+  '#4b596b',
+  '#3a4655',
+  '#303a48',
+  '#262e3a',
+  '#1b212b',
+  '#0d1014',
 ];
 
-/** Лавандовый акцент. На оттенках 6 и темнее читается белый текст */
-const violet: MantineColorsTuple = [
-  '#f3f1ff',
-  '#e6e2ff',
-  '#cfc8ff',
-  '#b5abfd',
-  '#9c8ffa',
-  '#8577f0',
-  '#6f5fe0',
-  '#6a5bd6',
-  '#5d4ec4',
-  '#5042ab',
+/** Синий. На оттенках 6 и темнее читается белый текст */
+const blue: MantineColorsTuple = [
+  '#e9f4fe',
+  '#d3e8fd',
+  '#a6d1fb',
+  '#75b8f8',
+  '#47a2f5',
+  '#2490ef',
+  '#1873cf',
+  '#1467bb',
+  '#10549a',
+  '#0d447d',
 ];
 
 /** Вид готовых компонентов Mantine. */
 export const mantineTheme = createTheme({
-  colors: { dark, violet },
-  primaryColor: 'violet',
+  colors: { dark, blue },
+  primaryColor: 'blue',
   primaryShade: { light: 6, dark: 7 },
   fontFamily: 'var(--font-family)',
   defaultRadius: 'md',
-  radius: { md: '10px' },
+  radius: { md: '14px' },
   cursorType: 'pointer',
   components: {
     Input: Input.extend({

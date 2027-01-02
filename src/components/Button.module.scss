@@ -3,6 +3,7 @@
 .button {
   height: var(--tap-size);
   padding: 0 18px;
+  border-radius: 999px;
   font-size: 14px;
   transition:
     background-color 160ms ease,
@@ -30,6 +31,35 @@
 
 .secondary {
   background-color: var(--color-card);
+
+  // На просвечивающей карточке подложка неактивной кнопки слишком заметна
+  &:disabled {
+    background-color: transparent;
+  }
+}
+
+.accent:not(:disabled) {
+  background-color: var(--color-day-empty);
+  color: var(--color-warm-text);
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: color-mix(in srgb, var(--color-warm) 20%, var(--color-card));
+      color: var(--color-warm-text);
+    }
+  }
+}
+
+.primary:not(:disabled) {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: color-mix(in srgb, var(--color-primary) 86%, var(--color-card));
+    }
+  }
 }
 
 .small {

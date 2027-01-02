@@ -10,7 +10,39 @@
   gap: 8px;
 }
 
+.scale {
+  display: grid;
+  flex: 1 0 100%;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+
+  @include from-tablet {
+    gap: 8px;
+  }
+
+  .chip {
+    justify-content: center;
+    width: 100%;
+    padding: 0;
+    font-size: 12px;
+
+    @include from-tablet {
+      font-size: 14px;
+    }
+  }
+
+  // Все пять в одну строку, галочка прижала бы текст к краям. Выбранное видно по заливке
+  .check {
+    display: none;
+  }
+}
+
 .chip {
+  // С галочкой отступы меньше ровно на её ширину, поэтому соседи не сдвигаются
+  --chip-padding: 24px;
+  --chip-checked-padding: 14px;
+
   transition:
     background-color 160ms ease,
     color 160ms ease,
@@ -22,6 +54,14 @@
   &:active:not([data-disabled]) {
     transform: scale(0.95);
   }
+}
+
+.chip[data-checked]:not(.toned) {
+  --chip-icon-color: var(--color-on-primary);
+
+  border-color: transparent;
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 // Пастельный фон цвета оценки без обводки. Выбранный залит целиком
@@ -63,6 +103,17 @@
 
 .green {
   --tone: var(--color-tone-green);
+}
+
+.segmented.segmented {
+  border-radius: 999px;
+  background-color: var(--color-track);
+
+  // Подложка выбранного варианта
+  > span {
+    border-radius: 999px;
+    background-color: var(--color-segment);
+  }
 }
 
 // Вместе с отступами самой полосы высота как у полей

@@ -39,6 +39,13 @@
   }
 }
 
+// Выбранное того же цвета, что и остальные кнопки выбора
+.day[data-checked],
+.allLabel[data-checked] {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
 .shared {
   margin-top: 8px;
   font-size: 13px;

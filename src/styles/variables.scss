@@ -5,32 +5,50 @@
 
   color-scheme: light;
 
-  --color-bg: #f1f4f9;
+  --color-bg: #e9eff6;
   --color-card: #ffffff;
-  --color-text: #131a26;
-  --color-text-secondary: #4a5669;
-  --color-placeholder: #626f84;
+  --color-text: #18202c;
+  --color-text-secondary: #546072;
+  --color-placeholder: #697588;
+  // Карточки на странице чуть просвечивают. У окон и списков фон плотный, --color-card
+  --color-surface: rgb(255 255 255 / 88%);
+  // Мягкие пятна света на фоне страницы
+  --backdrop: 
+    radial-gradient(75% 65% at 45% 112%, rgb(60 145 240 / 38%), transparent),
+    radial-gradient(50% 60% at 104% 0%, rgb(255 160 105 / 30%), transparent),
+    radial-gradient(45% 55% at 0% 0%, rgb(120 180 245 / 32%), transparent);
+  // Главная кнопка и текущий раздел
+  --color-primary: #1873cf;
+  --color-on-primary: #ffffff;
+  // Выбранное в переключателе
+  --color-segment: #ffffff;
+  // Сегодняшний день
+  --color-highlight: #1873cf;
+  --color-on-highlight: #ffffff;
+  // Оранжевый: кнопка «Отметить» и напоминание о неотмеченных днях
+  --color-warm: #ff7a3d;
+  --color-warm-text: #b0410a;
   // Полоса прогресса и флажки
-  --color-accent: var(--mantine-color-violet-6);
-  --color-day-empty: #e6ebf2;
-  --color-track: #dae1eb;
-  --color-line: #d8dfe9;
-  --color-control-border: #a6b1c2;
-  --color-field-border: #6f7d93;
+  --color-accent: var(--mantine-color-blue-6);
+  --color-day-empty: rgb(40 84 138 / 7%);
+  --color-track: #dbe3ec;
+  --color-line: rgb(36 66 104 / 13%);
+  --color-control-border: #bcc7d4;
+  --color-field-border: #7e8b9c;
   --color-error: #b42318;
   --color-focus: var(--color-accent);
   // Ещё не отмеченные дни календаря: цифра, пунктир и сила цвета обводки
   --color-day-text: var(--color-text);
   // Число прошедшего дня: обычное и на цветной заливке, где светлое не читается
-  --color-day-past: #8792a4;
-  --color-day-past-filled: #667287;
+  --color-day-past: #8793a3;
+  --color-day-past-filled: #5f6b7c;
   --color-day-unmarked: var(--color-text);
   --day-line-strength: 100%;
   // Выходные в плане недели: название дня и фон блока
   --color-weekend: #c22f40;
   --color-weekend-bg: rgb(255 92 92 / 9%);
   // Обводка сегодняшнего дня
-  --color-today: #dc4c52;
+  --color-today: #1873cf;
   // Метки важности: текст и обводка, фон из того же цвета
   --color-priority-low: #405465;
   --color-priority-medium: #145388;
@@ -67,7 +85,7 @@
   // чтобы сердечко было хорошо видно
   --day-done: 52%;
   --day-rated: 12%;
-  --color-on-day: #0f172a;
+  --color-on-day: #18202c;
   // Сердечко оценки в углу дня
   --heart-bad: #f0304a;
   --heart-medium: #ff8a00;
@@ -82,23 +100,29 @@
   --tint-soft: 32%;
 
   // Затемнение страницы под окном
-  --scrim: rgb(15 23 42 / 45%);
+  --scrim: rgb(18 26 38 / 50%);
 
-  --shadow-card: 0 0 0 1px rgb(30 45 80 / 7%), 0 1px 3px rgb(30 45 80 / 6%);
-  --shadow-lift: 0 0 0 1px rgb(30 45 80 / 8%), 0 10px 28px rgb(30 45 80 / 14%);
+  --shadow-card: 0 1px 2px rgb(24 40 64 / 5%), 0 6px 20px rgb(24 40 64 / 5%);
+  --shadow-lift: 0 2px 4px rgb(24 40 64 / 6%), 0 14px 34px rgb(24 40 64 / 16%);
 
-  --radius-card: 16px;
-  --radius-control: 10px;
-  --radius-dialog: 20px;
+  --radius-card: 22px;
+  --radius-control: 14px;
+  --radius-dialog: 28px;
 
-  --content-width: 1240px;
   --page-padding: 16px;
+  // Сколько места внизу занимают разделы, пока экран узкий
+  --bottom-bar: 84px;
   --tap-size: 44px;
   // Крупнее 15px, иначе iPhone приближает страницу, когда нажимаешь на поле
   --field-font-size: 16px;
 
   @include from-tablet {
     --page-padding: 20px;
+  }
+
+  @include from-wide {
+    --page-padding: 28px;
+    --bottom-bar: 0px;
   }
 
   // С мышью кнопки и поля могут быть ниже, чем под палец
@@ -114,35 +138,46 @@
   --status-chroma: 0.11;
   --tint-soft: 22%;
 
-  --scrim: rgb(0 0 0 / 60%);
+  --scrim: rgb(6 8 16 / 65%);
 
   // На чёрном тень не видна, поэтому край блока подчёркивает тонкая светлая линия
   --shadow-card: 0 0 0 1px rgb(255 255 255 / 6%);
-  --shadow-lift: 0 0 0 1px rgb(255 255 255 / 10%), 0 10px 28px rgb(0 0 0 / 50%);
+  --shadow-lift: 0 0 0 1px rgb(255 255 255 / 9%), 0 14px 34px rgb(0 0 0 / 45%);
 
   color-scheme: dark;
 
-  --color-bg: #0e1116;
-  --color-card: #181c23;
-  --color-text: #e9ecf2;
-  --color-text-secondary: #aab2c0;
-  --color-placeholder: #8e97a6;
-  --color-accent: var(--mantine-color-violet-4);
-  --color-day-empty: #22272f;
-  --color-track: #2f3540;
-  --color-line: #2a303a;
-  --color-control-border: #4c5563;
-  --color-field-border: #6e788a;
+  --color-bg: #171c25;
+  --color-card: #262e3a;
+  --color-text: #eef2f7;
+  --color-text-secondary: #a7b2c2;
+  --color-placeholder: #8b97a8;
+  --color-surface: rgb(38 46 58 / 85%);
+  --backdrop: 
+    radial-gradient(75% 65% at 45% 112%, rgb(30 125 215 / 46%), transparent),
+    radial-gradient(50% 60% at 104% 0%, rgb(214 92 38 / 24%), transparent),
+    radial-gradient(45% 55% at 0% 0%, rgb(60 110 175 / 20%), transparent);
+  --color-primary: #1873cf;
+  --color-on-primary: #ffffff;
+  --color-warm: #ff8a4c;
+  --color-warm-text: #ff9a63;
+  // Выбранное в переключателе
+  --color-segment: #56657a;
+  --color-accent: var(--mantine-color-blue-4);
+  --color-day-empty: rgb(255 255 255 / 7%);
+  --color-track: #3a4655;
+  --color-line: rgb(255 255 255 / 11%);
+  --color-control-border: #4b596b;
+  --color-field-border: #718095;
   --color-error: #ff9a91;
   --color-focus: var(--color-accent);
-  --color-day-text: #e9ecf2;
-  --color-day-past: #6f7988;
-  --color-day-past-filled: #a0a9b9;
-  --color-day-unmarked: #687283;
+  --color-day-text: #eef2f7;
+  --color-day-past: #7d8a9b;
+  --color-day-past-filled: #abb6c5;
+  --color-day-unmarked: #7f8d9f;
   --day-line-strength: 65%;
   --color-weekend: #ff9aa5;
   --color-weekend-bg: rgb(255 92 92 / 9%);
-  --color-today: #bd585e;
+  --color-today: #3b9cf5;
   --color-priority-low: #b7c2cc;
   --color-priority-medium: #a0c5e5;
   --color-priority-high: #e6b88f;

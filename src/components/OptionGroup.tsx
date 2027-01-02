@@ -34,6 +34,27 @@ export function OptionGroup<T extends string>({
 }: OptionGroupProps<T>) {
   const name = useId();
   const errorId = `${name}-error`;
+  const scale = options.filter(({ tone }) => tone);
+  const rest = options.filter(({ tone }) => !tone);
+  // Оценки от плохой к хорошей стоят одной строкой, остальные варианты под ними
+  const isScale = scale.length > 2;
+
+  const renderChip = (option: (typeof options)[number]) => (
+    <Chip
+      key={option.value}
+      type="radio"
+      name={name}
+      checked={option.value === value}
+      classNames={{
+        label: option.tone ? `${styles.chip} ${styles.toned} ${styles[option.tone]}` : styles.chip,
+        iconWrapper: styles.check,
+      }}
+      onChange={() => onChange(option.value)}
+    >
+      {option.label}
+    </Chip>
+  );
+
   return (
     <fieldset
       className={styles.group}
@@ -48,7 +69,7 @@ export function OptionGroup<T extends string>({
       {isSegmented && value !== null ? (
         <SegmentedControl
           fullWidth
-          classNames={{ label: styles.segment }}
+          classNames={{ root: styles.segmented, label: styles.segment }}
           role="presentation"
           name={name}
           data={options}
@@ -57,22 +78,8 @@ export function OptionGroup<T extends string>({
         />
       ) : (
         <div className={styles.options}>
-          {options.map((option) => (
-            <Chip
-              key={option.value}
-              type="radio"
-              name={name}
-              checked={option.value === value}
-              classNames={{
-                label: option.tone
-                  ? `${styles.chip} ${styles.toned} ${styles[option.tone]}`
-                  : styles.chip,
-              }}
-              onChange={() => onChange(option.value)}
-            >
-              {option.label}
-            </Chip>
-          ))}
+          {isScale && <div className={styles.scale}>{scale.map(renderChip)}</div>}
+          {(isScale ? rest : options).map(renderChip)}
         </div>
       )}
       {error && (

@@ -14,6 +14,18 @@ $wide: 960px;
   }
 }
 
+/// Крупный заголовок страницы или её главной части.
+@mixin title {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+
+  @include from-tablet {
+    font-size: 23px;
+  }
+}
+
 /// Ссылка в карточке: нажимается вся карточка. Карточке нужен position: relative.
 @mixin card-link {
   text-decoration: none;
@@ -99,4 +111,10 @@ $wide: 960px;
   border: 1px solid var(--color-line);
   background: var(--color-card);
   box-shadow: var(--shadow-lift);
+}
+
+/// Матовое стекло: под ним прокручивается содержимое страницы.
+@mixin frosted {
+  background: color-mix(in srgb, var(--color-bg) 72%, transparent);
+  backdrop-filter: blur(18px);
 }

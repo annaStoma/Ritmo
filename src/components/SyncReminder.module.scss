@@ -5,7 +5,7 @@
 
   position: fixed;
   right: var(--page-padding);
-  bottom: var(--page-padding);
+  bottom: calc(var(--page-padding) + var(--bottom-bar));
   left: var(--page-padding);
   // Над шапкой, но под окнами
   z-index: 150;

@@ -8,7 +8,7 @@ import { guardEdit } from './useSyncWarning';
 import { useAppStore } from '../store/useAppStore';
 import styles from './UserName.module.scss';
 
-/** Пользователь в шапке: кружок с первой буквой имени и приветствие. Нажатие открывает имя. */
+/** Пользователь в шапке: кружок с первой буквой имени. Нажатие открывает имя. */
 export function UserName() {
   const isReady = useAppStore((state) => state.loadState.status === 'ready');
   const name = useAppStore((state) => state.data.userName);
@@ -24,7 +24,6 @@ export function UserName() {
         onClick={guardEdit(() => setIsOpen(true))}
       >
         <span className={styles.avatar}>{initial?.toUpperCase() ?? <UserIcon />}</span>
-        {name && <span className={styles.greeting}>Привет, {name}!</span>}
       </Button>
       <DialogPresence>
         {isOpen && <UserNameDialog name={name ?? ''} onClose={() => setIsOpen(false)} />}

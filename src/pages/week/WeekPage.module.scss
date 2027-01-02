@@ -40,7 +40,7 @@
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 10px;
     min-height: 360px;
-    margin-bottom: -24px;
+    margin-bottom: -12px;
   }
 }
 
@@ -49,27 +49,18 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  padding: 14px 10px 10px;
+  padding: 18px 10px 10px;
   border-radius: var(--radius-card);
-  background: var(--color-card);
+  background: var(--color-surface);
   box-shadow: var(--shadow-card);
 
   h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     padding: 0 4px;
-    font-size: 15px;
-
-    &::first-letter {
-      text-transform: uppercase;
-    }
-
-    span {
-      display: block;
-      margin-top: 2px;
-      font-size: 13px;
-      font-weight: 400;
-      letter-spacing: 0;
-      color: var(--color-text-secondary);
-    }
+    font-size: 14px;
+    letter-spacing: -0.01em;
   }
 
   ul {
@@ -86,9 +77,49 @@
   }
 }
 
+.number {
+  flex: none;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.weekday {
+  min-width: 0;
+  overflow: hidden;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+
+  small {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--color-text-secondary);
+  }
+}
+
 .today {
   outline: 2px solid var(--color-today);
   outline-offset: -2px;
+
+  .number {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    margin-left: -4px;
+    border-radius: 50%;
+    background: var(--color-highlight);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-on-highlight);
+  }
 }
 
 .past h2 {
@@ -97,11 +128,11 @@
 
 .weekend {
   // Чтобы розовые дела не сливались с фоном
-  --item-strength: 28%;
+  --item-strength: 30%;
 
   background:
     linear-gradient(var(--color-weekend-bg), var(--color-weekend-bg)),
-    var(--color-card);
+    var(--color-surface);
 
   h2 {
     color: var(--color-weekend);
@@ -123,7 +154,7 @@
   padding: 10px;
   border: 0;
   border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--goal-day) var(--item-strength, 18%), var(--color-card));
+  background: color-mix(in srgb, var(--goal-day) var(--item-strength, 24%), var(--color-card));
   color: var(--color-text);
   font: inherit;
   font-size: 13px;

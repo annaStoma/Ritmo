@@ -50,6 +50,22 @@ export const SettingsIcon = () => (
   </Icon>
 );
 
+export const TasksIcon = () => (
+  <Icon>
+    <rect x="3.2" y="3.2" width="5.6" height="5.6" rx="1.8" />
+    <rect x="11.2" y="3.2" width="5.6" height="5.6" rx="1.8" />
+    <rect x="3.2" y="11.2" width="5.6" height="5.6" rx="1.8" />
+    <rect x="11.2" y="11.2" width="5.6" height="5.6" rx="1.8" />
+  </Icon>
+);
+
+export const WeekIcon = () => (
+  <Icon>
+    <rect x="3" y="4.4" width="14" height="12.4" rx="3" />
+    <path d="M3 8.6h14M7 2.8v3M13 2.8v3M7 12.6h.1M10 12.6h.1M13 12.6h.1" />
+  </Icon>
+);
+
 export const CloseIcon = () => (
   <Icon>
     <path d="M5 5l10 10M15 5L5 15" />

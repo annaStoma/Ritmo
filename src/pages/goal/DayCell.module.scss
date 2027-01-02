@@ -9,9 +9,9 @@
   aspect-ratio: 1;
   padding: 0;
   border: 2px solid transparent;
-  border-radius: 8px;
+  border-radius: 13px;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.1;
 }
 
@@ -100,8 +100,8 @@ button.cell {
 
 .hearts {
   position: absolute;
-  top: 3px;
-  right: 3px;
+  top: 5px;
+  right: 5px;
   display: flex;
   gap: 1px;
   pointer-events: none;
@@ -111,48 +111,20 @@ button.cell {
   }
 
   svg {
-    width: 12px;
-    height: 11px;
+    width: 10px;
+    height: 9px;
   }
 }
 
-// Несколько сердечек занимают почти всю ширину, поэтому число под ними
-.several svg {
-  width: 11px;
-  height: 10px;
-}
-
-.number:has(+ .several) {
-  translate: 0 4px;
-}
-
-// На телефоне клетка узкая: число чуть ниже, чтобы сердечко его не закрывало
 @container day (max-width: 46px) {
   .hearts {
-    top: 2px;
-    right: 2px;
-
-    svg {
-      width: 11px;
-      height: 10px;
-    }
+    top: 3px;
+    right: 3px;
   }
 
-  .several svg {
+  .hearts svg {
     width: 9px;
     height: 8px;
-  }
-
-  .number:has(+ .hearts) {
-    translate: 0 3px;
-  }
-
-  .combined .number:has(+ .hearts) {
-    translate: -2px 2px;
-  }
-
-  .combined .number:has(+ .several) {
-    translate: 0 3px;
   }
 }
 
@@ -177,13 +149,16 @@ button.cell {
 
 // Последним: сегодняшний день выделен поверх любого состояния
 .today {
-  border: 3px solid var(--color-today);
+  border: 2px solid var(--color-today);
+
+  .number {
+    font-weight: 700;
+    color: var(--color-today);
+  }
 }
 
-// Внизу точки по числу занятий, число дня чуть выше
+// Число по центру, точки по числу занятий под ним
 .combined {
-  padding-bottom: 6px;
-
   // Пустые точки и так говорят, что отметки нет, а вместе с «?» в клетке тесно
   .note {
     display: none;

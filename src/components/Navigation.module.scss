@@ -1,48 +1,86 @@
 @use '../styles/mixins' as *;
 
-// Пока экран узкий, разделы стоят второй строкой шапки
+// Пока экран узкий, разделы лежат пилюлей внизу, под большим пальцем
 .navigation {
+  @include floating;
+  @include frosted;
+
+  position: fixed;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 50%;
   display: flex;
-  order: 1;
-  flex-basis: 100%;
   gap: 4px;
+  padding: 6px;
+  border-radius: 999px;
+  translate: -50% 0;
+
+  @include from-wide {
+    position: static;
+    flex-direction: column;
+    gap: 14px;
+    padding: 8px 8px 14px;
+    border: 0;
+    background: var(--color-surface);
+    backdrop-filter: none;
+    box-shadow: var(--shadow-card);
+    translate: none;
+  }
 
   a {
     display: flex;
-    flex: 1 1 auto;
     align-items: center;
-    justify-content: center;
-    min-height: 36px;
-    padding: 0 8px;
-    border-radius: var(--radius-control);
-    font-size: 13px;
+    gap: 8px;
+    min-height: 46px;
+    padding: 0 20px 0 16px;
+    border-radius: 999px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--color-text-secondary);
     text-decoration: none;
-    white-space: nowrap;
-    transition: background-color 160ms ease;
+    transition: color 160ms ease;
 
-    @media (hover: hover) {
-      &:hover {
-        background: color-mix(in srgb, var(--color-accent) 8%, transparent);
-      }
-    }
-
-    &[aria-current] {
-      background: color-mix(in srgb, var(--color-accent) 16%, transparent);
-      color: var(--color-text);
-    }
-
-    @include from-tablet {
-      flex-grow: 0;
-      padding: 0 14px;
-      font-size: 14px;
+    @include from-wide {
+      flex-direction: column;
+      gap: 6px;
+      padding: 0;
+      font-size: 12px;
     }
   }
 
+  a[aria-current] {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+
+    @include from-wide {
+      background: none;
+      color: var(--color-text);
+    }
+  }
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+
   @include from-wide {
-    order: 0;
-    flex: 1;
-    margin-left: 20px;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--color-day-empty);
+    transition:
+      background-color 160ms ease,
+      color 160ms ease;
+
+    a[aria-current] > & {
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+    }
+
+    @media (hover: hover) {
+      a:not([aria-current]):hover > & {
+        background: var(--color-track);
+        color: var(--color-text);
+      }
+    }
   }
 }

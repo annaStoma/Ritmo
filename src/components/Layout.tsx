@@ -39,7 +39,7 @@ export function Layout() {
   }, [pathname]);
 
   return (
-    <>
+    <div className={styles.window}>
       <Header />
       <main className={styles.main} tabIndex={-1}>
         {loadState.status === 'loading' && <p role="status">Загрузка…</p>}
@@ -59,6 +59,6 @@ export function Layout() {
           <LoadError state={loadState} />
         )}
       </main>
-    </>
+    </div>
   );
 }

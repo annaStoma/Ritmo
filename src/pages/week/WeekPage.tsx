@@ -94,10 +94,10 @@ export function WeekPage() {
               aria-labelledby={`day-${date}`}
             >
               <h2 id={`day-${date}`}>
-                {formatDate(date, 'EEEE')}
-                <span>
-                  {formatDate(date, 'd MMMM')}
-                  {isToday && ', сегодня'}
+                <span className={styles.number}>{formatDate(date, 'd')}</span>
+                <span className={styles.weekday}>
+                  {formatDate(date, 'EEEE')}
+                  <small>{isToday ? 'сегодня' : formatDate(date, 'MMMM')}</small>
                 </span>
               </h2>
               {items.length === 0 ? (

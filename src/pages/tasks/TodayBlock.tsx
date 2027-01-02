@@ -36,9 +36,9 @@ export function TodayBlock({ items, today, onMark }: TodayBlockProps) {
   return (
     <section className={styles.block} aria-labelledby="today-title">
       <div className={styles.header}>
-        <h2 id="today-title">Сегодня</h2>
+        <h2 id="today-title">{formatDate(today, 'EEEE, d MMMM')}</h2>
         <p>
-          {formatDate(today, 'EEEE, d MMMM')}, <Clock />
+          <Clock />
         </p>
       </div>
       {items.length === 0 ? (

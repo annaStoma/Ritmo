@@ -55,7 +55,7 @@ function CellContent({ state, number, note, marks }: DayCellLook) {
     <>
       <span className={styles.number}>{number}</span>
       {hearts.length > 0 && (
-        <span className={`${styles.hearts} ${hearts.length > 1 ? styles.several : ''}`}>
+        <span className={styles.hearts}>
           {hearts.map((mark, index) => (
             <span key={index} style={{ color: `var(--heart-${mark})` }}>
               <HeartIcon />

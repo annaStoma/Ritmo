@@ -68,16 +68,11 @@ export function TasksPage() {
     <div className={styles.page}>
       <PageTitle text="Задачи" />
       <div className={styles.header}>
-        <h1>Задачи</h1>
+        <h1>{isTodayShown ? 'Задачи на сегодня' : 'Задачи'}</h1>
         {goals.length > 0 && addButton}
       </div>
 
-      {goals.length === 0 && (
-        <section className={styles.empty}>
-          <p>Добавьте первую задачу: например, похудеть к лету или сходить к врачу 10 февраля</p>
-          {addButton}
-        </section>
-      )}
+      {goals.length === 0 && <div className={styles.empty}>{addButton}</div>}
 
       {(isTodayShown || sessions.unmarked.length > 0) && (
         <div
@@ -102,7 +97,9 @@ export function TasksPage() {
 
       {active.length > 0 && (
         <section className={styles.group} aria-labelledby="active-title">
-          <h2 id="active-title">Текущие задачи</h2>
+          <h2 id="active-title" className={styles.main}>
+            Задачи
+          </h2>
           {renderList(active)}
         </section>
       )}

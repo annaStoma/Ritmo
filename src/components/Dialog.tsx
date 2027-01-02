@@ -63,7 +63,6 @@ export function Dialog({
       centered
       fullScreen={isPhone}
       size={size === 'wide' ? 680 : 560}
-      radius={18}
       yOffset={24}
       closeOnClickOutside={false}
       returnFocus={false}

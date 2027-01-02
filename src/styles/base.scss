@@ -9,10 +9,10 @@
 html {
   scroll-behavior: smooth;
   // Шапка закреплена и не должна закрывать то, к чему прокрутили
-  scroll-padding-top: 108px;
+  scroll-padding-top: 76px;
 
   @include from-wide {
-    scroll-padding-top: 64px;
+    scroll-padding-top: 32px;
   }
 }
 
@@ -34,6 +34,16 @@ body {
   min-height: 100dvh;
 }
 
+// Отдельный слой, чтобы фон стоял на месте при прокрутке: fixed у самого фона на iPhone не работает
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--backdrop);
+  pointer-events: none;
+}
+
 // Выпадающие панели Mantine: календарь, время, списки, подсказки
 [data-position][class*='-dropdown'] {
   @include floating;
@@ -47,18 +57,11 @@ p {
 }
 
 h1 {
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-
-  @include from-tablet {
-    font-size: 26px;
-  }
+  @include title;
 }
 
 h2 {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: -0.025em;

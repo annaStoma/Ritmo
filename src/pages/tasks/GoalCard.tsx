@@ -75,8 +75,7 @@ export function GoalCard({ goal, entries, today, onDelete }: GoalCardProps) {
           label={main.label}
           value={main.value ?? 0}
           valueText={main.text}
-          // Заметно темнее фона карточки в светлой теме и светлее в тёмной
-          color="color-mix(in srgb, var(--goal-line) 88%, var(--color-text))"
+          color="var(--goal-day)"
         />
       )}
     </li>

@@ -83,6 +83,49 @@ describe('часть занятий дня уже отмечена', () => {
   });
 });
 
+describe('ни одно занятие ещё не отмечено', () => {
+  const choice = { status: 'moved', moveDate: tomorrow, moveTime: '20:15' } as const;
+  const moved = save([], { ...choice, taken: ['reading'] });
+
+  it('переносится только выбранное, второе остаётся в плане', () => {
+    expect(getMarks(moved, today)).toEqual([['Созвон', null]]);
+    expect(getDay(moved, today)?.state).toBe('planned');
+    expect(getMarks(moved, tomorrow)).toEqual([['Чтение', null]]);
+  });
+
+  it('оба занятия входят в прогресс, где бы их ни сделали', () => {
+    const before = getScheduleMetrics(getGoalDays(goal, [], today));
+    const marked = save(moved, { marks: { call: 'good' } });
+    const all = [...marked, makeEntry(tomorrow, { quality: 'good' })];
+    const count = (entries: DayEntry[]) =>
+      getScheduleMetrics(getGoalDays(goal, entries, tomorrow));
+    expect(count(moved).totalPlanned).toBe(before.totalPlanned);
+    expect(count(marked)).toMatchObject({ done: 1, totalPlanned: before.totalPlanned });
+    expect(count(all)).toMatchObject({ done: 2, totalPlanned: before.totalPlanned });
+    expect(count(all).progress).toBeCloseTo(2 / before.totalPlanned);
+  });
+
+  it('выбранное можно изменить, а весь день переносится как раньше', () => {
+    const other = save(moved, { taken: ['call'] });
+    expect(getMarks(other, today)).toEqual([['Чтение', null]]);
+    const whole = save([], choice);
+    expect(whole[0]?.taken).toBeUndefined();
+    expect(getDay(whole, today)?.state).toBe('moved');
+    expect(getMarks(whole, tomorrow)).toHaveLength(2);
+  });
+
+  it('работает и для будущего дня', () => {
+    const entries = save([], { ...choice, taken: ['call'] }, '2027-04-02');
+    expect(getMarks(entries, tomorrow)).toEqual([['Созвон', null]]);
+  });
+
+  it('не учитывать можно одно занятие, но хотя бы одно нужно выбрать', () => {
+    const entries = save([], { status: 'excused', taken: ['call'] });
+    expect(getMarks(entries, today)).toEqual([['Чтение', null]]);
+    expect(() => save([], { ...choice, taken: [] })).toThrow('Выберите хотя бы одно занятие');
+  });
+});
+
 it('«Не было» для нескольких дней получает и занятие, оставшееся после переноса', () => {
   const entry = makeEntry(today, {
     status: 'moved',

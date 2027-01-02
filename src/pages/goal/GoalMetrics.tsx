@@ -3,13 +3,11 @@ import { plural } from '../../components/plural';
 import { ProgressBar } from '../../components/ProgressBar';
 import type { Day } from '../../domain/days';
 import { getActivityMetrics, getSavingsMetrics, getScheduleMetrics } from '../../domain/metrics';
-import type { Goal, SavingsGoal } from '../../domain/types';
+import type { Goal, ISODate, SavingsGoal } from '../../domain/types';
 import { NO_DATA } from './goalIndicators';
 import styles from './GoalMetrics.module.scss';
 import { getProgressColor } from './progressColor';
-
-/** По одной-двум отметкам прогноз ничего не говорит */
-const MIN_FOR_FORECAST = 5;
+import { getGoalSummary, MIN_FOR_PACE } from './summaryText';
 
 interface Metric {
   label: string;
@@ -55,10 +53,10 @@ function getScheduleSummary(days: Day[]): Summary {
       {
         label: 'Прогноз',
         value:
-          forecast === null || (counted < MIN_FOR_FORECAST && ahead > 0)
+          forecast === null || (counted < MIN_FOR_PACE && ahead > 0)
             ? null
             : String(Math.round(forecast)),
-        noData: `Появится после ${MIN_FOR_FORECAST} занятий`,
+        noData: `Появится после ${MIN_FOR_PACE} занятий`,
         note: `${outOf(totalPlanned)} к концу срока, если продолжать так же`,
       },
       ...(unmarked > 0
@@ -102,14 +100,24 @@ function getSavingsSummary(goal: SavingsGoal, days: Day[]): Summary {
 interface GoalMetricsProps {
   goal: Goal;
   days: Day[];
+  today: ISODate;
 }
 
-export function GoalMetrics({ goal, days }: GoalMetricsProps) {
+export function GoalMetrics({ goal, days, today }: GoalMetricsProps) {
   const { total, metrics } =
     goal.kind === 'savings' ? getSavingsSummary(goal, days) : getScheduleSummary(days);
   const activities = goal.kind === 'schedule' ? getActivityMetrics(days) : [];
+  const summary = getGoalSummary(goal, days, today);
   return (
     <section className={styles.card} aria-label="Показатели">
+      {summary && (
+        <div className={styles.summary}>
+          <h2>{summary.title}</h2>
+          {summary.lines.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
+      )}
       <div className={styles.total}>
         <p>
           <span>{total.label}</span> <strong>{total.text}</strong>

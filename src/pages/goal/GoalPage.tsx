@@ -68,7 +68,7 @@ export function GoalPage() {
         </div>
       </div>
 
-      <GoalMetrics goal={goal} days={days} />
+      <GoalMetrics goal={goal} days={days} today={today} />
       <GoalCalendar goal={goal} days={days} today={today} onSelect={guardEdit(setMarkingDate)} />
 
       <DialogPresence>

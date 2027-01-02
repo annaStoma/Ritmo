@@ -1,3 +1,4 @@
+import { Checkbox } from '@mantine/core';
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '../../components/Button';
 import { createId } from '../../components/createId';
@@ -158,16 +159,17 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
     isUnplanned && goal.kind === 'schedule' ? getMissedInWeek(goal, entries, day.date, today) : [];
   const replaced = missed.find((date) => date === form.replaces);
 
-  const activities = isFuture ? [] : getRatedActivities(goal, entries, day, today, replaced);
+  const dayActivities = getRatedActivities(goal, entries, day, today, replaced);
+  const activities = isFuture ? [] : dayActivities;
   const isRatedApart = activities.length > 0;
   const chosen: Mark[] = isRatedApart
     ? activities.flatMap(({ id }) => form.marks[id] ?? [])
     : mark
       ? [mark]
       : [];
+  const { open, taken, isWholeDay } = getTaken(form, dayActivities, entry?.taken);
   // Часть занятий отмечена: перенести или не учитывать можно только остальные
-  const taken = getTaken(form.marks, activities, isPlanChange ? entry?.taken : undefined);
-  const isPartial = taken.length > 0;
+  const isPartial = chosen.length > 0 && open.length > 0 && dayActivities.length > 0;
   const planChanges =
     isRatedApart && chosen.length === activities.length
       ? []
@@ -218,7 +220,7 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
       entries,
       id: entry?.id ?? createId(),
       missed,
-      activities,
+      activities: dayActivities,
     });
     if (result.errors) {
       setErrors(result.errors);
@@ -285,8 +287,12 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
                       const next = { ...form.marks, [id]: value };
                       // Перенос остаётся, пока есть что переносить
                       const isKept =
-                        isPlanChange && getTaken(next, activities, entry?.taken).length > 0;
-                      change({ marks: next, status: isKept ? form.status : 'done' });
+                        isPlanChange &&
+                        getTaken({ ...form, marks: next }, activities, entry?.taken).taken.length > 0;
+                      change({
+                        marks: next,
+                        ...(!isKept && { status: 'done', taken: null }),
+                      });
                     }}
                   />
                 ))}
@@ -360,7 +366,7 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
             <OptionGroup
               label={
                 isPartial
-                  ? `Остальное: ${taken.map(({ name, time }) => name ?? formatTime(time)).join(', ')}`
+                  ? `Остальное: ${open.map(({ name, time }) => name ?? formatTime(time)).join(', ')}`
                   : 'Изменить план на этот день'
               }
               isRequired={isFuture}
@@ -374,11 +380,40 @@ function DayFormDialog({ title, goal, day, today, onClose, children }: DayFormDi
                 change({ status, ...(time && { moveTime: time }) });
               }}
             />
+            {isPlanChange && open.length > 1 && (
+              <Checkbox.Group
+                label={form.status === 'moved' ? 'Что перенести' : 'Что не учитывать'}
+                value={taken.map(({ id }) => id)}
+                error={errors.taken}
+                onChange={(ids) => {
+                  const [first] = open.filter(({ id }) => ids.includes(id));
+                  // Время подставляем, пока его не поменяли
+                  const isDefaultTime = !entry?.movedTo && form.moveTime === taken[0]?.time;
+                  change({
+                    taken: ids,
+                    ...(isDefaultTime && first && { moveTime: first.time }),
+                  });
+                }}
+              >
+                <div className={styles.choices}>
+                  {open.map(({ id, name, time }) => (
+                    <Checkbox
+                      key={id}
+                      value={id}
+                      label={`${name ?? 'Без названия'}, ${formatTime(time)}`}
+                    />
+                  ))}
+                </div>
+                {!isWholeDay && taken.length > 0 && (
+                  <p className={styles.hint}>Остальное останется в плане на этот день</p>
+                )}
+              </Checkbox.Group>
+            )}
             {form.status === 'excused' && (
               <p className={styles.note}>
                 {goal.kind === 'savings'
                   ? 'Взнос в этот день не ждём.'
-                  : `${isPartial ? 'Это' : 'День'} не повлияет ни на прогресс, ни на прогноз.`}
+                  : `${isWholeDay ? 'День' : 'Это'} не повлияет ни на прогресс, ни на прогноз.`}
               </p>
             )}
             {form.status === 'moved' && (

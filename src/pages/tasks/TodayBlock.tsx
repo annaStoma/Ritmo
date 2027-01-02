@@ -1,6 +1,5 @@
 import { Button } from '../../components/Button';
 import { formatDate } from '../../components/formatDate';
-import { getGoalColors } from '../../components/goalColors';
 import { HeartIcon } from '../../components/icons';
 import { getCityName, useTimeZoneChoice } from '../../components/timeZone';
 import { useCurrentTime } from '../../components/useToday';
@@ -52,7 +51,7 @@ export function TodayBlock({ items, today, onMark }: TodayBlockProps) {
             const isMarked = state !== 'planned' && state !== 'unmarked';
             const action = isMarked ? 'Изменить' : 'Отметить';
             return (
-              <li key={id} style={getGoalColors(goal.color)}>
+              <li key={id}>
                 <span className={`${styles.time} ${isPassed ? styles.passed : ''}`}>{getItemTime(item)}</span>
                 <div className={styles.info}>
                   <div className={styles.session}>

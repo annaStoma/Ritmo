@@ -102,7 +102,7 @@ export function TasksPage() {
 
       {active.length > 0 && (
         <section className={styles.group} aria-labelledby="active-title">
-          <h2 id="active-title">Сейчас</h2>
+          <h2 id="active-title">Текущие задачи</h2>
           {renderList(active)}
         </section>
       )}

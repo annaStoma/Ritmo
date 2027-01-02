@@ -19,66 +19,66 @@ interface GoalCardProps {
   onDelete: () => void;
 }
 
+interface Fact {
+  label: string;
+  text: string;
+}
+
 /** Срок задачи и сколько от него прошло, а у дел по датам ближайший день. */
-function getTermLines(goal: Goal, entries: DayEntry[], today: ISODate): string[] {
+function getTermFacts(goal: Goal, entries: DayEntry[], today: ISODate): Fact[] {
   if (goal.kind !== 'dates') {
-    return [formatRange(goal), describeProgress(getTermProgress(goal, today))];
+    return [
+      { label: 'Срок', text: formatRange(goal) },
+      describeProgress(getTermProgress(goal, today)),
+    ];
   }
   const next = getNextDay(goal, entries, today);
-  if (!next) return ['Всё отмечено'];
+  if (!next) return [];
   const time = next.planned?.time;
-  const date = [formatDate(next.date, 'EEEE, d MMMM yyyy'), time && formatTime(time)]
+  const text = [formatDate(next.date, 'd MMMM yyyy'), time && formatTime(time)]
     .filter(Boolean)
     .join(', ');
-  return [date.charAt(0).toUpperCase() + date.slice(1)];
+  return [{ label: 'Ближайшая дата', text }];
 }
 
 export function GoalCard({ goal, entries, today, onDelete }: GoalCardProps) {
   const indicators = getIndicators(goal, entries, today);
+  // Полоска одна, у главного показателя: он всегда последний
+  const main = indicators.at(-1);
+  const facts: Fact[] = [...getTermFacts(goal, entries, today), ...indicators];
   return (
     <li className={styles.card} style={getGoalColors(goal.color)}>
-      <div className={styles.heading}>
-        <div className={styles.title}>
-          <h3>
-            <span className={styles.mark} aria-hidden="true" />
-            <Link to={`/tasks/${goal.id}`} title={goal.name}>
-              {goal.name}
-            </Link>
-          </h3>
-          <PriorityBadge priority={goal.priority} />
-        </div>
-        <p className={styles.term}>
-          {getTermLines(goal, entries, today).map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-        </p>
+      <div className={styles.title}>
+        <h3>
+          <span className={styles.mark} aria-hidden="true" />
+          <Link to={`/tasks/${goal.id}`} title={goal.name}>
+            {goal.name}
+          </Link>
+        </h3>
+        <PriorityBadge priority={goal.priority} />
       </div>
       <div className={styles.delete}>
         <Button variant="quietDanger" aria-label={`Удалить задачу «${goal.name}»`} onClick={onDelete}>
           <DeleteIcon />
         </Button>
       </div>
-      <div className={styles.indicators}>
-        {indicators.map(({ label, text, value }, index) => (
-          <div key={label} className={styles.indicator}>
-            <div className={styles.row}>
-              <span>{label}</span>
-              <strong>{text}</strong>
-            </div>
-            <ProgressBar
-              label={label}
-              value={value ?? 0}
-              valueText={text}
-              color={
-                // Заметно темнее фона карточки в светлой теме и светлее в тёмной
-                index === 0
-                  ? 'color-mix(in srgb, var(--goal-line) 88%, var(--color-text))'
-                  : 'color-mix(in srgb, var(--goal-line) 65%, var(--goal-strong))'
-              }
-            />
+      <dl className={styles.facts}>
+        {facts.map(({ label, text }) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{text}</dd>
           </div>
         ))}
-      </div>
+      </dl>
+      {main && (
+        <ProgressBar
+          label={main.label}
+          value={main.value ?? 0}
+          valueText={main.text}
+          // Заметно темнее фона карточки в светлой теме и светлее в тёмной
+          color="color-mix(in srgb, var(--goal-line) 88%, var(--color-text))"
+        />
+      )}
     </li>
   );
 }

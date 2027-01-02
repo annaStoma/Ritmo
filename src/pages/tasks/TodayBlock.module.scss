@@ -124,6 +124,16 @@
   svg {
     width: 12px;
     height: 11px;
+    overflow: visible;
+  }
+
+  // Под курсором сердечко мягко светится цветом своей оценки. Без плавности, как и фон строки:
+  // бледное свечение при ней замечаешь позже фона
+  @media (hover: hover) {
+    li:hover & svg {
+      filter: drop-shadow(0 0 2px color-mix(in srgb, currentColor 70%, transparent))
+        drop-shadow(0 0 5px color-mix(in srgb, currentColor 50%, transparent));
+    }
   }
 
   @include from-tablet {

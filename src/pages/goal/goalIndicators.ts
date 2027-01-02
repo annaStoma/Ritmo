@@ -12,7 +12,7 @@ export interface Indicator {
   value: number | null;
 }
 
-/** Главные показатели для карточек: у расписания доли, у накоплений взносы и сумма. */
+/** Главные показатели для карточек: сколько сделано, а у накоплений взносы и сумма. */
 export function getIndicators(
   goal: Goal,
   entries: DayEntry[],
@@ -34,19 +34,11 @@ export function getIndicators(
       },
     ];
   }
-  const { done, totalPlanned, progress } = getScheduleMetrics(days);
-  const total = {
-    label: 'Сделано',
-    text: totalPlanned === 0 ? NO_DATA : `${done} из ${totalPlanned}`,
-    value: totalPlanned === 0 ? null : done / totalPlanned,
-  };
-  if (goal.kind === 'dates') return [total];
-  return [
-    total,
-    {
-      label: 'Прогресс',
-      text: progress === null ? NO_DATA : formatPercent(progress),
-      value: progress,
-    },
-  ];
+  // Процент от числа занятий. Прогресс с учётом оценок есть на странице задачи
+  const { done, totalPlanned } = getScheduleMetrics(days);
+  const share = totalPlanned === 0 ? null : done / totalPlanned;
+  const count = `${done} из ${totalPlanned}`;
+  // Дел по датам обычно одно или два, процент там ни к чему
+  const text = goal.kind === 'dates' || share === null ? count : `${count} (${formatPercent(share)})`;
+  return [{ label: 'Сделано', text: share === null ? NO_DATA : text, value: share }];
 }

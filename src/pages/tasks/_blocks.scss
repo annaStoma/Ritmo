@@ -31,9 +31,6 @@
     margin: 0 -10px;
     padding: 7px 10px;
     border-radius: 10px;
-    transition:
-      background-color 180ms ease,
-      box-shadow 180ms ease;
 
     // Линия отдельно: у рамки со скруглением она загибалась бы вниз
     &::before {
@@ -46,11 +43,9 @@
       background: var(--color-line);
     }
 
-    // Цвет задачи мягко заливает строку, а слева появляется полоска
     @media (hover: hover) {
       &:hover {
-        background: color-mix(in srgb, var(--goal-day) 13%, transparent);
-        box-shadow: inset 3px 0 0 var(--goal-day);
+        background: color-mix(in srgb, var(--color-text) 6%, transparent);
       }
     }
   }

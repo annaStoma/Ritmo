@@ -1,7 +1,7 @@
 .badge {
   flex: none;
   padding: 2px 9px;
-  border: 1px solid currentColor;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
   border-radius: 20px;
   background: color-mix(in srgb, currentColor 12%, transparent);
   font-size: 12px;

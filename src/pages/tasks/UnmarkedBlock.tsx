@@ -4,7 +4,6 @@ import { Button } from '../../components/Button';
 import { createId } from '../../components/createId';
 import { formatDate } from '../../components/formatDate';
 import { formatMoney } from '../../components/formatNumber';
-import { getGoalColors } from '../../components/goalColors';
 import { guardEdit } from '../../components/useSyncWarning';
 import { markDays } from '../../domain/entries';
 import type { Session } from '../../domain/sessions';
@@ -100,7 +99,7 @@ export function UnmarkedBlock({ sessions, onMark, onMarked }: UnmarkedBlockProps
           const key = getKey(session);
           const title = getTitle(session);
           return (
-            <li key={key} style={getGoalColors(session.goal.color)}>
+            <li key={key}>
               <label className={styles.row}>
                 <Checkbox
                   className={styles.check}

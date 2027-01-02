@@ -8,20 +8,20 @@ import {
 
 /** Серые тона тёмной темы: те же, что у фона и карточек в variables.scss */
 const dark: MantineColorsTuple = [
-  '#eef2f7',
-  '#ccd5e0',
-  '#a7b2c2',
-  '#8b97a8',
-  '#4b596b',
-  '#3a4655',
-  '#303a48',
-  '#262e3a',
-  '#1b212b',
-  '#0d1014',
+  '#f0f0f2',
+  '#d2d3d8',
+  '#abacb4',
+  '#888991',
+  '#43444c',
+  '#303137',
+  '#26272d',
+  '#1d1e23',
+  '#141519',
+  '#0b0c0f',
 ];
 
-/** Синий. На оттенках 6 и темнее читается белый текст */
-const blue: MantineColorsTuple = [
+/** Главный цвет светлой темы, синий. На оттенках 6 и темнее читается белый текст */
+const brand: MantineColorsTuple = [
   '#e9f4fe',
   '#d3e8fd',
   '#a6d1fb',
@@ -34,10 +34,24 @@ const blue: MantineColorsTuple = [
   '#0d447d',
 ];
 
+/** Он же в тёмной теме, рыжий */
+const DARK_BRAND = [
+  '#fff1ea',
+  '#ffdccb',
+  '#ffc0a2',
+  '#ffa376',
+  '#ff8a4c',
+  '#e86f36',
+  '#d45c2e',
+  '#c24e28',
+  '#a13f20',
+  '#7f3119',
+];
+
 /** Вид готовых компонентов Mantine. */
 export const mantineTheme = createTheme({
-  colors: { dark, blue },
-  primaryColor: 'blue',
+  colors: { dark, brand },
+  primaryColor: 'brand',
   primaryShade: { light: 6, dark: 7 },
   fontFamily: 'var(--font-family)',
   defaultRadius: 'md',
@@ -75,5 +89,9 @@ export const mantineVariables: CSSVariablesResolver = () => {
     '--mantine-color-gray-1': 'var(--color-day-empty)',
     '--mantine-color-gray-2': 'var(--color-track)',
   };
-  return { variables: {}, light, dark: shared };
+  const dark = {
+    ...shared,
+    ...Object.fromEntries(DARK_BRAND.map((color, shade) => [`--mantine-color-brand-${shade}`, color])),
+  };
+  return { variables: {}, light, dark };
 };

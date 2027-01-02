@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { DialogPresence } from './DialogPresence';
 import { GuideDialog } from './GuideDialog';
-import { markGuideSeen, useGuideSeen } from './guideSeen';
+import { markGuideSeen, useGuideSeen } from './seenFlag';
 import { HelpIcon } from './icons';
 
 /** Кнопка «Инфо». Тому, у кого ещё нет задач, знакомство открывается само. */

@@ -3,7 +3,7 @@ import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { getGoalColors } from './goalColors';
 import styles from './GuideDialog.module.scss';
-import { HeartIcon } from './icons';
+import { CloudIcon, HeartIcon } from './icons';
 
 const LESSONS = [
   { time: '10:00', name: 'Чтение', days: 'каждый день' },
@@ -106,6 +106,28 @@ const STEPS: { title: string; text: string; picture: ReactNode }[] = [
         <div className={styles.progress}>
           <span />
         </div>
+      </div>
+    ),
+  },
+  {
+    title: 'Сохраните задачи на Google Диск',
+    text: 'Без входа задачи есть только в этом браузере: если очистить его данные, они пропадут. Войдите через Google, и задачи сохранятся на вашем Диске и появятся на других устройствах.',
+    picture: (
+      <div className={styles.card}>
+        <p className={styles.task}>
+          <span className={styles.cloud}>
+            <CloudIcon />
+          </span>
+          Google Диск
+        </p>
+        <ul>
+          {['Компьютер', 'Телефон'].map((device) => (
+            <li key={device}>
+              <strong>{device}</strong>
+              <span className={styles.days}>те же задачи</span>
+            </li>
+          ))}
+        </ul>
       </div>
     ),
   },

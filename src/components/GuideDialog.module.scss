@@ -80,6 +80,16 @@
   background: var(--goal-day);
 }
 
+.cloud {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
 .fact {
   display: flex;
   justify-content: space-between;

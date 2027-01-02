@@ -5,17 +5,17 @@
 
   color-scheme: light;
 
-  --color-bg: #e9eff6;
+  --color-bg: #d9e3ef;
   --color-card: #ffffff;
   --color-text: #18202c;
-  --color-text-secondary: #546072;
+  --color-text-secondary: #465265;
   --color-placeholder: #697588;
-  // Карточки на странице чуть просвечивают. У окон и списков фон плотный, --color-card
-  --color-surface: rgb(255 255 255 / 88%);
+  // Карточки на странице
+  --color-surface: #ffffff;
   // Мягкие пятна света на фоне страницы
   --backdrop: 
     radial-gradient(75% 65% at 45% 112%, rgb(60 145 240 / 38%), transparent),
-    radial-gradient(50% 60% at 104% 0%, rgb(255 160 105 / 30%), transparent),
+    radial-gradient(50% 60% at 104% 0%, rgb(255 160 105 / 24%), transparent),
     radial-gradient(45% 55% at 0% 0%, rgb(120 180 245 / 32%), transparent);
   // Главная кнопка и текущий раздел
   --color-primary: #1873cf;
@@ -29,10 +29,10 @@
   --color-warm: #ff7a3d;
   --color-warm-text: #b0410a;
   // Полоса прогресса и флажки
-  --color-accent: var(--mantine-color-blue-6);
-  --color-day-empty: rgb(40 84 138 / 7%);
+  --color-accent: var(--mantine-color-brand-6);
+  --color-day-empty: rgb(40 84 138 / 9%);
   --color-track: #dbe3ec;
-  --color-line: rgb(36 66 104 / 13%);
+  --color-line: rgb(36 66 104 / 16%);
   --color-control-border: #bcc7d4;
   --color-field-border: #7e8b9c;
   --color-error: #b42318;
@@ -94,7 +94,7 @@
   // Затемнение страницы под окном
   --scrim: rgb(18 26 38 / 50%);
 
-  --shadow-card: 0 1px 2px rgb(24 40 64 / 5%), 0 6px 20px rgb(24 40 64 / 5%);
+  --shadow-card: 0 0 0 1px rgb(36 66 104 / 9%), 0 2px 4px rgb(24 40 64 / 5%), 0 8px 24px rgb(24 40 64 / 9%);
   --shadow-lift: 0 2px 4px rgb(24 40 64 / 6%), 0 14px 34px rgb(24 40 64 / 16%);
 
   --radius-card: 22px;
@@ -128,46 +128,47 @@
   --status-lightness: 0.7;
   --status-chroma: 0.11;
 
-  --scrim: rgb(6 8 16 / 65%);
+  --scrim: rgb(4 4 6 / 70%);
 
   // На чёрном тень не видна, поэтому край блока подчёркивает тонкая светлая линия
-  --shadow-card: 0 0 0 1px rgb(255 255 255 / 6%);
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 8%);
   --shadow-lift: 0 0 0 1px rgb(255 255 255 / 9%), 0 14px 34px rgb(0 0 0 / 45%);
 
   color-scheme: dark;
 
-  --color-bg: #171c25;
-  --color-card: #262e3a;
-  --color-text: #eef2f7;
-  --color-text-secondary: #a7b2c2;
-  --color-placeholder: #8b97a8;
-  --color-surface: rgb(38 46 58 / 85%);
+  --color-bg: #0b0c0f;
+  --color-card: #1d1e23;
+  --color-text: #f0f0f2;
+  --color-text-secondary: #abacb4;
+  --color-placeholder: #888991;
+  --color-surface: #1a1b20;
   --backdrop: 
-    radial-gradient(75% 65% at 45% 112%, rgb(30 125 215 / 46%), transparent),
-    radial-gradient(50% 60% at 104% 0%, rgb(214 92 38 / 24%), transparent),
-    radial-gradient(45% 55% at 0% 0%, rgb(60 110 175 / 20%), transparent);
-  --color-primary: #1873cf;
+    radial-gradient(45% 60% at 104% 45%, rgb(201 84 40 / 30%), transparent),
+    radial-gradient(50% 55% at 12% 0%, rgb(120 70 52 / 30%), transparent),
+    radial-gradient(60% 45% at 75% 112%, rgb(160 62 28 / 22%), transparent);
+  --color-primary: #c24e28;
   --color-on-primary: #ffffff;
+  --color-highlight: #c24e28;
   --color-warm: #ff8a4c;
   --color-warm-text: #ff9a63;
   // Выбранное в переключателе
-  --color-segment: #56657a;
-  --color-accent: var(--mantine-color-blue-4);
+  --color-segment: #4b4c54;
+  --color-accent: var(--mantine-color-brand-4);
   --color-day-empty: rgb(255 255 255 / 7%);
-  --color-track: #3a4655;
-  --color-line: rgb(255 255 255 / 11%);
-  --color-control-border: #4b596b;
-  --color-field-border: #718095;
+  --color-track: #303137;
+  --color-line: rgb(255 255 255 / 10%);
+  --color-control-border: #43444c;
+  --color-field-border: #72737c;
   --color-error: #ff9a91;
   --color-focus: var(--color-accent);
-  --color-day-text: #eef2f7;
-  --color-day-past: #7d8a9b;
-  --color-day-past-filled: #abb6c5;
-  --color-day-unmarked: #7f8d9f;
+  --color-day-text: #f0f0f2;
+  --color-day-past: #85868e;
+  --color-day-past-filled: #b0b1b8;
+  --color-day-unmarked: #85868e;
   --day-line-strength: 65%;
   --color-weekend: #ff9aa5;
   --color-weekend-bg: rgb(255 92 92 / 9%);
-  --color-today: #3b9cf5;
+  --color-today: #ff8a4c;
   --color-priority-low: #b7c2cc;
   --color-priority-medium: #a0c5e5;
   --color-priority-high: #e6b88f;

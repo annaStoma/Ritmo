@@ -1,11 +1,13 @@
 import { CloseButton } from '@mantine/core';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale/ru';
-import { useState } from 'react';
-import { useSync } from '../sync/useSync';
+import { useState, type ReactNode } from 'react';
+import { useAppStore } from '../store/useAppStore';
+import { isSyncAvailable, useSync } from '../sync/useSync';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { DialogPresence } from './DialogPresence';
+import { markLoginHintSeen, useLoginHintSeen } from './seenFlag';
 import styles from './SyncReminder.module.scss';
 import { readSyncWarning, useEditLock, useSyncWarning } from './useSyncWarning';
 
@@ -14,11 +16,14 @@ const describeLast = (syncedAt: number | null) =>
     ? 'Синхронизации с Google Диском ещё не было.'
     : `Последняя синхронизация была ${format(syncedAt, 'd MMMM в HH:mm', { locale: ru })}.`;
 
-/** Уведомление о старых данных и окно, которое открывается при попытке их изменить. */
+/** Предложение войти, уведомление о старых данных и окно, которое открывается при попытке их изменить. */
 export function SyncReminder() {
   const warning = useSyncWarning();
   const status = useSync((state) => state.status);
   const isOpen = useEditLock((state) => state.isOpen);
+  const hasGoals = useAppStore((state) => state.data.goals.length > 0);
+  const isLoginHintSeen = useLoginHintSeen();
+  const isLoginHintShown = isSyncAvailable && status === 'off' && hasGoals && !isLoginHintSeen;
   const isLocked = warning === 'locked';
   // Об ошибке уже говорит SyncErrorBanner
   const isToastShown =
@@ -26,33 +31,67 @@ export function SyncReminder() {
 
   return (
     <>
-      {isToastShown && <Toast key={warning} isLocked={isLocked} />}
+      {isToastShown && <WarningToast key={warning} isLocked={isLocked} />}
+      {isLoginHintShown && <LoginHint />}
       <DialogPresence>{isOpen && isLocked && <LockDialog />}</DialogPresence>
     </>
   );
 }
 
-function Toast({ isLocked }: { isLocked: boolean }) {
+function WarningToast({ isLocked }: { isLocked: boolean }) {
   const { syncedAt, connect } = useSync();
   const [isClosed, setIsClosed] = useState(false);
   if (isClosed) return null;
   return (
+    <Toast
+      title={isLocked ? 'Нужна синхронизация' : 'Данные могут быть старыми'}
+      onClose={() => setIsClosed(true)}
+    >
+      <p>
+        {describeLast(syncedAt)}{' '}
+        {isLocked
+          ? 'Пока вы не синхронизируете, менять данные нельзя.'
+          : 'Сейчас нет сети. Менять данные можно, на Диск они попадут при следующей синхронизации.'}
+      </p>
+      {isLocked && (
+        <Button variant="primary" onClick={() => void connect()}>
+          Синхронизировать
+        </Button>
+      )}
+    </Toast>
+  );
+}
+
+/** Появляется после первой задачи у того, кто не вошёл. Закрытое больше не показываем. */
+function LoginHint() {
+  const connect = useSync((state) => state.connect);
+  return (
+    <Toast title="Сохраните задачи на Google Диск" onClose={markLoginHintSeen}>
+      <p>
+        Сейчас они есть только в этом браузере: если очистить его данные, задачи пропадут, а на
+        другом устройстве их не будет. Войдите через Google, и они сохранятся на вашем Диске.
+      </p>
+      <Button variant="primary" onClick={() => void connect()}>
+        Войти через Google
+      </Button>
+    </Toast>
+  );
+}
+
+interface ToastProps {
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+}
+
+function Toast({ title, children, onClose }: ToastProps) {
+  return (
     <div className={styles.toast} role="status">
       <div className={styles.text}>
-        <strong>{isLocked ? 'Нужна синхронизация' : 'Данные могут быть старыми'}</strong>
-        <p>
-          {describeLast(syncedAt)}{' '}
-          {isLocked
-            ? 'Пока вы не синхронизируете, менять данные нельзя.'
-            : 'Сейчас нет сети. Менять данные можно, на Диск они попадут при следующей синхронизации.'}
-        </p>
-        {isLocked && (
-          <Button variant="primary" onClick={() => void connect()}>
-            Синхронизировать
-          </Button>
-        )}
+        <strong>{title}</strong>
+        {children}
       </div>
-      <CloseButton size={44} iconSize={18} aria-label="Скрыть" onClick={() => setIsClosed(true)} />
+      <CloseButton size={44} iconSize={18} aria-label="Скрыть" onClick={onClose} />
     </div>
   );
 }

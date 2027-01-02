@@ -9,7 +9,7 @@ import { PageTitle } from '../../components/PageTitle';
 import { guardEdit } from '../../components/useSyncWarning';
 import { useToday } from '../../components/useToday';
 import { getGoalDays } from '../../domain/days';
-import type { ISODate } from '../../domain/types';
+import type { Goal, ISODate } from '../../domain/types';
 import { useAppStore } from '../../store/useAppStore';
 import { NotFoundPage } from '../NotFoundPage';
 import { DayDialog } from '../day/DayDialog';
@@ -21,6 +21,12 @@ import styles from './GoalPage.module.scss';
 import { PriorityBadge } from './PriorityBadge';
 import { ScheduleDialog } from './ScheduleDialog';
 import { getScheduleLines } from './scheduleText';
+
+const SCHEDULE_TITLES: Record<Goal['kind'], string> = {
+  schedule: 'Расписание',
+  dates: 'Даты',
+  savings: 'Взносы',
+};
 
 export function GoalPage() {
   const { goalId } = useParams();
@@ -37,6 +43,7 @@ export function GoalPage() {
   if (!goal) return <NotFoundPage title="Задача не найдена" />;
 
   const days = getGoalDays(goal, entries, today);
+  const lines = getScheduleLines(goal, today, entries);
 
   return (
     <div className={styles.page} style={getGoalColors(goal.color)}>
@@ -52,17 +59,6 @@ export function GoalPage() {
             {goal.kind !== 'dates' && <p>{formatRange(goal)}</p>}
           </div>
           {goal.description && <p className={styles.description}>{goal.description}</p>}
-          <ul className={styles.schedule}>
-            {getScheduleLines(goal, today, entries).map(({ mark, title, text }, index) => (
-              <li key={index}>
-                {mark && <span className={styles.time}>{mark}</span>}
-                <div>
-                  {title && <strong>{title}</strong>}
-                  {text && <span>{text}</span>}
-                </div>
-              </li>
-            ))}
-          </ul>
           <div className={styles.actions}>
             <Button onClick={guardEdit(() => setDialog('goal'))}>Изменить задачу</Button>
             {goal.kind === 'schedule' && (
@@ -77,6 +73,22 @@ export function GoalPage() {
         </div>
       </div>
 
+      {lines.length > 0 && (
+        <section className={styles.schedule} aria-labelledby="schedule-title">
+          <h2 id="schedule-title">{SCHEDULE_TITLES[goal.kind]}</h2>
+          <ul>
+            {lines.map(({ mark, title, text }, index) => (
+              <li key={index}>
+                {mark && <span className={styles.time}>{mark}</span>}
+                <div>
+                  {title && <strong>{title}</strong>}
+                  {text && <span>{text}</span>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <GoalMetrics goal={goal} days={days} today={today} />
       <GoalCalendar
         goal={goal}

@@ -13,6 +13,13 @@
   justify-content: space-between;
   gap: 12px;
   min-height: var(--tap-size);
+
+  // Как остальные заголовки страницы: «Задачи», «По датам»
+  h1 {
+    font-size: 17px;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+  }
 }
 
 .empty {
@@ -43,17 +50,6 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-
-  h2 {
-    font-size: 17px;
-  }
-
-  // Того же размера, что «Задачи на сегодня»
-  .main {
-    @include title;
-
-    margin: 8px 0 6px;
-  }
 }
 
 .groupHeader {

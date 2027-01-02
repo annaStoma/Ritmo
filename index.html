@@ -21,6 +21,11 @@
         }
         document.documentElement.dataset.theme = theme;
         document.documentElement.dataset.mantineColorScheme = theme;
+        // Основной цвет под выбранный фон, см. background.ts
+        try {
+          document.documentElement.dataset.background =
+            localStorage.getItem('ritmo:background') ?? 'plain';
+        } catch {}
       })();
     </script>
   </head>

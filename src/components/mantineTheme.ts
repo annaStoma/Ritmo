@@ -20,7 +20,7 @@ const dark: MantineColorsTuple = [
   '#0b0c0f',
 ];
 
-/** Главный цвет светлой темы, синий. На оттенках 6 и темнее читается белый текст */
+/** Запасной основной цвет. На странице его заменяет --brand, см. mantineVariables */
 const brand: MantineColorsTuple = [
   '#e9f4fe',
   '#d3e8fd',
@@ -32,20 +32,6 @@ const brand: MantineColorsTuple = [
   '#1467bb',
   '#10549a',
   '#0d447d',
-];
-
-/** Он же в тёмной теме, рыжий */
-const DARK_BRAND = [
-  '#fff1ea',
-  '#ffdccb',
-  '#ffc0a2',
-  '#ffa376',
-  '#ff8a4c',
-  '#e86f36',
-  '#d45c2e',
-  '#c24e28',
-  '#a13f20',
-  '#7f3119',
 ];
 
 /** Вид готовых компонентов Mantine. */
@@ -76,7 +62,19 @@ export const mantineTheme = createTheme({
 });
 
 export const mantineVariables: CSSVariablesResolver = () => {
+  const tint = (percent: number) => `color-mix(in srgb, var(--brand) ${percent}%, transparent)`;
   const shared = {
+    // Основной цвет зависит от выбранного фона
+    '--mantine-color-brand-4': 'color-mix(in srgb, var(--brand) 70%, white)',
+    '--mantine-color-brand-6': 'var(--brand)',
+    '--mantine-color-brand-7': 'var(--brand)',
+    '--mantine-color-brand-filled': 'var(--brand)',
+    '--mantine-color-brand-filled-hover': 'color-mix(in srgb, var(--brand) 88%, black)',
+    '--mantine-color-brand-light': tint(14),
+    '--mantine-color-brand-light-hover': tint(20),
+    '--mantine-color-brand-light-color': 'var(--color-accent)',
+    '--mantine-color-brand-outline': 'var(--color-accent)',
+    '--mantine-color-brand-outline-hover': tint(8),
     '--mantine-color-body': 'var(--color-card)',
     '--mantine-color-text': 'var(--color-text)',
     '--mantine-color-error': 'var(--color-error)',
@@ -89,9 +87,6 @@ export const mantineVariables: CSSVariablesResolver = () => {
     '--mantine-color-gray-1': 'var(--color-day-empty)',
     '--mantine-color-gray-2': 'var(--color-track)',
   };
-  const dark = {
-    ...shared,
-    ...Object.fromEntries(DARK_BRAND.map((color, shade) => [`--mantine-color-brand-${shade}`, color])),
-  };
+  const dark = { ...shared, '--mantine-color-brand-4': 'var(--brand-soft)' };
   return { variables: {}, light, dark };
 };

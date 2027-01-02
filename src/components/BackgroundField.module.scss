@@ -1,0 +1,46 @@
+@use '../styles/mixins' as *;
+
+.field {
+  @include option-group;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 10px;
+}
+
+.option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.picture {
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--backdrop), var(--color-bg);
+  background-size: cover;
+
+  input:checked + & {
+    outline: 2px solid var(--color-today);
+    outline-offset: 2px;
+  }
+
+  input:focus-visible + & {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}

@@ -97,9 +97,7 @@ export function TasksPage() {
 
       {active.length > 0 && (
         <section className={styles.group} aria-labelledby="active-title">
-          <h2 id="active-title" className={styles.main}>
-            Задачи
-          </h2>
+          <h2 id="active-title">Задачи</h2>
           {renderList(active)}
         </section>
       )}

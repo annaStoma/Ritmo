@@ -6,6 +6,7 @@ import { Header } from './Header';
 import styles from './Layout.module.scss';
 import { LoadError } from './LoadError';
 import { SaveError } from './SaveError';
+import { PageBackground } from './PageBackground';
 import { ScrollTopButton } from './ScrollTopButton';
 import { SyncErrorBanner } from './SyncErrorBanner';
 import { SyncReminder } from './SyncReminder';
@@ -40,6 +41,7 @@ export function Layout() {
 
   return (
     <div className={styles.window}>
+      <PageBackground />
       <Header />
       <main className={styles.main} tabIndex={-1}>
         {loadState.status === 'loading' && <p role="status">Загрузка…</p>}

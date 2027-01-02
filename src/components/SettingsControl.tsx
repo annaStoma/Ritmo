@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BackgroundField } from './BackgroundField';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { DialogPresence } from './DialogPresence';
@@ -55,6 +56,7 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
       }
     >
       <OptionGroup isSegmented label="Тема" options={THEMES} value={theme} onChange={setTheme} />
+      <BackgroundField />
       <TimeZoneFields />
     </Dialog>
   );

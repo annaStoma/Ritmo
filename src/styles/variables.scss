@@ -5,6 +5,11 @@
 
   color-scheme: light;
 
+  // Основной цвет. На brand читается белый текст, brand-soft виден на тёмном.
+  // Под анимированный фон меняется в конце файла
+  --brand: #1873cf;
+  --brand-soft: #5cadf7;
+
   --color-bg: #d9e3ef;
   --color-card: #ffffff;
   --color-text: #18202c;
@@ -18,18 +23,18 @@
     radial-gradient(50% 60% at 104% 0%, rgb(255 160 105 / 24%), transparent),
     radial-gradient(45% 55% at 0% 0%, rgb(120 180 245 / 32%), transparent);
   // Главная кнопка и текущий раздел
-  --color-primary: #1873cf;
+  --color-primary: var(--brand);
   --color-on-primary: #ffffff;
   // Выбранное в переключателе
   --color-segment: #ffffff;
   // Сегодняшний день
-  --color-highlight: #1873cf;
+  --color-highlight: var(--brand);
   --color-on-highlight: #ffffff;
   // Оранжевый: кнопка «Отметить» и напоминание о неотмеченных днях
   --color-warm: #ff7a3d;
   --color-warm-text: #b0410a;
   // Полоса прогресса и флажки
-  --color-accent: var(--mantine-color-brand-6);
+  --color-accent: var(--brand);
   --color-day-empty: rgb(40 84 138 / 9%);
   --color-track: #dbe3ec;
   --color-line: rgb(36 66 104 / 16%);
@@ -48,7 +53,7 @@
   --color-weekend: #c22f40;
   --color-weekend-bg: rgb(255 92 92 / 9%);
   // Обводка сегодняшнего дня
-  --color-today: #1873cf;
+  --color-today: var(--brand);
   // Метки важности: текст и обводка, фон из того же цвета
   --color-priority-low: #405465;
   --color-priority-medium: #145388;
@@ -143,17 +148,15 @@
   --color-placeholder: #888991;
   --color-surface: #1a1b20;
   --backdrop: 
-    radial-gradient(45% 60% at 104% 45%, rgb(201 84 40 / 30%), transparent),
-    radial-gradient(50% 55% at 12% 0%, rgb(120 70 52 / 30%), transparent),
-    radial-gradient(60% 45% at 75% 112%, rgb(160 62 28 / 22%), transparent);
-  --color-primary: #c24e28;
+    radial-gradient(45% 60% at 104% 45%, rgb(30 110 200 / 24%), transparent),
+    radial-gradient(50% 55% at 12% 0%, rgb(50 84 130 / 28%), transparent),
+    radial-gradient(60% 45% at 75% 112%, rgb(24 92 170 / 20%), transparent);
   --color-on-primary: #ffffff;
-  --color-highlight: #c24e28;
   --color-warm: #ff8a4c;
   --color-warm-text: #ff9a63;
   // Выбранное в переключателе
   --color-segment: #4b4c54;
-  --color-accent: var(--mantine-color-brand-4);
+  --color-accent: var(--brand-soft);
   --color-day-empty: rgb(255 255 255 / 7%);
   --color-track: #303137;
   --color-line: rgb(255 255 255 / 10%);
@@ -168,7 +171,7 @@
   --day-line-strength: 65%;
   --color-weekend: #ff9aa5;
   --color-weekend-bg: rgb(255 92 92 / 9%);
-  --color-today: #ff8a4c;
+  --color-today: var(--brand-soft);
   --color-priority-low: #b7c2cc;
   --color-priority-medium: #a0c5e5;
   --color-priority-high: #e6b88f;
@@ -188,4 +191,35 @@
   --goal-orange-line: #c5804f;
   --goal-green-line: #5fa283;
   --goal-purple-line: #957fc0;
+}
+
+// Основной цвет под фон из настроек
+:root[data-background='aurora'] {
+  --brand: #6b4bd0;
+  --brand-soft: #a791ff;
+}
+
+:root[data-background='smoke'] {
+  --brand: #c24e28;
+  --brand-soft: #ff8a4c;
+}
+
+:root[data-background='grid'] {
+  --brand: #953dbe;
+  --brand-soft: #d08ff0;
+}
+
+:root[data-background='waves'] {
+  --brand: #0f7484;
+  --brand-soft: #4fc4d4;
+}
+
+:root[data-background='arcs'] {
+  --brand: #4656d8;
+  --brand-soft: #929dff;
+}
+
+:root[data-background='sunset'] {
+  --brand: #c02e69;
+  --brand-soft: #ff82b0;
 }

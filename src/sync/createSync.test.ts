@@ -17,6 +17,7 @@ function makeDrive(email = 'me', name?: string) {
   let file: { id: string; revision: number; text: string } | null = null;
   let failure: Error | null = null;
   let created = 0;
+  const backups: string[] = [];
   const run = <T>(action: () => T): Promise<T> =>
     failure ? Promise.reject(failure) : Promise.resolve(action());
   const info = () => (file ? { id: file.id, revision: String(file.revision) } : null);
@@ -35,9 +36,11 @@ function makeDrive(email = 'me', name?: string) {
         return { id, revision: String(file.revision) };
       }),
     ),
+    backup: vi.fn((_: string, text: string) => run(() => backups.push(text))),
   } satisfies RemoteStorage;
   return {
     remote,
+    backups,
     fail: (error: Error | null) => (failure = error),
     remove: () => (file = null),
     setText: (text: string) => (file = { id: 'file1', revision: 99, text }),
@@ -62,6 +65,7 @@ async function makeDevice(drive: ReturnType<typeof makeDrive>, data: AppData | n
       read: () => account.drive.remote.read(),
       create: (token, text) => account.drive.remote.create(token, text),
       write: (token, id, text) => account.drive.remote.write(token, id, text),
+      backup: (token, text) => account.drive.remote.backup(token, text),
     },
     requestToken,
     storage: {
@@ -211,6 +215,83 @@ describe('синхронизация с Диском', () => {
     device.requestToken.mockRejectedValueOnce(new LoginCancelledError());
     await device.connect();
     expect(device.sync.getState()).toMatchObject({ status: 'off', error: null });
+  });
+});
+
+describe('файл прошлой версии приложения', () => {
+  const entries = [
+    makeEntry('2027-01-01', { quality: 'good' }),
+    makeEntry('2027-01-04', { quality: 'good' }),
+  ];
+  const toOld = (data: AppData) =>
+    JSON.stringify({ ...data, version: 1, periods: [{ id: 'p', name: '2027', start: '2027-01-01', end: '2027-12-31' }] });
+  const old = toOld({ ...START, entries });
+
+  /** Устройство, которое уже синхронизировалось прошлой версией приложения. */
+  async function makeOldDevice(drive: ReturnType<typeof makeDrive>, data: AppData) {
+    const device = await makeDevice(drive, data);
+    const last = { fileId: 'file1', revision: '99', base: JSON.parse(old) as unknown, at: 0 };
+    device.map.set('ritmo:sync', JSON.stringify({ account: { id: 'me', email: 'me' }, last }));
+    return device;
+  }
+
+  it('переходит на новый формат один раз и оставляет копию', async () => {
+    const drive = makeDrive();
+    drive.setText(old);
+    const phone = await makeOldDevice(drive, { ...START, entries });
+    await phone.connect();
+    expect(phone.status()).toBe('synced');
+    expect(drive.backups).toEqual([old]);
+    expect(drive.getData()).toEqual({ ...START, entries });
+
+    await phone.connect();
+    const computer = await makeDevice(drive);
+    await computer.connect();
+    expect(computer.app.getState().data).toEqual({ ...START, entries });
+    expect(drive.backups).toHaveLength(1);
+    expect(drive.remote.write).toHaveBeenCalledTimes(1);
+  });
+
+  it('объединяет изменения и удаления обоих устройств', async () => {
+    const drive = makeDrive();
+    drive.setText(old);
+    // На компьютере изменили первый день и удалили второй, на телефоне отметили третий
+    const computer = await makeOldDevice(drive, {
+      ...START,
+      entries: [makeEntry('2027-01-01', { quality: 'bad' })],
+    });
+    const phone = await makeOldDevice(drive, { ...START, entries: [...entries, makeEntry('2027-01-06')] });
+    await computer.connect();
+    await phone.connect();
+    await computer.connect();
+    for (const device of [computer, phone]) {
+      expect(device.dates().sort()).toEqual(['2027-01-01', '2027-01-06']);
+      const first = device.app.getState().data.entries.find(({ date }) => date === '2027-01-01');
+      expect(first?.quality).toBe('bad');
+    }
+    expect(drive.backups).toHaveLength(1);
+  });
+
+  it('без связи с Диском при споре оставляет отметку этого браузера', async () => {
+    const drive = makeDrive();
+    drive.setText(old);
+    const device = await makeDevice(drive, { ...START, entries: [makeEntry('2027-01-01', { quality: 'bad' })] });
+    await device.connect();
+    expect(device.dates().sort()).toEqual(['2027-01-01', '2027-01-04']);
+    expect(drive.getData()?.entries.find(({ date }) => date === '2027-01-01')?.quality).toBe('bad');
+  });
+
+  it('если копия не сохранилась, файл не трогает', async () => {
+    const drive = makeDrive();
+    drive.setText(old);
+    const device = await makeOldDevice(drive, { ...START, entries });
+    drive.remote.backup.mockRejectedValueOnce(new OfflineError());
+    await device.connect();
+    expect(device.status()).toBe('offline');
+    expect(drive.remote.write).not.toHaveBeenCalled();
+    await device.connect();
+    expect(device.status()).toBe('synced');
+    expect(drive.backups).toEqual([old]);
   });
 });
 

@@ -17,8 +17,18 @@ const SAVE_DELAY = 1500;
 interface Link {
   account: Account;
   /** null до первой синхронизации. base это данные, которые тогда были в файле */
-  last: { fileId: string; revision: string; base: AppData; at: number } | null;
+  last: {
+    fileId: string;
+    revision: string;
+    base: AppData;
+    at: number;
+    /** Тогда файл был в формате прошлой версии приложения. Не хранится, видно по base */
+    isOldFormat?: boolean;
+  } | null;
 }
+
+/** version 1 это данные со сроками, до задач со своими датами. */
+const isOldFormat = (data: unknown) => (data as { version: number }).version === 1;
 
 export type SyncStatus = 'off' | 'syncing' | 'synced' | 'needsLogin' | 'offline' | 'error';
 
@@ -69,16 +79,22 @@ export function createSync({
     const link = read<Link>(LINK_KEY);
     if (!link?.last) return link;
     // base могла сохранить прошлая версия приложения: без upgrade всё выглядело бы изменённым
-    return { ...link, last: { ...link.last, base: upgradeAppData(link.last.base) } };
+    const { base } = link.last;
+    return {
+      ...link,
+      last: { ...link.last, base: upgradeAppData(base), isOldFormat: isOldFormat(base) },
+    };
   };
   const readToken = (): string | null => {
     const token = read<Token>(TOKEN_KEY);
     return token && token.expiresAt > Date.now() ? token.value : null;
   };
 
-  const readRemote = async (token: string, id: string): Promise<AppData> => {
+  const readRemote = async (token: string, id: string) => {
     try {
-      return parseAppData(await remote.read(token, id));
+      const text = await remote.read(token, id);
+      const data = parseAppData(text);
+      return { data, oldText: isOldFormat(JSON.parse(text)) ? text : null };
     } catch (error) {
       if (!(error instanceof CorruptedDataError)) throw error;
       throw new SyncError(
@@ -92,8 +108,12 @@ export function createSync({
     const file = await remote.find(token);
     // Файл удалили или создали заново: сравнивать с прошлой синхронизацией уже нельзя
     const known = file && last?.fileId === file.id ? last : null;
-    const theirs =
-      file && known?.revision === file.revision ? known.base : file && (await readRemote(token, file.id));
+    const isUnchanged = known?.revision === file?.revision && !known?.isOldFormat;
+    const downloaded = file && !(known && isUnchanged) ? await readRemote(token, file.id) : null;
+    const theirs = downloaded?.data ?? known?.base ?? null;
+    const oldText = downloaded?.oldText;
+    // До записи в новом формате: если копия не сохранится, файл останется прежним
+    if (oldText) await remote.backup(token, oldText);
 
     // Данные берём только сейчас: пока файл скачивался, их могли изменить
     const local = app.getState().data;
@@ -102,7 +122,7 @@ export function createSync({
 
     let saved = file;
     if (!saved) saved = await remote.create(token, serializeAppData(merged));
-    else if (!isEqual(merged, theirs)) {
+    else if (oldText || !isEqual(merged, theirs)) {
       saved = await remote.write(token, saved.id, serializeAppData(merged));
     }
     write(LINK_KEY, {

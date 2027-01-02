@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_DAY } from '../../domain/rules';
 import { makeRule, makeSavingsGoal, makeScheduleGoal, summerRule } from '../../domain/testing';
 import type { ScheduleRule } from '../../domain/types';
-import { describeSchedule } from './scheduleText';
+import { describeSchedule, formatDates } from './scheduleText';
 
 describe('расписание словами', () => {
   it('пишет даты только у правил не на весь срок', () => {
@@ -47,4 +47,11 @@ describe('расписание словами', () => {
       '500\u00a0€ каждый месяц, 31-го числа, а в коротком месяце в последний день',
     ]);
   });
+});
+
+it('даты срока пишет коротко', () => {
+  expect(formatDates({ start: '2027-01-02', end: '2027-01-31' })).toBe('2 – 31 января');
+  expect(formatDates({ start: '2027-02-01', end: '2027-03-31' })).toBe('1 февраля – 31 марта');
+  expect(formatDates({ start: '2027-02-01', end: '2027-02-01' })).toBe('1 февраля');
+  expect(formatDates({ start: '2027-12-01', end: '2028-01-31' })).toBe('1 декабря 2027 – 31 января 2028');
 });

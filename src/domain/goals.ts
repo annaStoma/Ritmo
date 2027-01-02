@@ -11,7 +11,7 @@ export function getEntriesOutside(
     (entry) =>
       goalIds.has(entry.goalId) &&
       (!isInRange(entry.date, range) ||
-        (entry.status === 'moved' && entry.movedTo && !isInRange(entry.movedTo.date, range))),
+        (entry.movedTo && !isInRange(entry.movedTo.date, range))),
   );
 }
 

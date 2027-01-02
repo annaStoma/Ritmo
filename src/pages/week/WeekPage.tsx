@@ -1,0 +1,144 @@
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '../../components/Button';
+import { DialogPresence } from '../../components/DialogPresence';
+import { formatDate } from '../../components/formatDate';
+import { getGoalColors } from '../../components/goalColors';
+import { BackIcon, ForwardIcon, HeartIcon } from '../../components/icons';
+import { PageTitle } from '../../components/PageTitle';
+import { useToday } from '../../components/useToday';
+import { getWeekday, shiftDate } from '../../domain/dates';
+import { getWeek, getWeekRange, getWeekSummary, type WeekItem } from '../../domain/week';
+import { useAppStore } from '../../store/useAppStore';
+import { STATE_NAMES } from '../goal/dayText';
+import { formatDates } from '../goal/scheduleText';
+import { WeekItemDialog } from './WeekItemDialog';
+import styles from './WeekPage.module.scss';
+import { getItemTime, getItemTitle, isRated } from './weekText';
+
+export function WeekPage() {
+  const { periods, goals, entries } = useAppStore((state) => state.data);
+  const today = useToday();
+  const [selected, setSelected] = useState<WeekItem | null>(null);
+  const [isNext, setIsNext] = useState(false);
+  const todayRef = useRef<HTMLElement>(null);
+
+  // На телефоне дни идут друг под другом, и сегодняшний может быть ниже экрана
+  useEffect(() => {
+    const block = todayRef.current;
+    if (block && block.getBoundingClientRect().top > window.innerHeight * 0.7) {
+      block.scrollIntoView({ block: 'start' });
+    }
+  }, []);
+
+  const date = isNext ? shiftDate(today, 7) : today;
+  const week = getWeek(goals, entries, today, date);
+  const { total, done, ahead } = getWeekSummary(week);
+  const period = selected && periods.find(({ id }) => id === selected.goal.periodId);
+
+  return (
+    <div className={styles.page}>
+      <PageTitle text="Планы на неделю" />
+      <div className={styles.header}>
+        <div>
+          <h1>{isNext ? 'Планы на следующую неделю' : 'Планы на неделю'}</h1>
+          <p role="status">
+            {formatDates(getWeekRange(date))}
+            {total > 0 && (
+              <>
+                {' · '}
+                {isNext ? (
+                  <>
+                    запланировано <strong>{total}</strong>
+                  </>
+                ) : (
+                  <>
+                    сделано{' '}
+                    <strong>
+                      {done} из {total}
+                    </strong>
+                    , впереди <strong>{ahead}</strong>
+                  </>
+                )}
+              </>
+            )}
+          </p>
+        </div>
+        <Button onClick={() => setIsNext(!isNext)}>
+          {isNext ? (
+            <>
+              <BackIcon />
+              Текущая неделя
+            </>
+          ) : (
+            <>
+              Следующая неделя
+              <ForwardIcon />
+            </>
+          )}
+        </Button>
+      </div>
+
+      <div className={styles.week}>
+        {week.map(({ date, items }) => {
+          const isToday = date === today;
+          return (
+            <section
+              key={date}
+              ref={isToday ? todayRef : undefined}
+              className={`${styles.day} ${getWeekday(date) > 5 ? styles.weekend : ''} ${isToday ? styles.today : ''} ${date < today ? styles.past : ''}`}
+              aria-labelledby={`day-${date}`}
+            >
+              <h2 id={`day-${date}`}>
+                {formatDate(date, 'EEEE')}
+                <span>
+                  {formatDate(date, 'd MMMM')}
+                  {isToday && ', сегодня'}
+                </span>
+              </h2>
+              {items.length === 0 ? (
+                <p className={styles.empty}>Ничего не запланировано</p>
+              ) : (
+                <ul>
+                  {items.map((item) => {
+                    const { id, goal, state } = item;
+                    const title = getItemTitle(item);
+                    return (
+                      <li key={id}>
+                        <button
+                          type="button"
+                          className={`${styles.item} ${state === 'missed' ? styles.missed : ''}`}
+                          style={getGoalColors(goal.color)}
+                          onClick={() => setSelected(item)}
+                        >
+                          <span className={styles.time}>{getItemTime(item)}</span>
+                          <strong>{goal.name}</strong>
+                          {title && <span>{title}</span>}
+                          {state !== 'planned' && (
+                            <span className={styles.state}>
+                              {isRated(state) && (
+                                <span style={{ color: `var(--heart-${state})` }}>
+                                  <HeartIcon />
+                                </span>
+                              )}
+                              {STATE_NAMES[state]}
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          );
+        })}
+      </div>
+
+      <DialogPresence>
+        {selected && period && (
+          <WeekItemDialog item={selected} period={period} onClose={() => setSelected(null)} />
+        )}
+      </DialogPresence>
+    </div>
+  );
+}

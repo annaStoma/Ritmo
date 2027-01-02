@@ -21,7 +21,7 @@ export function removeEntry(data: AppData, id: DayEntry['id']): AppData {
 }
 
 export interface DayToMark extends GoalDate {
-  /** Занятия без отметки, если остальные занятия дня уже отмечены */
+  /** Занятия без отметки, если остальные занятия дня уже отмечены или перенесены */
   pending?: Activity[];
 }
 
@@ -35,11 +35,15 @@ export function markDays(
   status: 'missed' | 'excused',
   createId: () => string,
 ): AppData {
-  const entries = data.entries.map((entry) => {
+  const entries = data.entries.map((entry): DayEntry => {
     const pending = days.find((day) => isSameDay(entry, day))?.pending;
-    if (!pending || !entry.activities || status !== 'missed') return entry;
+    if (!pending || status !== 'missed') return entry;
     const missed = pending.map((activity): ActivityMark => ({ ...activity, mark: 'missed' }));
-    return { ...entry, activities: [...entry.activities, ...missed] };
+    return {
+      ...entry,
+      status: entry.status === 'done' ? 'done' : 'missed',
+      activities: [...(entry.activities ?? []), ...missed],
+    };
   });
   const added = days
     .filter((day) => !data.entries.some((entry) => isSameDay(entry, day)))

@@ -1,7 +1,7 @@
 @use '../styles/mixins' as *;
 
 .button {
-  @include glass;
+  @include floating;
 
   position: fixed;
   right: var(--page-padding);
@@ -14,7 +14,6 @@
   height: 46px;
   padding: 0;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--glass-float) 70%, transparent);
   cursor: pointer;
   opacity: 0;
   // Скрытая кнопка не получает ни клики, ни фокус
@@ -31,12 +30,7 @@
 }
 
 .shown {
-  opacity: 0.8;
+  opacity: 1;
   visibility: visible;
   transform: none;
-
-  &:hover,
-  &:focus-visible {
-    opacity: 1;
-  }
 }

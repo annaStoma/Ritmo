@@ -12,7 +12,6 @@ import type { ISODate } from '../../domain/types';
 import { useAppStore } from '../../store/useAppStore';
 import { NotFoundPage } from '../NotFoundPage';
 import { DayDialog } from '../day/DayDialog';
-import { GoalBackdrop } from './GoalBackdrop';
 import { GoalCalendar } from './GoalCalendar';
 import { GoalDialog } from './GoalDialog';
 import { GoalMetrics } from './GoalMetrics';
@@ -40,7 +39,6 @@ export function GoalPage() {
   return (
     <div className={styles.page} style={getGoalColors(goal.color)}>
       <PageTitle text={goal.name} />
-      <GoalBackdrop color={goal.color} />
       <div>
         <BackLink to={`/periods/${period.id}`}>Все цели</BackLink>
         <div className={styles.header}>

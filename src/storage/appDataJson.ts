@@ -73,6 +73,7 @@ const rule = ordered(
     time,
     from: date,
     to: date,
+    isDefault: optional(oneOf(true, false)),
   }),
   'from',
   'to',
@@ -111,6 +112,7 @@ const savingsGoal = object({
   targetAmount: number,
   monthlyAmount: number,
   dayOfMonth: integer(1, 31),
+  plannedFrom: optional(date),
   previousDays: optional(array(previousDay)),
 });
 
@@ -142,6 +144,7 @@ const entryFields = object({
   ),
   amount: optional(number),
   movedTo: optional(object({ date, time })),
+  taken: optional(array(object({ id: string, name: optional(string), time }))),
   comment: optional(string),
 });
 

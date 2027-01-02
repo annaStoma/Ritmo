@@ -24,13 +24,19 @@
 
 .time {
   flex: none;
-  width: 52px;
+  width: 60px;
   font-size: 14px;
   font-weight: 600;
 
   &::first-letter {
     text-transform: uppercase;
   }
+}
+
+// Мельче времени, чтобы помещалось в одну строку
+.unplanned {
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .session {

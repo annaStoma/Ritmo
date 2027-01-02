@@ -1,7 +1,7 @@
 @use '../styles/mixins' as *;
 
 .toast {
-  @include glass;
+  @include floating;
 
   position: fixed;
   right: var(--page-padding);

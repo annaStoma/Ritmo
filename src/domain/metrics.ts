@@ -81,6 +81,10 @@ export function getScheduleMetrics(days: Day[]): ScheduleMetrics {
   const ahead = units.length - counted.length;
   const regularity = counted.length ? done / counted.length : null;
   const scheduled = days.filter((day) => day.planned);
+  // В остальных днях не учитывают только часть занятий
+  const excusedApart = sum(
+    days.map(({ planned, entry }) => (entry?.movedTo ? 0 : (planned?.taken?.length ?? 0))),
+  );
 
   return {
     counted: counted.length,
@@ -91,8 +95,8 @@ export function getScheduleMetrics(days: Day[]): ScheduleMetrics {
     forecast: regularity === null ? null : done + regularity * ahead,
     totalPlanned: units.length,
     unmarked: counted.filter(({ mark }) => mark === null).length,
-    excused: countActivities(scheduled.filter((day) => day.state === 'excused')),
-    scheduled: countActivities(scheduled),
+    excused: countActivities(scheduled.filter((day) => day.state === 'excused')) + excusedApart,
+    scheduled: countActivities(scheduled) + excusedApart,
   };
 }
 

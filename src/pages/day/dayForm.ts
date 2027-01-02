@@ -56,14 +56,27 @@ export function getRatedActivities(
   let source: Day | undefined = day;
   if (replaced) {
     source = getGoalDays(goal, entries, today).find(({ date }) => date === replaced);
-  } else if (day.entry?.status === 'moved') {
-    // Плана на этом дне сейчас нет, но с новой отметкой он вернётся
+  } else if (day.entry?.status === 'moved' || day.entry?.taken) {
+    // Сейчас этих занятий на дне нет, но с новой отметкой они вернутся
     const others = entries.filter((entry) => entry !== day.entry);
     source = getGoalDays(goal, others, today).find(({ date }) => date === day.date);
   }
   return (source?.activities ?? []).flatMap(({ id, name, time }) =>
     id && time ? [{ id, name, time }] : [],
   );
+}
+
+/**
+ * Занятия, которых коснётся перенос или «Не учитывать», если часть занятий отмечена.
+ * previous это те, которых он касается уже сейчас. Пусто, если речь о целом дне.
+ */
+export function getTaken(
+  marks: DayForm['marks'],
+  activities: Activity[],
+  previous?: Activity[],
+): Activity[] {
+  const open = (previous ?? activities).filter(({ id }) => !marks[id]);
+  return previous || open.length < activities.length ? open : [];
 }
 
 export function createDayForm(goal: Goal, day: Day, today: ISODate): DayForm {
@@ -73,7 +86,11 @@ export function createDayForm(goal: Goal, day: Day, today: ISODate): DayForm {
   // Взнос обычно просто подтверждают, а у занятия нужно выбрать оценку
   const isContribution = goal.kind === 'savings' && getStatusOptions(day, today).includes('done');
   return {
-    status: entry?.status ?? (isContribution ? 'done' : null),
+    status: entry?.taken
+      ? entry.movedTo
+        ? 'moved'
+        : 'excused'
+      : (entry?.status ?? (isContribution ? 'done' : null)),
     quality: entry?.quality ?? null,
     marks: Object.fromEntries(
       day.activities.flatMap(({ id, mark }) => (id && mark ? [[id, mark]] : [])),
@@ -129,12 +146,15 @@ export function parseDayForm(
   form: DayForm,
   { goal, date, entries, id, missed = [], activities = [] }: Context,
 ): { entry: DayEntry; errors?: undefined } | { errors: DayFormErrors } {
-  const isRatedApart =
-    activities.length > 0 && (form.status === 'done' || form.status === 'missed');
+  const previous = entries.find((item) => item.goalId === goal.id && item.date === date);
+  const isPlanChange = form.status === 'moved' || form.status === 'excused';
+  const taken = isPlanChange ? getTaken(form.marks, activities, previous?.taken) : [];
   const marks = activities.flatMap((activity) => {
     const mark = form.marks[activity.id];
     return mark ? [{ ...activity, mark }] : [];
   });
+  // Вместе с переносом сохраняются и отметки остальных занятий
+  const isRatedApart = activities.length > 0 && (!isPlanChange || marks.length > 0);
   const isUnrated = isRatedApart
     ? marks.length === 0
     : form.status === 'done' && goal.kind === 'schedule' && !form.quality;
@@ -163,8 +183,11 @@ export function parseDayForm(
   if (form.status === 'done' && missed.length > 0 && !form.replaces) {
     errors.replaces = 'Выберите один из вариантов';
   }
-  if (form.status === 'moved') {
-    const moveError = getMoveError(goal, entries, date, form.moveDate);
+  if (taken.length > 0) entry.taken = taken;
+  // Если отметили всё, переносить уже нечего
+  if (form.status === 'moved' && (taken.length > 0 || marks.length === 0)) {
+    const isSameMove = previous?.movedTo?.date === form.moveDate;
+    const moveError = isSameMove ? undefined : getMoveError(goal, entries, date, form.moveDate);
     if (!form.moveDate) errors.moveDate = 'Выберите дату';
     else if (moveError) errors.moveDate = moveError;
     if (goal.kind === 'schedule' && !isValidTime(form.moveTime)) {

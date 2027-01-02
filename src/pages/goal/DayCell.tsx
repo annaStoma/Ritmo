@@ -1,3 +1,4 @@
+import { HeartIcon } from '../../components/icons';
 import type { DayState } from '../../domain/days';
 import type { ISODate, Mark } from '../../domain/types';
 import { ActivityDots } from './ActivityDots';
@@ -6,6 +7,8 @@ import styles from './DayCell.module.scss';
 interface DayCellLook {
   state: DayState;
   isToday?: boolean;
+  /** День уже прошёл: его число серое */
+  isPast?: boolean;
   /** Отметки занятий, если их в этот день несколько */
   marks?: (Mark | null)[] | undefined;
   number: number;
@@ -22,8 +25,8 @@ interface DayButtonProps extends DayCellLook {
   onClick?: () => void;
 }
 
-const getClassName = ({ state, isToday, marks }: DayCellLook) =>
-  `${styles.cell} ${styles[state]} ${isToday ? styles.today : ''} ${marks ? styles.combined : ''}`;
+const getClassName = ({ state, isToday, isPast, marks }: DayCellLook) =>
+  `${styles.cell} ${styles[state]} ${isToday ? styles.today : ''} ${isPast ? styles.past : ''} ${marks ? styles.combined : ''}`;
 
 /** Монета у суммы взноса, чтобы её не путали с датой. Общие значки в такой размер не читаются. */
 const CoinIcon = () => (
@@ -33,10 +36,31 @@ const CoinIcon = () => (
   </svg>
 );
 
+const RATED_STATES: (DayState | null)[] = ['bad', 'medium', 'fine', 'good'];
+
+/** Больше сердечек в ряд не помещается, тогда остаётся одно с общей оценкой */
+const MAX_HEARTS = 3;
+
+/** Оценки для сердечек: у нескольких занятий своё у каждого сделанного. */
+function getHearts({ state, marks }: Pick<DayCellLook, 'state' | 'marks'>) {
+  const rated = (marks ?? [state]).filter((mark) => RATED_STATES.includes(mark));
+  return rated.length > MAX_HEARTS ? [state].filter((mark) => RATED_STATES.includes(mark)) : rated;
+}
+
 function CellContent({ state, number, note, marks }: DayCellLook) {
+  const hearts = getHearts({ state, marks });
   return (
     <>
       <span className={styles.number}>{number}</span>
+      {hearts.length > 0 && (
+        <span className={`${styles.hearts} ${hearts.length > 1 ? styles.several : ''}`}>
+          {hearts.map((mark, index) => (
+            <span key={index} style={{ color: `var(--heart-${mark})` }}>
+              <HeartIcon />
+            </span>
+          ))}
+        </span>
+      )}
       {note && (
         <span className={styles.note}>
           {state === 'contributed' && <CoinIcon />}

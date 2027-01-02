@@ -1,4 +1,5 @@
-import { formatDate } from '../../components/formatDate';
+import { formatDate, formatRange } from '../../components/formatDate';
+import type { DateRange } from '../../domain/dates';
 import { formatMoney } from '../../components/formatNumber';
 import { ALL_DAY } from '../../domain/rules';
 import type { PlannedItem } from '../../domain/plan';
@@ -26,6 +27,14 @@ export function describeRule({ weekdays, time }: Pick<ScheduleRule, 'weekdays' |
   return time === ALL_DAY ? `${days}, ${formatTime(time)}` : `${days} в ${time}`;
 }
 
+/** «2 – 31 января», «1 февраля – 31 марта», а если годы разные, то с годами. */
+export function formatDates({ start, end }: DateRange): string {
+  if (start === end) return formatDate(start, 'd MMMM');
+  if (start.slice(0, 4) !== end.slice(0, 4)) return formatRange({ start, end });
+  const isSameMonth = start.slice(0, 7) === end.slice(0, 7);
+  return `${formatDate(start, isSameMonth ? 'd' : 'd MMMM')} – ${formatDate(end, 'd MMMM')}`;
+}
+
 /** Расписание цели словами, без закончившихся правил. Даты пишем, только если правило не на весь срок. */
 export function describeSchedule(goal: Goal, today: ISODate): string[] {
   if (goal.kind === 'savings') {
@@ -35,7 +44,9 @@ export function describeSchedule(goal: Goal, today: ISODate): string[] {
     ];
   }
   if (goal.rules.length === 0) return ['Расписания пока нет'];
-  const active = goal.rules.filter((rule) => rule.to >= today);
+  const active = goal.rules
+    .filter((rule) => rule.to >= today)
+    .sort((a, b) => a.from.localeCompare(b.from));
   if (active.length === 0) return ['Расписание закончилось'];
   return active.map((rule) => {
     const from = rule.from > today && rule.from > goal.start ? `с ${formatDate(rule.from, 'd MMMM')}` : '';

@@ -40,7 +40,7 @@ export function getOtherPlans(
 
 /** Перенос нельзя изменить или удалить, пока на новом дне стоит отметка. */
 export function isMoveLocked(entry: DayEntry, entries: DayEntry[]): boolean {
-  const target = entry.status === 'moved' ? entry.movedTo?.date : undefined;
+  const target = entry.movedTo?.date;
   return (
     target !== undefined &&
     entries.some((other) => other.goalId === entry.goalId && other.date === target)
@@ -59,8 +59,8 @@ export function getMissedInWeek(
   return getGoalDays(goal, entries, today)
     .filter((day) => isInRange(day.date, week) && day.date !== date)
     .filter((day) => day.state === 'unmarked' || day.state === 'missed')
-    // Если часть занятий сделали, перенос стёр бы их отметки
-    .filter((day) => day.activities.every(({ mark }) => mark === null || mark === 'missed'))
+    // Если часть занятий сделали или уже перенесли, новый перенос стёр бы это
+    .filter((day) => !day.planned?.taken && day.activities.every(({ mark }) => mark === null || mark === 'missed'))
     .map((day) => day.date);
 }
 

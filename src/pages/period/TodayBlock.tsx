@@ -2,7 +2,6 @@ import { Button } from '../../components/Button';
 import { formatDate } from '../../components/formatDate';
 import { formatMoney } from '../../components/formatNumber';
 import { useCurrentTime } from '../../components/useToday';
-import { isPartlyMarked } from '../../domain/days';
 import type { Session } from '../../domain/sessions';
 import type { ISODate } from '../../domain/types';
 import { GoalMark } from '../day/GoalMark';
@@ -48,12 +47,18 @@ export function TodayBlock({ sessions, today, onMark }: TodayBlockProps) {
                 : name;
             // У нескольких занятий время своё, поэтому оно стоит рядом с каждым
             const isCombined = day.activities.length > 1;
-            const action = day.entry && !isPartlyMarked(day) ? 'Изменить' : 'Отметить';
+            const action = day.entry && day.activities.every(({ mark }) => mark) ? 'Изменить' : 'Отметить';
             return (
               <li key={goal.id}>
                 {!isCombined && (
                   <span className={styles.time}>
-                    {goal.kind === 'savings' ? 'Взнос' : formatTime(time ?? '–')}
+                    {goal.kind === 'savings' ? (
+                      'Взнос'
+                    ) : time ? (
+                      formatTime(time)
+                    ) : (
+                      <span className={styles.unplanned}>Вне плана</span>
+                    )}
                   </span>
                 )}
                 <div className={styles.session}>

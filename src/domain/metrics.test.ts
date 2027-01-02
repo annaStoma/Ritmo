@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getGoalDays } from './days';
 import { getSavingsMetrics, getScheduleMetrics } from './metrics';
 import { buildPlan } from './plan';
-import { saveSchedule } from './rules';
+import { saveSchedule, ungroupSlots } from './rules';
 import { makeEntry, makeMove, makeRule, makeSavingsGoal, makeScheduleGoal, summerRule } from './testing';
 import type { DayEntry, Quality, ScheduleGoal } from './types';
 
@@ -57,10 +57,38 @@ describe('метрики по расписанию', () => {
     expect(measure(goal, excused)).toMatchObject({ excused: 2, totalPlanned: 169, counted: 37 });
   });
 
+  it('пересчитывается, когда срок применяют ко всем остальным датам', () => {
+    const range = { start: '2027-01-01', end: '2027-03-31' };
+    const goal = makeScheduleGoal({ ...range, rules: [] });
+    const everyDay = makeRule({ id: 'a', weekdays: [1, 2, 3, 4, 5, 6, 7], from: range.start, to: '2027-01-31' });
+    const february = makeRule({ id: 'b', weekdays: [7], from: '2027-02-01', to: '2027-02-28' });
+    // Сделаны все дни января
+    const done = [...buildPlan({ ...goal, rules: [everyDay] }, []).keys()].map((date) =>
+      makeEntry(date, { quality: 'good' }),
+    );
+    const measureWith = (isDefault: boolean) => {
+      const slots = ungroupSlots(
+        [{ id: 'a', name: '', slots: [{ ...everyDay, isDefault }, february] }],
+        range,
+      );
+      const rules = saveSchedule(goal, slots, range.start, () => 'new');
+      return measure({ ...goal, rules }, done, '2027-02-01');
+    };
+
+    // Март пустой: 31 день января и 4 воскресенья февраля
+    const withGap = measureWith(false);
+    expect(withGap).toMatchObject({ done: 31, totalPlanned: 35, ahead: 4 });
+    expect(withGap.progress).toBeCloseTo(31 / 35);
+    // В марте тоже каждый день
+    const filled = measureWith(true);
+    expect(filled).toMatchObject({ done: 31, totalPlanned: 66, ahead: 35 });
+    expect(filled.progress).toBeCloseTo(31 / 66);
+  });
+
   it('после смены расписания прошедшие месяцы считаются по старому', () => {
     // С января три раза в неделю, 15 марта решили заниматься каждый день
     const before = makeScheduleGoal({ rules: [makeRule()] });
-    const everyDay = { id: 'slot', weekdays: [1, 2, 3, 4, 5, 6, 7], time: '19:00' };
+    const everyDay = makeRule({ id: 'slot', weekdays: [1, 2, 3, 4, 5, 6, 7], from: '2027-03-15' });
     const rules = saveSchedule(before, [everyDay], '2027-03-15', () => 'new');
     const after = { ...before, rules };
     const count = (goal: ScheduleGoal, from: string, to: string) =>

@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import styles from './Header.module.scss';
 import { Logo } from './Logo';
+import { Navigation } from './Navigation';
 import { SyncControl } from './SyncControl';
 import { ThemeControl } from './ThemeControl';
 import { UserName } from './UserName';
@@ -13,6 +14,7 @@ export function Header() {
           <Logo />
           <span>Ritmo</span>
         </Link>
+        <Navigation />
         <div className={styles.actions}>
           <SyncControl />
           <ThemeControl />

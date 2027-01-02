@@ -90,6 +90,7 @@ export function GoalCalendar({ goal, days, today, onSelect }: GoalCalendarProps)
                       isTabStop={date === tabStop}
                       state={day.state}
                       isToday={day.isToday}
+                      isPast={date < today}
                       marks={
                         day.activities.length > 1 ? day.activities.map(({ mark }) => mark) : undefined
                       }

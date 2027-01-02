@@ -1,0 +1,48 @@
+@use '../styles/mixins' as *;
+
+// Пока экран узкий, разделы стоят второй строкой шапки
+.navigation {
+  display: flex;
+  order: 1;
+  flex-basis: 100%;
+  gap: 4px;
+
+  a {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 8px;
+    border-radius: var(--radius-control);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 160ms ease;
+
+    @media (hover: hover) {
+      &:hover {
+        background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+      }
+    }
+
+    &[aria-current] {
+      background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+      color: var(--color-text);
+    }
+
+    @include from-tablet {
+      flex-grow: 0;
+      padding: 0 14px;
+      font-size: 14px;
+    }
+  }
+
+  @include from-wide {
+    order: 0;
+    flex: 1;
+    margin-left: 20px;
+  }
+}

@@ -116,6 +116,9 @@ export function parseGoalForm(form: GoalForm, context: ParseContext): ParseResul
     targetAmount: targetAmount ?? 0,
     monthlyAmount: monthlyAmount ?? 0,
     dayOfMonth: saved?.dayOfMonth ?? day,
+    // В начавшемся сроке прошлых взносов не было, и напоминать о них не нужно
+    ...(!current && today > period.start && { plannedFrom: today }),
+    ...(saved?.plannedFrom && { plannedFrom: saved.plannedFrom }),
     ...(saved?.previousDays && { previousDays: saved.previousDays }),
   };
   return finish(changeDayOfMonth(goal, day, entries, today));

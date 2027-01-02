@@ -1,7 +1,9 @@
+import { Checkbox } from '@mantine/core';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button';
 import { createId } from '../../components/createId';
 import { Dialog } from '../../components/Dialog';
+import { DateField } from '../../components/Field';
 import { formatRange } from '../../components/formatDate';
 import { CloseIcon, PlusIcon } from '../../components/icons';
 import { NameField } from '../../components/NameField';
@@ -10,20 +12,34 @@ import { WhenField } from '../../components/WhenField';
 import { saveGoal } from '../../domain/goals';
 import { buildPlan } from '../../domain/plan';
 import {
-  getChangeDate,
+  addSlotDates,
   getCurrentRules,
+  getEditStart,
+  getFreeRanges,
+  getSlotDatesError,
+  groupSlots,
+  isPastEdit,
   isScheduleOver,
   isValidTime,
-  saveSchedule,
+  removeSlotDates,
+  ungroupSlots,
   type Slot,
+  type SlotDatesError,
+  type SlotGroup,
 } from '../../domain/rules';
+import { changeSchedule } from '../../domain/schedule';
 import type { ISODate, ScheduleGoal } from '../../domain/types';
 import { useAppStore } from '../../store/useAppStore';
 import styles from './ScheduleDialog.module.scss';
-import { describeRule, formatTime } from './scheduleText';
+import { describeRule, formatDates, formatTime } from './scheduleText';
 import { WeekdayPicker } from './WeekdayPicker';
 
-const createSlot = (time = '19:00'): Slot => ({ id: createId(), weekdays: [], time });
+const DATES_ERRORS: Record<SlotDatesError, { field: 'from' | 'to'; text: string }> = {
+  badFrom: { field: 'from', text: 'Проверьте дату' },
+  badTo: { field: 'to', text: 'Проверьте дату' },
+  endBeforeStart: { field: 'to', text: 'Конец раньше начала' },
+  noDays: { field: 'to', text: 'В эти даты нет выбранных дней' },
+};
 
 interface ScheduleDialogProps {
   goal: ScheduleGoal;
@@ -37,16 +53,33 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
   const formId = useId();
   const listRef = useRef<HTMLUListElement>(null);
 
-  const isTodayMarked = entries.some((entry) => entry.goalId === goal.id && entry.date === today);
-  const changeDate = getChangeDate(today, isTodayMarked);
-  const current = getCurrentRules(goal, changeDate);
+  const range = { start: getEditStart(goal, today), end: goal.end };
 
-  const [slots, setSlots] = useState<Slot[]>(() =>
-    current.length > 0 ? current.map(({ id, name, weekdays, time }) => ({ id, name, weekdays, time })) : [createSlot()],
-  );
+  const createGroup = (time = '19:00'): SlotGroup => {
+    const id = createId();
+    return { id, name: '', slots: [{ id, weekdays: [], time, from: range.start, to: range.end }] };
+  };
+
+  const [groups, setGroups] = useState<SlotGroup[]>(() => {
+    const current = getCurrentRules(goal, today);
+    if (current.length === 0) return [createGroup()];
+    return groupSlots(
+      current.map(({ id, name, weekdays, time, from, to, isDefault }) => ({
+        id,
+        name,
+        weekdays,
+        time,
+        from,
+        to,
+        isDefault,
+      })),
+    );
+  });
+  /** Раскрытый срок. Остальные, если их у занятия несколько, свёрнуты в строку */
+  const [openId, setOpenId] = useState<string | null>(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
-  if (isScheduleOver(goal, changeDate)) {
+  if (isScheduleOver(goal, today)) {
     return (
       <Dialog
         title={`Расписание: ${goal.name}`}
@@ -58,17 +91,24 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
     );
   }
 
-  const isStarted = goal.rules.length > 0 && goal.start < changeDate;
-  // Раньше у расписания могли быть свои даты, например на лето. Здесь их уже не изменить
-  const replaced = goal.rules.filter((rule) => rule.to >= changeDate && !current.includes(rule));
-  const rules = saveSchedule(goal, slots, changeDate, createId);
-  const count = buildPlan({ ...goal, rules }, entries).size;
+  const isStarted = goal.rules.length > 0 && goal.start < today;
+  // Замены на часть срока из старых данных. Здесь их уже не изменить
+  const replaced = goal.rules.filter((rule) => rule.type === 'override' && rule.to >= today);
+  const slots = ungroupSlots(groups, range);
+  const { goal: changed, isFromTomorrow } = changeSchedule(goal, groups, entries, today, createId);
+  const count = buildPlan(changed, entries).size;
 
-  /** Дни недели, занятые другими строками, и что в них стоит. */
+  /** Дни недели, занятые другими сроками в те же даты, и что в них стоит. */
   const getOthers = (id: string) => {
+    const own = slots.filter((slot) => slot.id === id);
     const others = new Map<number, string[]>();
-    for (const slot of slots) {
-      if (slot.id === id) continue;
+    // У срока «для всех остальных дат» здесь несколько строк, а считать его нужно один раз
+    const shared = new Map(
+      slots
+        .filter((slot) => slot.id !== id && own.some(({ from, to }) => slot.from <= to && from <= slot.to))
+        .map((slot) => [slot.id, slot]),
+    );
+    for (const slot of shared.values()) {
       for (const day of slot.weekdays) {
         others.set(day, [...(others.get(day) ?? []), slot.name?.trim() || formatTime(slot.time)]);
       }
@@ -76,30 +116,66 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
     return others;
   };
 
-  const focusSlot = (index: number) =>
+  const getDatesError = (slot: Slot) => (slot.isDefault ? null : getSlotDatesError(slot, goal));
+
+  const hasError = (slot: Slot) =>
+    slot.weekdays.length === 0 || !isValidTime(slot.time) || getDatesError(slot) !== null;
+
+  /** Переходит к занятию или к его сроку. */
+  const focusItem = (id: string, field = 'input:not(:disabled)') =>
     setTimeout(() => {
-      const item = listRef.current?.children[index];
+      const item = listRef.current?.querySelector(`[data-item="${id}"]`);
       item?.scrollIntoView({ block: 'nearest' });
-      item?.querySelector<HTMLElement>('input:not(:disabled)')?.focus();
+      item?.querySelector<HTMLElement>(field)?.focus();
     });
 
-  const change = (id: string, patch: Partial<Slot>) =>
-    setSlots(slots.map((slot) => (slot.id === id ? { ...slot, ...patch } : slot)));
+  const changeGroup = (id: string, patch: Partial<SlotGroup>) =>
+    setGroups(groups.map((group) => (group.id === id ? { ...group, ...patch } : group)));
 
-  const addSlot = () => {
-    setSlots([...slots, createSlot(slots.at(-1)?.time)]);
+  const changeSlot = (group: SlotGroup, id: string, patch: Partial<Slot>) =>
+    changeGroup(group.id, {
+      slots: group.slots.map((slot) => (slot.id === id ? { ...slot, ...patch } : slot)),
+    });
+
+  /** Такой срок у занятия один, поэтому у остальных отметка снимается. */
+  const setDefault = (group: SlotGroup, id: string, isDefault: boolean) =>
+    changeGroup(group.id, {
+      slots: group.slots.map((slot) => ({ ...slot, isDefault: isDefault && slot.id === id })),
+    });
+
+  const addGroup = () => {
+    const group = createGroup(groups.at(-1)?.slots.at(-1)?.time);
+    setGroups([...groups, group]);
     setIsSubmitted(false);
-    focusSlot(slots.length);
+    focusItem(group.id);
   };
 
-  const removeSlot = (index: number) => {
-    setSlots(slots.filter((_, other) => other !== index));
-    focusSlot(Math.max(0, index - 1));
+  const removeGroup = (index: number) => {
+    const rest = groups.filter((_, other) => other !== index);
+    setGroups(rest);
+    const next = rest[Math.max(0, index - 1)];
+    if (next) focusItem(next.id);
+  };
+
+  const addDates = (group: SlotGroup) => {
+    const id = createId();
+    changeGroup(group.id, { slots: addSlotDates(group.slots, id, range) });
+    setOpenId(id);
+    setIsSubmitted(false);
+    // Даты уже подставлены, а у поля даты сразу открылся бы календарь
+    focusItem(`dates-${id}`, 'fieldset input[type="checkbox"]');
+  };
+
+  const removeDates = (group: SlotGroup, id: string) => {
+    changeGroup(group.id, { slots: removeSlotDates(group.slots, id) });
+    focusItem(group.id);
   };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (slots.some(({ weekdays, time }) => weekdays.length === 0 || !isValidTime(time))) {
+    const wrong = groups.flatMap((group) => group.slots).filter(hasError);
+    if (wrong.length > 0) {
+      if (!wrong.some(({ id }) => id === openId)) setOpenId(wrong[0]?.id ?? null);
       setIsSubmitted(true);
       setTimeout(() =>
         listRef.current
@@ -108,7 +184,10 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
       );
       return;
     }
-    update((data) => saveGoal(data, { ...goal, rules }));
+    update((data) => {
+      const result = changeSchedule(goal, groups, data.entries, today, createId);
+      return saveGoal({ ...data, entries: result.entries }, result.goal);
+    });
     onClose();
   };
 
@@ -120,7 +199,7 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
       onClose={onClose}
       footer={
         <>
-          <Button onClick={addSlot}>
+          <Button onClick={addGroup}>
             <PlusIcon />
             Добавить занятие
           </Button>
@@ -137,37 +216,148 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
     >
       <form id={formId} className={styles.form} noValidate onSubmit={handleSubmit}>
         <ul ref={listRef} className={styles.list}>
-          {slots.map(({ id, name = '', weekdays, time }, index) => (
-            <li key={id}>
+          {groups.map((group, groupIndex) => (
+            <li key={group.id} data-item={group.id}>
               <NameField
                 autoComplete="off"
-                placeholder={index === 0 ? 'Силовая' : 'Кардио'}
-                value={name}
-                onChange={(next) => change(id, { name: next })}
+                placeholder={groupIndex === 0 ? 'Силовая' : 'Кардио'}
+                value={group.name}
+                onChange={(name) => changeGroup(group.id, { name })}
               />
-              <WeekdayPicker
-                value={weekdays}
-                others={getOthers(id)}
-                error={isSubmitted && weekdays.length === 0 ? 'Выберите хотя бы один день' : null}
-                onChange={(next) => change(id, { weekdays: next })}
-              />
-              <WhenField
-                value={time}
-                error={isSubmitted && !isValidTime(time) ? 'Введите время' : null}
-                onChange={(next) => change(id, { time: next })}
-              />
-              {slots.length > 1 && (
-                <div className={styles.remove}>
+              <div className={styles.slots}>
+                {group.slots.map((slot) => {
+                  const { id, weekdays, time, from, to, isDefault = false } = slot;
+                  const isSingle = group.slots.length === 1;
+                  const isOpen = isSingle || id === openId;
+                  const code = getDatesError(slot);
+                  // Про порядок дат говорим сразу, про остальное после попытки сохранить
+                  const datesError =
+                    code && (isSubmitted || code === 'endBeforeStart') ? DATES_ERRORS[code] : null;
+                  const title = isDefault
+                    ? 'Все остальные даты'
+                    : from && from <= to
+                      ? formatDates({ start: from, end: to })
+                      : 'Даты не выбраны';
+                  const isWrong = isSubmitted && hasError(slot);
+                  const free = isDefault ? getFreeRanges(group, range) : [];
+                  return (
+                    <div
+                      key={id}
+                      className={isSingle ? undefined : styles.slot}
+                      data-item={`dates-${id}`}
+                      role="group"
+                      aria-label={title}
+                    >
+                      {!isSingle && (
+                        <div className={styles.slotHeader}>
+                          <button
+                            type="button"
+                            aria-expanded={isOpen}
+                            onClick={() => setOpenId(isOpen ? null : id)}
+                          >
+                            <span className={styles.summary}>
+                              <strong>{title}</strong>
+                              <span className={isWrong ? styles.wrong : undefined}>
+                                {isWrong
+                                  ? 'Заполните этот срок'
+                                  : weekdays.length > 0
+                                    ? describeRule({ weekdays, time })
+                                    : 'Дни не выбраны'}
+                              </span>
+                            </span>
+                          </button>
+                          <Button
+                            variant="quietDanger"
+                            aria-label={`Убрать срок: ${title}`}
+                            onClick={() => removeDates(group, id)}
+                          >
+                            <CloseIcon />
+                          </Button>
+                        </div>
+                      )}
+                      {isOpen && (
+                        <div className={styles.fields}>
+                          {(!isSingle || isDefault) && (
+                            <Checkbox
+                              label="Для всех остальных дат"
+                              description={
+                                !isDefault
+                                  ? 'Там, где у занятия нет другого срока. Без этого они останутся пустыми'
+                                  : free.length > 0
+                                    ? `Сейчас это ${free.map(formatDates).join(', ')}`
+                                    : 'Сейчас таких дат нет: все заняты другими сроками'
+                              }
+                              checked={isDefault}
+                              onChange={(event) =>
+                                setDefault(group, id, event.currentTarget.checked)
+                              }
+                            />
+                          )}
+                          {!isDefault && (
+                            <div className={styles.dates}>
+                              <DateField
+                                label="С какого дня"
+                                isRequired
+                                value={from}
+                                min={goal.start}
+                                max={goal.end}
+                                error={datesError?.field === 'from' ? datesError.text : null}
+                                onChange={(next) => changeSlot(group, id, { from: next })}
+                              />
+                              <DateField
+                                label="По какой день"
+                                isRequired
+                                value={to}
+                                min={goal.start}
+                                max={goal.end}
+                                error={datesError?.field === 'to' ? datesError.text : null}
+                                onChange={(next) => changeSlot(group, id, { to: next })}
+                              />
+                            </div>
+                          )}
+                          {!isDefault && !code && isPastEdit(goal, slot, range.start) && (
+                            <p className={styles.note}>
+                              Выбраны прошедшие даты: в них расписание занятия тоже изменится.
+                              Отметки останутся.
+                            </p>
+                          )}
+                          <WeekdayPicker
+                            value={weekdays}
+                            others={getOthers(id)}
+                            error={
+                              isSubmitted && weekdays.length === 0
+                                ? 'Выберите хотя бы один день'
+                                : null
+                            }
+                            onChange={(next) => changeSlot(group, id, { weekdays: next })}
+                          />
+                          <WhenField
+                            value={time}
+                            error={isSubmitted && !isValidTime(time) ? 'Введите время' : null}
+                            onChange={(next) => changeSlot(group, id, { time: next })}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className={styles.actions}>
+                <Button onClick={() => addDates(group)}>
+                  <PlusIcon />
+                  Другие дни на другие даты
+                </Button>
+                {groups.length > 1 && (
                   <Button
                     variant="quietDanger"
-                    aria-label={`Удалить: ${name.trim() || (weekdays.length > 0 ? describeRule({ weekdays, time }) : 'дни не выбраны')}`}
-                    onClick={() => removeSlot(index)}
+                    aria-label={`Удалить занятие: ${group.name.trim() || `без названия, ${groupIndex + 1}`}`}
+                    onClick={() => removeGroup(groupIndex)}
                   >
                     <CloseIcon />
-                    Удалить
+                    Удалить занятие
                   </Button>
-                </div>
-              )}
+                )}
+              </div>
             </li>
           ))}
         </ul>
@@ -183,15 +373,17 @@ export function ScheduleDialog({ goal, today, onClose }: ScheduleDialogProps) {
             </ul>
           </div>
         )}
-        {goal.rules.length === 0 && goal.start < changeDate && changeDate <= goal.end && (
+        {goal.rules.length === 0 && goal.start < today && today <= goal.end && (
           <p className={styles.note}>
-            Расписание начнёт действовать {isTodayMarked ? 'с завтрашнего' : 'с сегодняшнего'} дня.
+            Расписание начнёт действовать с сегодняшнего дня.
           </p>
         )}
         {isStarted && (
           <p className={styles.note}>
-            Прошедшие дни не изменятся. Новые дни и время начнут действовать{' '}
-            {isTodayMarked ? 'завтра: сегодняшний день уже отмечен' : 'с сегодняшнего дня'}.
+            {isFromTomorrow
+              ? 'Изменения начнутся завтра: сегодня уже отмечено занятие, которого в новом расписании нет. '
+              : 'Изменения действуют с сегодняшнего дня. '}
+            Прошедшие дни останутся как были, если не выбрать для них дату начала.
           </p>
         )}
       </form>

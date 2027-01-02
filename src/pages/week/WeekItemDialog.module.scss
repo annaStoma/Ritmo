@@ -1,0 +1,31 @@
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+
+  dt {
+    margin-bottom: 2px;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+
+  strong {
+    display: block;
+    font-weight: 600;
+  }
+
+  span {
+    font-size: 14px;
+    color: var(--color-text-secondary);
+  }
+}

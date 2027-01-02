@@ -37,6 +37,11 @@ export interface ScheduleRule {
   time: string;
   from: ISODate;
   to: ISODate;
+  /**
+   * Срок для всех дат, не занятых другими сроками занятия. Каждый свободный промежуток
+   * хранится отдельным правилом, а в окне расписания они снова собираются в один срок
+   */
+  isDefault?: boolean | undefined;
 }
 
 export interface ScheduleGoal extends GoalBase {
@@ -58,6 +63,8 @@ export interface SavingsGoal extends GoalBase {
   monthlyAmount: number;
   /** Если такого дня в месяце нет, берётся последний */
   dayOfMonth: number;
+  /** Раньше этого дня взносов не ждём. Есть, если цель добавили в уже начавшийся срок */
+  plannedFrom?: ISODate;
   /** Нет, если день взноса не меняли */
   previousDays?: PreviousDay[];
 }
@@ -73,13 +80,16 @@ export type Quality = 'bad' | 'medium' | 'fine' | 'good';
 /** Оценка занятия или «Не было» */
 export type Mark = Quality | 'missed';
 
-/** Отметка одного из нескольких занятий дня */
-export interface ActivityMark {
+/** Занятие дня. Название и время на случай, если в расписании его больше нет */
+export interface PlannedActivity {
   /** id правила расписания */
   id: string;
-  /** Название и время на случай, если занятия в плане больше нет */
   name?: string | undefined;
   time: string;
+}
+
+/** Отметка одного из нескольких занятий дня */
+export interface ActivityMark extends PlannedActivity {
   mark: Mark;
 }
 
@@ -100,6 +110,11 @@ export interface DayEntry {
   /** Для накоплений */
   amount?: number;
   movedTo?: { date: ISODate; time: string };
+  /**
+   * Занятия, которых касается перенос или «Не учитывать», если это не весь день. Остальные
+   * занятия дня в плане остаются. Если есть movedTo, эти перенесли, иначе их не учитывают
+   */
+  taken?: PlannedActivity[];
   comment?: string;
 }
 

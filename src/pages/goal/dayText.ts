@@ -52,8 +52,13 @@ export function describeDay(goal: Goal, day: Day): string {
       parts.push(formatMoney(entry.amount ?? goal.monthlyAmount, goal.currency));
     }
     if (!planned) parts.push('вне плана');
-  } else if (entry?.movedTo) {
+  } else if (entry?.movedTo && !planned) {
     parts.push(`на ${formatDate(entry.movedTo.date, 'd MMMM')}`);
+  }
+  if (planned?.taken) {
+    const names = planned.taken.map(({ name }) => name ?? 'Без названия').join(', ');
+    const where = entry?.movedTo ? `перенесено на ${formatDate(entry.movedTo.date, 'd MMMM')}` : 'не учитывать';
+    parts.push(`${names}: ${where}`);
   }
   if (day.isToday) parts.push('сегодня');
   return parts.join(', ');

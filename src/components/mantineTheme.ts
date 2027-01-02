@@ -69,7 +69,7 @@ export const mantineVariables: CSSVariablesResolver = () => {
     '--mantine-color-placeholder': 'var(--color-placeholder)',
     '--mantine-color-default-border': 'var(--color-control-border)',
   };
-  // Невыбранные варианты и полоса переключателя: стандартный серый на светлом стекле не виден
+  // Невыбранные варианты и полоса переключателя: стандартный серый на светлом фоне не виден
   const light = {
     ...shared,
     '--mantine-color-gray-1': 'var(--color-day-empty)',

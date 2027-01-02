@@ -8,11 +8,16 @@ import { NO_DATA } from './goalIndicators';
 import styles from './GoalMetrics.module.scss';
 import { getProgressColor } from './progressColor';
 
+/** По одной-двум отметкам прогноз ничего не говорит */
+const MIN_FOR_FORECAST = 5;
+
 interface Metric {
   label: string;
   /** null, пока считать не из чего */
   value: string | null;
   note?: string;
+  /** Вместо «Пока нет данных» */
+  noData?: string;
 }
 
 interface Summary {
@@ -22,7 +27,7 @@ interface Summary {
 }
 
 function getScheduleSummary(days: Day[]): Summary {
-  const { progress, forecast, ahead, done, unmarked, excused, scheduled, totalPlanned } =
+  const { progress, forecast, ahead, done, counted, unmarked, excused, scheduled, totalPlanned } =
     getScheduleMetrics(days);
   // Когда в дне бывает несколько занятий, счёт дней сбивал бы с толку
   const isCombined = days.some((day) => day.activities.length > 1);
@@ -49,7 +54,11 @@ function getScheduleSummary(days: Day[]): Summary {
       },
       {
         label: 'Прогноз',
-        value: forecast === null ? null : String(Math.round(forecast)),
+        value:
+          forecast === null || (counted < MIN_FOR_FORECAST && ahead > 0)
+            ? null
+            : String(Math.round(forecast)),
+        noData: `Появится после ${MIN_FOR_FORECAST} занятий`,
         note: `${outOf(totalPlanned)} к концу срока, если продолжать так же`,
       },
       ...(unmarked > 0
@@ -113,10 +122,10 @@ export function GoalMetrics({ goal, days }: GoalMetricsProps) {
         />
       </div>
       <dl className={styles.metrics}>
-        {metrics.map(({ label, value, note }) => (
+        {metrics.map(({ label, value, note, noData = NO_DATA }) => (
           <div key={label}>
             <dt>{label}</dt>
-            <dd className={value === null ? styles.noData : styles.value}>{value ?? NO_DATA}</dd>
+            <dd className={value === null ? styles.noData : styles.value}>{value ?? noData}</dd>
             {value !== null && note && <dd className={styles.note}>{note}</dd>}
           </div>
         ))}

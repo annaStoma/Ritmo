@@ -21,8 +21,14 @@
   --color-focus: var(--color-accent);
   // Ещё не отмеченные дни календаря: цифра, пунктир и сила цвета обводки
   --color-day-text: var(--color-text);
+  // Число прошедшего дня: обычное и на цветной заливке, где светлое не читается
+  --color-day-past: #8792a4;
+  --color-day-past-filled: #667287;
   --color-day-unmarked: var(--color-text);
   --day-line-strength: 100%;
+  // Выходные в плане недели: название дня и фон блока
+  --color-weekend: #c22f40;
+  --color-weekend-bg: rgb(255 92 92 / 9%);
   // Обводка сегодняшнего дня
   --color-today: #dc4c52;
   // Метки важности: текст и обводка, фон из того же цвета
@@ -30,10 +36,13 @@
   --color-priority-medium: #145388;
   --color-priority-high: #893a07;
   --color-priority-asap: #9c1a24;
-  // Оценки «хорошо» и «отлично», остальные берут цвета меток важности. on: текст на заливке
-  --color-tone-lime: #55610a;
-  --color-tone-green: #11663f;
-  --color-on-tone: #ffffff;
+  // Кнопки оценок, одни на обе темы. on: текст на заливке
+  --color-tone-gray: #b4c0d3;
+  --color-tone-red: #ff8095;
+  --color-tone-orange: #ffb35c;
+  --color-tone-lime: #c3e756;
+  --color-tone-green: #5fdba0;
+  --color-on-tone: #131a26;
 
   // Цвет цели пастельный
   // strong: метки и градиенты, line: контур, которому нужен контраст с фоном
@@ -49,16 +58,21 @@
   --goal-purple-line: #7a4fc9;
 
   // Цвет отмеченных дней один на обе темы, оценки отличаются его прозрачностью
-  --goal-rose-day: #c54868;
-  --goal-blue-day: #1479c1;
-  --goal-orange-day: #c46016;
-  --goal-green-day: #17895b;
-  --goal-purple-day: #7e55c7;
-  --day-good: 50%;
-  --day-fine: 35%;
-  --day-medium: 22%;
-  --day-bad: 10%;
+  --goal-rose-day: #ff3d71;
+  --goal-blue-day: #1e96ff;
+  --goal-orange-day: #ff7a1a;
+  --goal-green-day: #12b76a;
+  --goal-purple-day: #9b5cff;
+  --day-good: 52%;
+  --day-fine: 37%;
+  --day-medium: 24%;
+  --day-bad: 12%;
   --color-on-day: #0f172a;
+  // Сердечко оценки в углу дня
+  --heart-bad: #f0304a;
+  --heart-medium: #ff8a00;
+  --heart-fine: #86c800;
+  --heart-good: #008a4c;
 
   // Сколько цвета в градиенте карточки: у цели и у срока, где цвета смешаны
   --tint-strength: 50%;
@@ -66,22 +80,12 @@
   --status-lightness: 0.68;
   --status-chroma: 0.15;
   --tint-soft: 32%;
-  // Фон страницы цели сверху
-  --tint-backdrop: 36%;
 
-  // Стекло: карточки, шапка, окна поверх страницы, светлый край и пятна света позади
-  --glass-bg: rgb(255 255 255 / 62%);
-  --glass-header: rgb(241 244 249 / 70%);
-  --glass-float: rgb(255 255 255 / 82%);
   // Затемнение страницы под окном
-  --scrim: rgb(30 41 66 / 26%);
-  --glass-edge: rgb(30 45 80 / 10%);
-  --glass-blur: blur(24px) saturate(170%);
-  --glow-1: rgb(129 140 248 / 17%);
-  --glow-2: rgb(96 178 245 / 18%);
+  --scrim: rgb(15 23 42 / 45%);
 
-  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 90%), 0 0 0 1px rgb(30 45 80 / 7%), 0 6px 20px rgb(30 45 80 / 7%);
-  --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 90%), 0 0 0 1px rgb(30 45 80 / 8%), 0 16px 40px rgb(30 45 80 / 16%);
+  --shadow-card: 0 0 0 1px rgb(30 45 80 / 7%), 0 1px 3px rgb(30 45 80 / 6%);
+  --shadow-lift: 0 0 0 1px rgb(30 45 80 / 8%), 0 10px 28px rgb(30 45 80 / 14%);
 
   --radius-card: 16px;
   --radius-control: 10px;
@@ -106,22 +110,15 @@
 
 :root[data-theme='dark'] {
   --tint-strength: 25%;
-  --tint-backdrop: 20%;
   --status-lightness: 0.7;
   --status-chroma: 0.11;
   --tint-soft: 22%;
 
-  --glass-bg: rgb(255 255 255 / 4%);
-  --glass-header: rgb(14 17 22 / 70%);
-  --glass-float: rgb(25 29 37 / 82%);
-  --scrim: rgb(0 0 0 / 50%);
-  --glass-edge: rgb(255 255 255 / 9%);
-  --glow-1: rgb(124 134 250 / 10%);
-  --glow-2: rgb(70 140 220 / 9%);
+  --scrim: rgb(0 0 0 / 60%);
 
   // На чёрном тень не видна, поэтому край блока подчёркивает тонкая светлая линия
-  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 8%), 0 0 0 1px rgb(255 255 255 / 7%), 0 6px 20px rgb(0 0 0 / 25%);
-  --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 14%), 0 0 0 1px rgb(255 255 255 / 9%), 0 16px 44px rgb(0 0 0 / 50%);
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 6%);
+  --shadow-lift: 0 0 0 1px rgb(255 255 255 / 10%), 0 10px 28px rgb(0 0 0 / 50%);
 
   color-scheme: dark;
 
@@ -138,23 +135,28 @@
   --color-field-border: #6e788a;
   --color-error: #ff9a91;
   --color-focus: var(--color-accent);
-  --color-day-text: #b0b8c5;
+  --color-day-text: #e9ecf2;
+  --color-day-past: #6f7988;
+  --color-day-past-filled: #a0a9b9;
   --color-day-unmarked: #687283;
   --day-line-strength: 65%;
+  --color-weekend: #ff9aa5;
+  --color-weekend-bg: rgb(255 92 92 / 9%);
   --color-today: #bd585e;
   --color-priority-low: #b7c2cc;
   --color-priority-medium: #a0c5e5;
   --color-priority-high: #e6b88f;
   --color-priority-asap: #f2adae;
-  --color-tone-lime: #ccd08a;
-  --color-tone-green: #8fd3b0;
-  --color-on-tone: #0e1116;
 
-  --day-good: 62%;
-  --day-fine: 46%;
-  --day-medium: 30%;
-  --day-bad: 16%;
+  --day-good: 46%;
+  --day-fine: 34%;
+  --day-medium: 23%;
+  --day-bad: 13%;
   --color-on-day: #ffffff;
+  --heart-bad: #ff4d5e;
+  --heart-medium: #ffa033;
+  --heart-fine: #cdf03a;
+  --heart-good: #2fe08a;
 
   // Приглушённые: на чёрном фоне светлые пастельные слишком выбиваются
   --goal-rose-strong: #ab7680;
@@ -167,14 +169,4 @@
   --goal-green-line: #5fa283;
   --goal-purple-strong: #8b7cad;
   --goal-purple-line: #957fc0;
-}
-
-// В системе просят меньше прозрачности
-@media (prefers-reduced-transparency: reduce) {
-  :root:root {
-    --glass-bg: var(--color-card);
-    --glass-header: var(--color-card);
-    --glass-float: var(--color-card);
-    --glass-blur: none;
-  }
 }

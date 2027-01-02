@@ -12,7 +12,8 @@
 
 .months {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  // Дни квадратные, поэтому в узком месяце они были бы слишком мелкими
+  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
   gap: 16px;
 
   // Все месяцы высотой с самый длинный. На телефоне они идут друг под другом, там это ни к чему
@@ -28,7 +29,7 @@
   min-width: 0;
   padding: 16px 14px;
   border-radius: var(--radius-card);
-  background: var(--glass-bg);
+  background: var(--color-card);
   box-shadow: var(--shadow-card);
   scroll-margin: 16px;
 
@@ -75,12 +76,17 @@
   margin: 0;
   padding: 0;
   list-style: none;
+
+  // По ширине клетки DayCell выбирает место для сердечка
+  li {
+    container: day / inline-size;
+  }
 }
 
 .outside {
   display: grid;
-  height: 44px;
+  aspect-ratio: 1;
   place-items: center;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--color-placeholder);
 }

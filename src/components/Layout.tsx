@@ -48,7 +48,7 @@ export function Layout() {
             <SaveError />
             <SyncErrorBanner />
             <UnmarkedBanner />
-            <div ref={pageRef}>
+            <div ref={pageRef} className={styles.page}>
               <Outlet />
             </div>
             <ScrollTopButton />

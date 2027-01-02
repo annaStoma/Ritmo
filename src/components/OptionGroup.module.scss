@@ -24,16 +24,16 @@
   }
 }
 
-// Как метки важности: текст и обводка одного цвета, фон прозрачнее. Выбранный залит целиком
+// Пастельный фон цвета оценки без обводки. Выбранный залит целиком
 .toned.toned {
-  border-color: var(--tone);
-  background-color: color-mix(in srgb, var(--tone) 12%, transparent);
-  color: var(--tone);
+  border-color: transparent;
+  background-color: color-mix(in srgb, var(--tone) 30%, transparent);
+  color: color-mix(in srgb, var(--tone) 15%, var(--color-text));
   font-weight: 600;
 
   @media (hover: hover) {
     &:hover {
-      background-color: color-mix(in srgb, var(--tone) 22%, transparent);
+      background-color: color-mix(in srgb, var(--tone) 50%, transparent);
     }
   }
 
@@ -46,15 +46,15 @@
 }
 
 .gray {
-  --tone: var(--color-priority-low);
+  --tone: var(--color-tone-gray);
 }
 
 .red {
-  --tone: var(--color-priority-asap);
+  --tone: var(--color-tone-red);
 }
 
 .orange {
-  --tone: var(--color-priority-high);
+  --tone: var(--color-tone-orange);
 }
 
 .lime {

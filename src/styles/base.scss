@@ -9,7 +9,11 @@
 html {
   scroll-behavior: smooth;
   // Шапка закреплена и не должна закрывать то, к чему прокрутили
-  scroll-padding-top: 64px;
+  scroll-padding-top: 108px;
+
+  @include from-wide {
+    scroll-padding-top: 64px;
+  }
 }
 
 body {
@@ -23,22 +27,16 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-// Мягкие пятна света, которые просвечивают сквозь стеклянные панели
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(60% 55% at 12% 0%, var(--glow-1), transparent),
-    radial-gradient(55% 60% at 95% 25%, var(--glow-2), transparent),
-    radial-gradient(70% 50% at 50% 105%, var(--glow-1), transparent);
-  pointer-events: none;
+// Страница занимает экран целиком, даже если содержимого мало
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
 }
 
 // Выпадающие панели Mantine: календарь, время, списки, подсказки
 [data-position][class*='-dropdown'] {
-  @include glass;
+  @include floating;
 }
 
 h1,

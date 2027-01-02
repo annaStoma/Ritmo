@@ -1,0 +1,179 @@
+@use '../../styles/mixins' as *;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  gap: 24px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+
+  p {
+    margin-top: 4px;
+    color: var(--color-text-secondary);
+  }
+
+  strong {
+    font-weight: 600;
+    color: var(--color-text);
+  }
+}
+
+.week {
+  display: grid;
+  gap: 12px;
+
+  @include from-tablet {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+
+  // Вся неделя в один ряд до низа экрана, сколько бы дел ни было
+  @media (min-width: 1100px) {
+    flex: 1 1 0;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 10px;
+    min-height: 360px;
+    margin-bottom: -24px;
+  }
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 10px 10px;
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: var(--shadow-card);
+
+  h2 {
+    padding: 0 4px;
+    font-size: 15px;
+
+    &::first-letter {
+      text-transform: uppercase;
+    }
+
+    span {
+      display: block;
+      margin-top: 2px;
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0;
+      color: var(--color-text-secondary);
+    }
+  }
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    // Запас, чтобы прокрутка не обрезала рамку фокуса
+    margin: -4px;
+    padding: 4px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    list-style: none;
+  }
+}
+
+.today {
+  outline: 2px solid var(--color-today);
+  outline-offset: -2px;
+}
+
+.past h2 {
+  color: var(--color-text-secondary);
+}
+
+.weekend {
+  // Чтобы розовые дела не сливались с фоном
+  --item-strength: 28%;
+
+  background:
+    linear-gradient(var(--color-weekend-bg), var(--color-weekend-bg)),
+    var(--color-card);
+
+  h2 {
+    color: var(--color-weekend);
+  }
+}
+
+.empty {
+  padding: 0 4px 6px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  min-height: var(--tap-size);
+  padding: 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--goal-day) var(--item-strength, 18%), var(--color-card));
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, var(--goal-day) 38%, var(--color-card));
+    }
+  }
+
+  strong {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+}
+
+.time {
+  font-weight: 600;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  color: var(--color-text-secondary);
+
+  span {
+    display: flex;
+  }
+
+  svg {
+    width: 12px;
+    height: 11px;
+  }
+}
+
+.missed {
+  background: var(--color-line);
+
+  strong {
+    text-decoration: line-through;
+  }
+}

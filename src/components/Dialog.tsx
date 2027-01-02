@@ -72,7 +72,6 @@ export function Dialog({
     >
       <Modal.Overlay
         className={styles.overlay}
-        blur={6}
         // Если открыт список, первый клик мимо закрывает только его, как и Esc
         onPointerDown={() => {
           wasDropdownOpen.current = hasOpenDropdown();

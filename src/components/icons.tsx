@@ -81,8 +81,21 @@ export const BackIcon = () => (
   </Icon>
 );
 
+export const ForwardIcon = () => (
+  <Icon>
+    <path d="M4 10h11.5M11 5.2l4.8 4.8-4.8 4.8" />
+  </Icon>
+);
+
 export const UserIcon = () => (
   <Icon>
     <path d="M10 9.6a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4.4 16.4a5.6 5.6 0 0 1 11.2 0" />
   </Icon>
+);
+
+/** Оценка сделанного занятия. Размер и цвет задаёт место, где сердечко стоит */
+export const HeartIcon = ({ className }: { className?: string | undefined }) => (
+  <svg className={className} viewBox="0 0 12 11" fill="currentColor" aria-hidden="true">
+    <path d="M6 10.5C2.4 7.9.5 6 .5 3.7A2.9 2.9 0 0 1 6 2.3a2.9 2.9 0 0 1 5.5 1.4C11.5 6 9.6 7.9 6 10.5z" />
+  </svg>
 );

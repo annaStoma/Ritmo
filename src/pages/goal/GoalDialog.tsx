@@ -55,7 +55,7 @@ const COLOR_OPTIONS = COLORS.map(({ value, label }) => ({
   value,
   label: (
     <span className={styles.color}>
-      <span className={styles.swatch} style={{ background: `var(--goal-${value}-strong)` }} />
+      <span className={styles.swatch} style={{ background: `var(--goal-${value}-day)` }} />
       {label}
     </span>
   ),
